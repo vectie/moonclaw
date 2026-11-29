@@ -6,8 +6,15 @@ import {
   "moonbit-community/rabbita/http",
   "moonbit-community/rabbita/js",
   "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/sub",
   "moonbitlang/core/json",
   "moonbitlang/core/string",
 }
 
+supported_targets = "js"
+
 pkgtype(kind: "executable")
+
+import {
+  "moonbitlang/async",
+} for "wbtest"

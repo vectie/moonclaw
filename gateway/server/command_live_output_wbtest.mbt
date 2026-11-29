@@ -192,7 +192,10 @@ async test "actual Fort live reader crosses authenticated gateway into shipped U
       plan.grant.request_id +
       "/live/"
     let headers : @http.Headers = Map([
-      (@http.CaseInsensitiveString("authorization"), "Bearer fixture-only-token"),
+      (
+        @http.CaseInsensitiveString("authorization"),
+        "Bearer fixture-only-token",
+      ),
     ])
     @async.with_task_group(group => {
       group.spawn_bg(

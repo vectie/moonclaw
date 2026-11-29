@@ -1,48 +1,25 @@
 ///|
-/// Observe command scheduling without executing HTTP or setting up timers.
-priv struct StreamDrainTestScheduler {
-  mut effects : Int
-  hooks : @cmd.Hooks
+
+///|
+
+///|
+
+///|
+fn stream_recovery_effect_count(command : Cmd) -> Int32 {
+  let restore = stream_recovery_fetch_fixture()
+  defer restore()
+  let (scheduler, close_host) = fixture_command_host()
+  defer close_host()
+  fixture_run_command(scheduler, command)
+  stream_recovery_fetch_count()
 }
 
 ///|
-impl @cmd.Scheduler for StreamDrainTestScheduler with fn run_effect(
-  self,
-  _kind,
-  _execute,
-) {
-  self.effects += 1
-}
+extern "js" fn stream_recovery_fetch_fixture() -> () -> Unit =
+  #| () => {const before=globalThis.fetch;globalThis.__recoveryFetchCount=0;globalThis.fetch=()=>{globalThis.__recoveryFetchCount++;return new Promise(()=>{});};return()=>{globalThis.fetch=before;delete globalThis.__recoveryFetchCount;};}
 
 ///|
-impl @cmd.Scheduler for StreamDrainTestScheduler with fn queue_message(
-  _self,
-  _id,
-  _send,
-) {
-  ()
-}
-
-///|
-impl @cmd.Scheduler for StreamDrainTestScheduler with fn drain_message(_self) {
-  ()
-}
-
-///|
-impl @cmd.Scheduler for StreamDrainTestScheduler with fn hooks(self) {
-  self.hooks
-}
-
-///|
-fn stream_recovery_effect_count(command : Cmd) -> Int {
-  let scheduler : StreamDrainTestScheduler = {
-    effects: 0,
-    hooks: { url_request: None, url_changed: None, },
-  }
-  let scheduler_ref : &@cmd.Scheduler = scheduler
-  scheduler_ref.add(command)
-  scheduler.effects
-}
+extern "js" fn stream_recovery_fetch_count() -> Int32 = "() => globalThis.__recoveryFetchCount"
 
 ///|
 test "job malformed terminal batch requests one bounded final snapshot recovery" {

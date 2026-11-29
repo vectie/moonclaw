@@ -11,29 +11,39 @@ import {
 // Errors
 
 // Types and methods
-type AcpUiEventsPayload derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type AcpUiEventsPayload
 
-type AcpUiNode derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type AcpUiNode
 
-type AcpUiNodeKind derive(Compare, Eq, Show, @json.FromJson)
+#derive(Compare, Eq, @debug.Debug, @json.FromJson)
+type AcpUiNodeKind
 
-type AcpUiSnapshot derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type AcpUiSnapshot
 
-type AcpUiSnapshotPayload derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type AcpUiSnapshotPayload
 
-type AcpUiTimelineEntry derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type AcpUiTimelineEntry
 
-type ArtifactRevisionSource derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type ArtifactRevisionSource
 
-type BrowserCopyResult derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type BrowserCopyResult
 
-type BrowserLocalUploadBatch derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type BrowserLocalUploadBatch
 
 type CanvasEdgeLayout
 
 type CanvasNodeLayout
 
-type CommandLiveView derive(@debug.Debug)
+#derive(@debug.Debug)
+type CommandLiveView
 
 type CompanyBoardStats
 
@@ -47,33 +57,45 @@ type CompanyLaneStats
 
 type CoworkComposerDraft
 
-type CoworkContextChip derive(Show)
+#derive(@debug.Debug)
+type CoworkContextChip
 
-type CoworkLocalUpload derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type CoworkLocalUpload
 
-type CoworkMessage derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type CoworkMessage
 
-type CoworkPanel derive(Compare, Eq, Show)
+#derive(Compare, Eq, @debug.Debug)
+type CoworkPanel
 
 type CoworkPendingRequest
 
-type CoworkProposalRef derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type CoworkProposalRef
 
-type CoworkRunRef derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type CoworkRunRef
 
-type CoworkSessionDetail derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type CoworkSessionDetail
 
-type CoworkSessionPayload derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type CoworkSessionPayload
 
-type CoworkSessionSummary derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type CoworkSessionSummary
 
-type CoworkSessionsPayload derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type CoworkSessionsPayload
 
 type HumanRevisionDraft
 
-type LiveDisplayPart derive(@debug.Debug, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type LiveDisplayPart
 
-type LoadedArtifact derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type LoadedArtifact
 
 type MixedHandoffGroup
 
@@ -83,61 +105,87 @@ type Msg
 
 type NodeEventStats
 
-type OperatorNextStep derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type OperatorNextStep
 
-type QueuedCoworkDraft derive(Show)
+#derive(@debug.Debug)
+type QueuedCoworkDraft
 
-type RecoveryProjection derive(ToJson, @json.FromJson)
+#derive(@json.FromJson, @json.ToJson)
+type RecoveryProjection
 
 type RecoveryUiState
 
-type RightPanel derive(Compare, Eq, Show)
+#derive(Compare, Eq, @debug.Debug)
+type RightPanel
 
-type Route derive(Eq)
+#derive(Eq)
+type Route
 
-type RunSort derive(Compare, Eq, Show)
+#derive(Compare, Eq, @debug.Debug)
+type RunSort
 
-type RunSummary derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type RunSummary
 
-type RunsPayload derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type RunsPayload
 
-type StreamDrainPayload derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type StreamDrainPayload
 
-type Surface derive(Compare, Eq, Show)
+#derive(Compare, Eq, @debug.Debug)
+type Surface
 
 type TimelineGroup
 
-type UiArtifact derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type UiArtifact
 
-type UiCommandLiveChunk derive(ToJson, @debug.Debug, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson, @json.ToJson)
+type UiCommandLiveChunk
 
-type UiCommandLiveOwner derive(ToJson, @debug.Debug, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson, @json.ToJson)
+type UiCommandLiveOwner
 
-type UiCommandOutput derive(ToJson, @debug.Debug, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson, @json.ToJson)
+type UiCommandOutput
 
-type UiEventsPayload derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type UiEventsPayload
 
-type UiHandoff derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type UiHandoff
 
-type UiMemory derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type UiMemory
 
-type UiNode derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type UiNode
 
-type UiRemoteLink derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type UiRemoteLink
 
-type UiRun derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type UiRun
 
-type UiSnapshot derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type UiSnapshot
 
-type UiSnapshotPayload derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type UiSnapshotPayload
 
-type UiTimelineEntry derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type UiTimelineEntry
 
-type UiWorkspaceFile derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type UiWorkspaceFile
 
-type UiWorkspaceSnapshot derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type UiWorkspaceSnapshot
 
-type UiWorkspaceSnapshotPayload derive(Show, @json.FromJson)
+#derive(@debug.Debug, @json.FromJson)
+type UiWorkspaceSnapshotPayload
 
 // Type aliases
 

@@ -161,7 +161,7 @@ fn parse_json_feed(body : String) -> FeedDocument raise {
   guard text_field(json, "version")
     is Some(
       "https://jsonfeed.org/version/1"
-      | "https://jsonfeed.org/version/1.1"
+      | "https://jsonfeed.org/version/1.1",
     ) else {
     fail("Expected JSON Feed version 1 or 1.1, RSS 2.0 or Atom")
   }

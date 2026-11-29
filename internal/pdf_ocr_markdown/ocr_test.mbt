@@ -25,7 +25,9 @@ async test "convert_pdf_to_markdown rasterizes pages and renders markdown" {
     let pdf_path = @pathx.join(tmpdir, "parcel-brief.pdf")
     @fsx.write_to_file(pdf_path, "fake pdf bytes")
     let calls : Array[String] = []
-    let executor = @pdf_ocr_markdown.CommandExecutor::new(run=async fn(request) {
+    let executor = @pdf_ocr_markdown.CommandExecutor::new(run=async fn(
+      request,
+    ) {
       let joined_arguments = request.arguments.join(" ")
       calls.push("\{request.command} \{joined_arguments}")
       match request.command {

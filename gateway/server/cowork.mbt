@@ -455,7 +455,9 @@ async fn Gateway::handle_create_cowork_session(
   self.save_session_detail(session_key, entry)
   self.write_json(
     w,
-    { "session": ToJson::to_json(self.cowork_session_detail(session_key, entry)) },
+    {
+      "session": ToJson::to_json(self.cowork_session_detail(session_key, entry)),
+    },
     status=201,
   )
 }

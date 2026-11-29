@@ -21,8 +21,8 @@ test "operator journey chooses one goal action and a safe recovery" {
 fn operator_test_run(
   id : String,
   status : String,
-  started? : Int? = Some(10),
-  finished? : Int? = None,
+  started~ : Int32? = Some(10),
+  finished~ : Int32? = None,
 ) -> RunSummary {
   {
     id,

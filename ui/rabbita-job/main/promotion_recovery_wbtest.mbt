@@ -40,7 +40,7 @@ fn recovery_projection_fixture() -> RecoveryProjection {
 test "owner recovery rejects stale and mismatched observations and renders no mutation controls" {
   let model = recovery_ui_fixture()
   let value = recovery_projection_fixture()
-  let raw = value.to_json().stringify()
+  let raw = Json(value).stringify()
   assert_true(recovery_accept(model, 6, raw).recovery.projection is None)
   for
     wrong in [
@@ -54,14 +54,14 @@ test "owner recovery rejects stale and mismatched observations and renders no mu
       { ..value, destination_relative: "/private/CANARY", },
     ] {
     assert_true(
-      recovery_accept(model, 7, wrong.to_json().stringify()).recovery.projection
+      recovery_accept(model, 7, Json(wrong).stringify()).recovery.projection
       is None,
     )
   }
   let accepted = recovery_accept(model, 7, raw)
   assert_true(accepted.recovery.projection is Some(_))
-  let html = @rabbita.render_to_string(
-    @rabbita.static_cell(
+  let html = render_test_dom(
+    component_of_html(
       render_recovery_panel(@cmd.Emit(_ => @rabbita.none), accepted),
     ),
   )
@@ -90,9 +90,9 @@ test "owner recovery rejects stale and mismatched observations and renders no mu
 #cfg(target="js")
 extern "js" fn real_recovery_ui_http(
   install : (String) -> Unit,
-  inspect : (String, String, String) -> @js.Promise,
+  inspect : (String, String, String) -> @js.Promise[@js.Value],
   render : (String) -> Bool,
-) -> @js.Promise =
+) -> @js.Promise[@js.Value] =
   #| async (install, inspect, render) => {
   #|   const fs = await import("node:fs/promises"), base = process.env.MOONCLAW_HTTP_FIXTURE_URL;
   #|   if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base || "")) throw new Error("private real gateway required");
@@ -123,8 +123,8 @@ extern "js" fn real_recovery_ui_http(
 
 ///|
 #skip("Requires the private real Fort inspector and authenticated Claw gateway fixture")
-test "real Fort observation reaches normal gateway and compiled owner DOM" {
-  @js.async_test(() => {
+async test "real Fort observation reaches normal gateway and compiled owner DOM" {
+  book_test_async(() => {
     // Initialize once before the fixture installs its authenticated gateway.
     // init_model intentionally reconfigures transport; doing it per outcome
     // would correctly clear the token as a gateway context change.
@@ -148,8 +148,8 @@ test "real Fort observation reaches normal gateway and compiled owner DOM" {
           guard model.recovery.projection is Some(projection) else {
             return false
           }
-          let html = @rabbita.render_to_string(
-            @rabbita.static_cell(
+          let html = render_test_dom(
+            component_of_html(
               render_recovery_panel(@cmd.Emit(_ => @rabbita.none), model),
             ),
           )

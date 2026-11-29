@@ -65,7 +65,7 @@ async fn main {
   run(@env.args()) catch {
     error => {
       @stdio.stderr.write("journal_csv: \{error}\n")
-      @sys.exit(1)
+      @env.exit(1)
     }
   }
 }

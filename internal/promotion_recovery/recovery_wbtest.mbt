@@ -123,9 +123,7 @@ async test "read-only recovery projects all five observations without confirming
       outcome in [
         "desired-applied", "reviewed-prestate", "diverged", "unavailable", "manual-recovery",
       ] {
-      let value = moondesk_recovery_inspect(recovery_test_request(), root, (
-        retention,
-      ) => {
+      let value = moondesk_recovery_inspect(recovery_test_request(), root, retention => {
         assert_eq(retention, "retained-55")
         recovery_test_response(outcome)
       })
@@ -188,7 +186,9 @@ async test "recovery refuses wrong pending attempt missing lock active return an
           }
           @fs.write_file(
             path,
-            ({ "request": ToJson::to_json(changed), "pending_attempt": true } : Json).stringify(),
+            (
+              { "request": ToJson::to_json(changed), "pending_attempt": true } :
+              Json).stringify(),
           )
           recovery_test_response("desired-applied")
         }),

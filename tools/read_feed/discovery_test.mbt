@@ -144,7 +144,8 @@ test "HTML discovery rejects unsupported links and invalid base stays visible" {
 test "HTML discovery bounded malformed and empty inputs" {
   let long_url = "https://example.test/" + "a".repeat(8192)
   assert_true(
-    (Ok(@read_feed.discover_feeds("", long_url)) catch { error => Err(error) }) is Err(_),
+    (Ok(@read_feed.discover_feeds("", long_url)) catch { error => Err(error) })
+    is Err(_),
   )
   let long_link = @read_feed.discover_feeds(
     "<link rel=alternate type=application/rss+xml href='\{long_url}'>",
@@ -185,7 +186,8 @@ test "HTML discovery bounded malformed and empty inputs" {
       "https://example.test\\host/",
     ] {
     assert_true(
-      (Ok(@read_feed.discover_feeds("", url)) catch { error => Err(error) }) is Err(_),
+      (Ok(@read_feed.discover_feeds("", url)) catch { error => Err(error) })
+      is Err(_),
     )
   }
   for prefix in ["", "bad/name", "a".repeat(65)] {

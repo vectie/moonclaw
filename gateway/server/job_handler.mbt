@@ -185,7 +185,10 @@ async fn Gateway::handle_cancel_job(
       w.header().set("Content-Type", "application/json")
       w.write_header(200)
       let status = if force { "force_cancelling" } else { "cancelling" }
-      let result : Json = { "status": Json::string(status), "run": run.to_json() }
+      let result : Json = {
+        "status": Json::string(status),
+        "run": run.to_json(),
+      }
       w.write(result.stringify())
     }
     Err(error) =>
@@ -319,9 +322,9 @@ async fn Gateway::handle_get_job_ui_events(
     Some(_) => {
       let result : Json = {
         "timeline": Json::array(
-          @job.load_run_ui_timeline(self.job_runtime().store(), run_id).map(
-            entry => entry.to_json(),
-          ),
+          @job.load_run_ui_timeline(self.job_runtime().store(), run_id).map(entry => {
+            entry.to_json()
+          }),
         ),
       }
       w.header().set("Content-Type", "application/json")

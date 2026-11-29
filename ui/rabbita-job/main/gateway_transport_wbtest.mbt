@@ -2,7 +2,7 @@
 #cfg(target="js")
 extern "js" fn test_gateway_transport(
   install : (String) -> Unit,
-) -> @js.Promise =
+) -> @js.Promise[@js.Value] =
   #| async (install) => {
   #|   await new Promise(resolve => setTimeout(resolve, 0));
   #|   const originalFetch = globalThis.fetch, originalDocument = globalThis.document;
@@ -80,8 +80,8 @@ extern "js" fn test_gateway_transport(
   #| }
 
 ///|
-test "gateway transport scopes token and preserves cancellable binary downloads" {
-  @js.async_test(() => {
+async test "gateway transport scopes token and preserves cancellable binary downloads" {
+  book_test_async(() => {
     let result : String = test_gateway_transport(configure_gateway_transport)
       .wait()
       .cast()

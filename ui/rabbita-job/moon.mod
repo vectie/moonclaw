@@ -3,7 +3,8 @@ name = "vectie/moonclaw-rabbita-job"
 version = "0.1.0"
 
 import {
-  "moonbit-community/rabbita@0.13.3",
+  "moonbitlang/async@0.22.11",
+  "moonbit-community/rabbita@0.17.2",
 }
 
 readme = "README.md"

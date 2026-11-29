@@ -16,7 +16,7 @@ async fn main {
   run(@env.args()) catch {
     error => {
       @stdio.stderr.write("discover_feeds: \{error}\n")
-      @sys.exit(1)
+      @env.exit(1)
     }
   }
 }

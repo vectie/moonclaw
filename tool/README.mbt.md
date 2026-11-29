@@ -10,11 +10,12 @@ Describes a tool's interface for the AI model.
 
 ```moonbit nocheck
 ///|
+#derive(ToJson, Eq, Show)
 pub struct ToolDesc {
   description : String
   name : String
   schema : JsonSchema
-} derive(ToJson, Eq, Show)
+}
 ```
 
 **Fields:**
@@ -49,10 +50,11 @@ Result of a tool execution.
 
 ```moonbit nocheck
 ///|
+#derive(ToJson)
 pub enum ToolResult[Output] {
   Ok(Output)
   Error(Error, String)
-} derive(ToJson)
+}
 ```
 
 ### `AgentTool`
@@ -127,10 +129,11 @@ pub fn ToolDesc::to_openai(
 // Define the output type
 
 ///|
+#derive(ToJson, Show)
 struct WeatherOutput {
   temperature : Double
   conditions : String
-} derive(ToJson, Show)
+}
 
 // Define the JSON schema
 

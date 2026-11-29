@@ -2,9 +2,9 @@
 #cfg(target="js")
 extern "js" fn test_live_native_flow(
   install : (String) -> Unit,
-  read : (String, String, String, String) -> @js.Promise,
+  read : (String, String, String, String) -> @js.Promise[@js.Value],
   accept : (String, String) -> String,
-) -> @js.Promise =
+) -> @js.Promise[@js.Value] =
   #| async (install, read, accept) => {
   #|   const base = process.env.MOONCLAW_HTTP_FIXTURE_URL, output = process.env.MOONCLAW_LIVE_FIXTURE_OUTPUT;
   #|   if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base || "") || !output) throw new Error("Native live fixture required");
@@ -43,8 +43,8 @@ extern "js" fn test_live_native_flow(
 
 ///|
 #skip("Run only through the native live Fort/Claw authenticated fixture")
-test "shipped live viewer tails appended native Fort bytes before terminal receipt" {
-  @js.async_test(() => {
+async test "shipped live viewer tails appended native Fort bytes before terminal receipt" {
+  book_test_async(() => {
     let model = Ref(live_ui_fixture())
     let stale_generation = Ref(0)
     let stale_cursor = Ref("start")
@@ -110,8 +110,8 @@ test "shipped live viewer tails appended native Fort bytes before terminal recei
               "cursor": view.cursor,
               "terminal": view.terminal,
               "binary": view.binary,
-              "html": @rabbita.render_to_string(
-                @rabbita.static_cell(
+              "html": render_test_dom(
+                component_of_html(
                   render_command_live_view(
                     @cmd.Emit(_ => @rabbita.none),
                     model.val,

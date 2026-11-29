@@ -19,7 +19,7 @@ enum Schema {
   Object(
     Map[String, Schema],
     required~ : Array[String]?,
-    additional_properties~ : Bool
+    additional_properties~ : Bool,
   )
   Array(Schema)
   Enum(Array[Json])

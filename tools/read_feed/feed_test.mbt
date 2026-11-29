@@ -19,7 +19,8 @@ test "parse titles dates summaries links and local pagination" {
   assert_eq(second.next_offset, None)
   assert_eq(second.next_url, Some("https://example.test/feed?page=2"))
   assert_true(
-    (Ok(@read_feed.parse_feed("{}", "fixture")) catch { error => Err(error) }) is Err(_),
+    (Ok(@read_feed.parse_feed("{}", "fixture")) catch { error => Err(error) })
+    is Err(_),
   )
   assert_true(
     (Ok(@read_feed.parse_feed(fixture(), "fixture", limit=0)) catch {
@@ -67,7 +68,9 @@ async test "actual HTTP tool and registered offline source journey" {
     assert_eq(next.articles.length(), 0)
     assert_eq(next.next_url, None)
     assert_false(
-      @read_feed.new(".").call({ "source": "http://localhost:\{server.port()}/missing" })
+      @read_feed.new(".").call({
+        "source": "http://localhost:\{server.port()}/missing",
+      })
       is Ok(_),
     )
   })
@@ -100,13 +103,18 @@ async test "actual HTTP tool and registered offline source journey" {
       fail("Provider metadata reading failed")
     }
     assert_true(metadata.text.contains("Endpoint: file://feed.json"))
-    assert_false(@read_feed.new(dir).call({ "source": "file://missing.json" }) is Ok(_))
     assert_false(
-      @read_feed.new(dir, allow_files=false).call({ "source": "provider://observatory" })
+      @read_feed.new(dir).call({ "source": "file://missing.json" }) is Ok(_),
+    )
+    assert_false(
+      @read_feed.new(dir, allow_files=false).call({
+        "source": "provider://observatory",
+      })
       is Ok(_),
     )
     assert_false(
-      @read_feed.new(dir).call({ "source": "file://feed.json", "limit": 1.5 }) is Ok(_),
+      @read_feed.new(dir).call({ "source": "file://feed.json", "limit": 1.5 })
+      is Ok(_),
     )
   })
 }

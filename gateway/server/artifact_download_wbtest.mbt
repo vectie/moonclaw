@@ -79,7 +79,10 @@ async test "artifact download actual authenticated gateway preserves binary and 
     let endpoint = base +
       "/v1/jobs/runs/run-owned/artifacts/artifact-exact/download"
     let headers : @http.Headers = Map([
-      (@http.CaseInsensitiveString("authorization"), "Bearer fixture-only-token"),
+      (
+        @http.CaseInsensitiveString("authorization"),
+        "Bearer fixture-only-token",
+      ),
     ])
     @async.with_task_group(group => {
       group.spawn_bg(

@@ -2,7 +2,7 @@
 fn route_fragment(url : @url.Url) -> String? {
   match url.fragment {
     Some(fragment) => {
-      let trimmed = fragment.trim().to_string()
+      let trimmed = fragment.trim().to_owned()
       if trimmed == "" {
         None
       } else if trimmed.has_prefix("/") {
@@ -20,7 +20,7 @@ fn route_query_string(url : @url.Url) -> String? {
   match route_fragment(url) {
     Some(fragment) =>
       match fragment.split_once("?") {
-        Some((_, query)) => Some(query.to_string())
+        Some((_, query)) => Some(query.to_owned())
         None => url.query
       }
     None => url.query
@@ -32,15 +32,15 @@ fn route_from_url(url : @url.Url) -> Route {
   let path = match route_fragment(url) {
     Some(fragment) =>
       match fragment.split_once("?") {
-        Some((fragment_path, _)) => fragment_path.to_string()
+        Some((fragment_path, _)) => fragment_path.to_owned()
         None => fragment
       }
-    None => url.path.trim().to_string()
+    None => url.path.trim().to_owned()
   }
   let parts = path
     .split("/")
     .filter(fn(part) { !part.is_empty() })
-    .map(fn(part) { part.to_string() })
+    .map(fn(part) { part.to_owned() })
     .collect()
   if parts.is_empty() {
     return Overview
@@ -73,7 +73,7 @@ fn query_value(url : @url.Url, key : String) -> String? {
     Some(query) => {
       for pair in query.split("&") {
         match pair.split_once("=") {
-          Some((k, value)) if k == key => return Some(value.to_string())
+          Some((k, value)) if k == key => return Some(value.to_owned())
           _ => ()
         }
       }
@@ -141,7 +141,7 @@ fn run_sort_from_query(value : String?) -> RunSort {
 
 ///|
 fn normalized_runs_query(query : String) -> String {
-  query.trim().to_string()
+  query.trim().to_owned()
 }
 
 ///|
@@ -157,14 +157,14 @@ fn right_panel_from_query(value : String?) -> RightPanel? {
 ///|
 fn run_url(
   run_id : String,
-  runs_status_filter? : String? = None,
-  runs_query? : String = "",
-  runs_sort? : RunSort = Newest,
-  runs_page? : Int = 0,
-  focused_node_id? : String? = None,
-  timeline_scope_node_id? : String? = None,
-  timeline_scope_branch_only? : Bool = false,
-  panel? : RightPanel? = None,
+  runs_status_filter~ : String? = None,
+  runs_query~ : String = "",
+  runs_sort~ : RunSort = Newest,
+  runs_page~ : Int32 = 0,
+  focused_node_id~ : String? = None,
+  timeline_scope_node_id~ : String? = None,
+  timeline_scope_branch_only~ : Bool = false,
+  panel~ : RightPanel? = None,
 ) -> String {
   let params : Array[String] = []
   match runs_status_filter {
@@ -207,10 +207,10 @@ fn run_url(
 ///|
 fn run_canvas_url(
   run_id : String,
-  runs_status_filter? : String? = None,
-  runs_query? : String = "",
-  runs_sort? : RunSort = Newest,
-  runs_page? : Int = 0,
+  runs_status_filter~ : String? = None,
+  runs_query~ : String = "",
+  runs_sort~ : RunSort = Newest,
+  runs_page~ : Int32 = 0,
 ) -> String {
   let params : Array[String] = []
   match runs_status_filter {
@@ -237,10 +237,10 @@ fn run_canvas_url(
 
 ///|
 fn jobs_url(
-  runs_status_filter? : String? = None,
-  runs_query? : String = "",
-  runs_sort? : RunSort = Newest,
-  runs_page? : Int = 0,
+  runs_status_filter~ : String? = None,
+  runs_query~ : String = "",
+  runs_sort~ : RunSort = Newest,
+  runs_page~ : Int32 = 0,
 ) -> String {
   let params : Array[String] = []
   match runs_status_filter {
@@ -266,7 +266,7 @@ fn jobs_url(
 }
 
 ///|
-fn acp_url(selected_node_id? : String? = None) -> String {
+fn acp_url(selected_node_id~ : String? = None) -> String {
   match selected_node_id {
     Some(node_id) => hash_route_url("/acp?focus=\{node_id}")
     None => hash_route_url("/acp")
@@ -275,8 +275,8 @@ fn acp_url(selected_node_id? : String? = None) -> String {
 
 ///|
 fn cowork_url(
-  selected_session_key? : String? = None,
-  panel? : CoworkPanel = CoworkPreview,
+  selected_session_key~ : String? = None,
+  panel~ : CoworkPanel = CoworkPreview,
 ) -> String {
   let params : Array[String] = []
   match selected_session_key {
@@ -295,7 +295,7 @@ fn cowork_url(
 }
 
 ///|
-fn overview_url(selected_mixed_handoff_key? : String? = None) -> String {
+fn overview_url(selected_mixed_handoff_key~ : String? = None) -> String {
   match selected_mixed_handoff_key {
     Some(key) => hash_route_url("/?mixed=\{key}")
     None => hash_route_url("/")
@@ -375,7 +375,7 @@ fn sync_url_cmd(model : Model) -> Cmd {
 
 ///|
 fn display_error(error : String) -> String {
-  let trimmed = error.trim().to_string()
+  let trimmed = error.trim().to_owned()
   if trimmed == "" {
     "Request failed."
   } else if trimmed == "stream_error" {
@@ -389,7 +389,9 @@ fn display_error(error : String) -> String {
 
 ///|
 fn parse_runs_payload(json : Json) -> Result[Array[RunSummary], String] {
-  let payload : Result[RunsPayload, Error] = (try Ok(@json.from_json(json)) catch { error => Err(error) })
+  let payload : Result[RunsPayload, Error] = Ok(@json.from_json(json)) catch {
+    error => Err(error)
+  }
   match payload {
     Ok(payload) => Ok(payload.runs)
     Err(error) => Err("Failed to parse runs payload: \{error}")
@@ -398,7 +400,9 @@ fn parse_runs_payload(json : Json) -> Result[Array[RunSummary], String] {
 
 ///|
 fn parse_snapshot_payload(json : Json) -> Result[UiSnapshot, String] {
-  let payload : Result[UiSnapshotPayload, Error] = (try Ok(@json.from_json(json)) catch { error => Err(error) })
+  let payload : Result[UiSnapshotPayload, Error] = Ok(@json.from_json(json)) catch {
+    error => Err(error)
+  }
   match payload {
     Ok(payload) => Ok(payload.snapshot)
     Err(error) => Err("Failed to parse job snapshot: \{error}")
@@ -407,7 +411,9 @@ fn parse_snapshot_payload(json : Json) -> Result[UiSnapshot, String] {
 
 ///|
 fn parse_events_payload(json : Json) -> Result[Array[UiTimelineEntry], String] {
-  let payload : Result[UiEventsPayload, Error] = (try Ok(@json.from_json(json)) catch { error => Err(error) })
+  let payload : Result[UiEventsPayload, Error] = Ok(@json.from_json(json)) catch {
+    error => Err(error)
+  }
   match payload {
     Ok(payload) => Ok(payload.timeline)
     Err(error) => Err("Failed to parse job timeline: \{error}")
@@ -418,7 +424,11 @@ fn parse_events_payload(json : Json) -> Result[Array[UiTimelineEntry], String] {
 fn parse_loaded_artifact_payload(json : Json) -> Result[LoadedArtifact, String] {
   match json {
     { "artifact": artifact_json, "content": content_json, .. } =>
-      match ((try Ok(@json.from_json(artifact_json)) catch { error => Err(error) }) : Result[UiArtifact, Error]) {
+      match
+        (
+          Ok(@json.from_json(artifact_json)) catch {
+            error => Err(error)
+          } : Result[UiArtifact, Error]) {
         Ok(artifact) => {
           let content = match content_json {
             Null | [] => None
@@ -430,8 +440,9 @@ fn parse_loaded_artifact_payload(json : Json) -> Result[LoadedArtifact, String] 
             { "revision_source": value, .. } =>
               match
                 (
-                  (try Ok(@json.from_json(value)) catch { error => Err(error) }) :
-                  Result[ArtifactRevisionSource, Error]) {
+                  Ok(@json.from_json(value)) catch {
+                    error => Err(error)
+                  } : Result[ArtifactRevisionSource, Error]) {
                 Ok(source) => Some(source)
                 Err(_) => None
               }
@@ -449,9 +460,9 @@ fn parse_loaded_artifact_payload(json : Json) -> Result[LoadedArtifact, String] 
 fn parse_cowork_sessions_payload(
   json : Json,
 ) -> Result[Array[CoworkSessionSummary], String] {
-  let payload : Result[CoworkSessionsPayload, Error] = (try Ok(@json.from_json(
-    json,
-  )) catch { error => Err(error) })
+  let payload : Result[CoworkSessionsPayload, Error] = Ok(@json.from_json(json)) catch {
+    error => Err(error)
+  }
   match payload {
     Ok(payload) => Ok(payload.sessions)
     Err(error) => Err("Failed to parse Cowork sessions: \{error}")
@@ -462,7 +473,9 @@ fn parse_cowork_sessions_payload(
 fn parse_cowork_session_payload(
   json : Json,
 ) -> Result[CoworkSessionDetail, String] {
-  let payload : Result[CoworkSessionPayload, Error] = (try Ok(@json.from_json(json)) catch { error => Err(error) })
+  let payload : Result[CoworkSessionPayload, Error] = Ok(@json.from_json(json)) catch {
+    error => Err(error)
+  }
   match payload {
     Ok(payload) => Ok(payload.session)
     Err(error) => Err("Failed to parse Cowork session: \{error}")
@@ -473,9 +486,11 @@ fn parse_cowork_session_payload(
 fn parse_workspace_snapshot_payload(
   json : Json,
 ) -> Result[UiWorkspaceSnapshot, String] {
-  let payload : Result[UiWorkspaceSnapshotPayload, Error] = (try Ok(@json.from_json(
-    json,
-  )) catch { error => Err(error) })
+  let payload : Result[UiWorkspaceSnapshotPayload, Error] = Ok(
+    @json.from_json(json),
+  ) catch {
+    error => Err(error)
+  }
   match payload {
     Ok(payload) => Ok(payload.workspace)
     Err(error) => Err("Failed to parse workspace snapshot: \{error}")
@@ -484,7 +499,9 @@ fn parse_workspace_snapshot_payload(
 
 ///|
 fn parse_acp_snapshot_payload(json : Json) -> Result[AcpUiSnapshot, String] {
-  let payload : Result[AcpUiSnapshotPayload, Error] = (try Ok(@json.from_json(json)) catch { error => Err(error) })
+  let payload : Result[AcpUiSnapshotPayload, Error] = Ok(@json.from_json(json)) catch {
+    error => Err(error)
+  }
   match payload {
     Ok(payload) => Ok(payload.snapshot)
     Err(error) => Err("Failed to parse ACP snapshot: \{error}")
@@ -495,7 +512,9 @@ fn parse_acp_snapshot_payload(json : Json) -> Result[AcpUiSnapshot, String] {
 fn parse_acp_events_payload(
   json : Json,
 ) -> Result[Array[AcpUiTimelineEntry], String] {
-  let payload : Result[AcpUiEventsPayload, Error] = (try Ok(@json.from_json(json)) catch { error => Err(error) })
+  let payload : Result[AcpUiEventsPayload, Error] = Ok(@json.from_json(json)) catch {
+    error => Err(error)
+  }
   match payload {
     Ok(payload) => Ok(payload.timeline)
     Err(error) => Err("Failed to parse ACP timeline: \{error}")
@@ -506,10 +525,16 @@ fn parse_acp_events_payload(
 fn parse_acp_timeline_entry_payload(
   text : String,
 ) -> Result[AcpUiTimelineEntry, String] {
-  let json : Result[Json, Error] = (try Ok(@json.parse(text)) catch { error => Err(error) })
+  let json : Result[Json, Error] = Ok(@json.parse(text)) catch {
+    error => Err(error)
+  }
   match json {
     Ok(json) =>
-      match ((try Ok(@json.from_json(json)) catch { error => Err(error) }) : Result[AcpUiTimelineEntry, Error]) {
+      match
+        (
+          Ok(@json.from_json(json)) catch {
+            error => Err(error)
+          } : Result[AcpUiTimelineEntry, Error]) {
         Ok(entry) => Ok(entry)
         Err(error) =>
           Err("Failed to parse streamed ACP timeline entry: \{error}")
@@ -520,7 +545,9 @@ fn parse_acp_timeline_entry_payload(
 
 ///|
 fn parse_action_status_payload(text : String) -> Result[String, String] {
-  let json : Result[Json, Error] = (try Ok(@json.parse(text)) catch { error => Err(error) })
+  let json : Result[Json, Error] = Ok(@json.parse(text)) catch {
+    error => Err(error)
+  }
   match json {
     Ok({ "status": String(status), .. }) => Ok(status)
     Ok({ "error": { "message": String(message), .. }, .. }) => Err(message)
@@ -532,7 +559,7 @@ fn parse_action_status_payload(text : String) -> Result[String, String] {
 
 ///|
 #cfg(target="js")
-extern "js" fn browser_copy_text(text : String) -> @js.Promise =
+extern "js" fn browser_copy_text(text : String) -> @js.Promise[@js.Value] =
   #| async (text) => {
   #|   try {
   #|     await navigator.clipboard.writeText(text);
@@ -543,25 +570,33 @@ extern "js" fn browser_copy_text(text : String) -> @js.Promise =
   #| }
 
 ///|
+#derive(FromJson, Debug)
 struct BrowserCopyResult {
   ok : Bool
   value : String
   error : String?
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct BrowserLocalUploadBatch {
   ok : Bool
   files : Array[CoworkLocalUpload]
   error : String?
-} derive(FromJson, Show)
+}
 
 ///|
 fn parse_browser_copy_result(text : String) -> Result[String, String] {
-  let json : Result[Json, Error] = (try Ok(@json.parse(text)) catch { error => Err(error) })
+  let json : Result[Json, Error] = Ok(@json.parse(text)) catch {
+    error => Err(error)
+  }
   let payload = match json {
     Ok(json) =>
-      match ((try Ok(@json.from_json(json)) catch { error => Err(error) }) : Result[BrowserCopyResult, Error]) {
+      match
+        (
+          Ok(@json.from_json(json)) catch {
+            error => Err(error)
+          } : Result[BrowserCopyResult, Error]) {
         Ok(payload) => payload
         Err(error) => return Err("Failed to parse clipboard result: \{error}")
       }
@@ -589,14 +624,18 @@ fn browser_files_error_json(error : String) -> String {
 }
 
 ///|
-async fn wait_browser_value_json(promise : @js.Promise) -> String noraise {
+async fn wait_browser_value_json(
+  promise : @js.Promise[@js.Value],
+) -> String noraise {
   promise.wait().cast() catch {
     error => browser_value_error_json("\{error}")
   }
 }
 
 ///|
-async fn wait_browser_files_json(promise : @js.Promise) -> String noraise {
+async fn wait_browser_files_json(
+  promise : @js.Promise[@js.Value],
+) -> String noraise {
   promise.wait().cast() catch {
     error => browser_files_error_json("\{error}")
   }
@@ -604,7 +643,7 @@ async fn wait_browser_files_json(promise : @js.Promise) -> String noraise {
 
 ///|
 #cfg(target="js")
-extern "js" fn browser_pick_local_files() -> @js.Promise =
+extern "js" fn browser_pick_local_files() -> @js.Promise[@js.Value] =
   #| async () => {
   #|   const readFile = async (file, source) => {
   #|     const textLike =
@@ -700,14 +739,19 @@ extern "js" fn browser_take_dropped_files() -> String =
 fn parse_browser_local_upload_batch(
   text : String,
 ) -> Result[Array[CoworkLocalUpload], String] {
-  if text.trim().to_string().is_blank() {
+  if text.trim().to_owned().is_blank() {
     return Ok([])
   }
-  let json : Result[Json, Error] = (try Ok(@json.parse(text)) catch { error => Err(error) })
+  let json : Result[Json, Error] = Ok(@json.parse(text)) catch {
+    error => Err(error)
+  }
   let payload = match json {
     Ok(json) =>
       match
-        ((try Ok(@json.from_json(json)) catch { error => Err(error) }) : Result[BrowserLocalUploadBatch, Error]) {
+        (
+          Ok(@json.from_json(json)) catch {
+            error => Err(error)
+          } : Result[BrowserLocalUploadBatch, Error]) {
         Ok(payload) => payload
         Err(error) => return Err("Failed to parse local upload batch: \{error}")
       }
@@ -725,22 +769,22 @@ fn parse_browser_local_upload_batch(
 }
 
 ///|
-fn copy_to_clipboard(dispatch : Dispatch[Msg], text : String) -> Cmd {
-  @rabbita.perform(fn(result) { dispatch(AcpCopyFinished(result)) }, fn() noraise {
+fn copy_to_clipboard(dispatch : Emit[Msg], text : String) -> Cmd {
+  @rabbita.perform(fn(result) { dispatch(AcpCopyFinished(result)) }, async fn() noraise {
     parse_browser_copy_result(wait_browser_value_json(browser_copy_text(text)))
   })
 }
 
 ///|
-fn copy_cowork_text(dispatch : Dispatch[Msg], text : String) -> Cmd {
-  @rabbita.perform(fn(result) { dispatch(CoworkCopyFinished(result)) }, fn() noraise {
+fn copy_cowork_text(dispatch : Emit[Msg], text : String) -> Cmd {
+  @rabbita.perform(fn(result) { dispatch(CoworkCopyFinished(result)) }, async fn() noraise {
     parse_browser_copy_result(wait_browser_value_json(browser_copy_text(text)))
   })
 }
 
 ///|
-fn pick_cowork_local_files(dispatch : Dispatch[Msg]) -> Cmd {
-  @rabbita.perform(fn(result) { dispatch(CoworkFilesPicked(result)) }, fn() noraise {
+fn pick_cowork_local_files(dispatch : Emit[Msg]) -> Cmd {
+  @rabbita.perform(fn(result) { dispatch(CoworkFilesPicked(result)) }, async fn() noraise {
     parse_browser_local_upload_batch(
       wait_browser_files_json(browser_pick_local_files()),
     )
@@ -748,14 +792,14 @@ fn pick_cowork_local_files(dispatch : Dispatch[Msg]) -> Cmd {
 }
 
 ///|
-fn take_cowork_dropped_files(dispatch : Dispatch[Msg]) -> Cmd {
+fn take_cowork_dropped_files(dispatch : Emit[Msg]) -> Cmd {
   @rabbita.perform(fn(result) { dispatch(CoworkFilesPicked(result)) }, fn() noraise {
     parse_browser_local_upload_batch(browser_take_dropped_files())
   })
 }
 
 ///|
-fn schedule_cowork_drop_poll(dispatch : Dispatch[Msg]) -> Cmd {
+fn schedule_cowork_drop_poll(dispatch : Emit[Msg]) -> Cmd {
   @rabbita.delay(dispatch(PollCoworkDroppedFiles), 1200)
 }
 
@@ -764,7 +808,7 @@ fn schedule_cowork_drop_poll(dispatch : Dispatch[Msg]) -> Cmd {
 extern "js" fn browser_download_text(
   filename : String,
   content : String,
-) -> @js.Promise =
+) -> @js.Promise[@js.Value] =
   #| async (filename, content) => {
   #|   try {
   #|     const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
@@ -784,11 +828,11 @@ extern "js" fn browser_download_text(
 
 ///|
 fn download_text_file(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   filename : String,
   content : String,
 ) -> Cmd {
-  @rabbita.perform(fn(result) { dispatch(AcpExportFinished(result)) }, fn() noraise {
+  @rabbita.perform(fn(result) { dispatch(AcpExportFinished(result)) }, async fn() noraise {
     parse_browser_copy_result(
       wait_browser_value_json(browser_download_text(filename, content)),
     )
@@ -797,11 +841,11 @@ fn download_text_file(
 
 ///|
 fn download_mixed_text_file(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   filename : String,
   content : String,
 ) -> Cmd {
-  @rabbita.perform(fn(result) { dispatch(MixedExportFinished(result)) }, fn() noraise {
+  @rabbita.perform(fn(result) { dispatch(MixedExportFinished(result)) }, async fn() noraise {
     parse_browser_copy_result(
       wait_browser_value_json(browser_download_text(filename, content)),
     )
@@ -809,11 +853,12 @@ fn download_mixed_text_file(
 }
 
 ///|
+#derive(FromJson, Debug)
 struct StreamDrainPayload {
   entries : Array[String]
   closed : Bool
   error : String?
-} derive(FromJson, Show)
+}
 
 ///|
 fn stream_drain_error_message(json : Json) -> String? {
@@ -876,10 +921,16 @@ fn parse_stream_drain_payload_json(
 fn parse_timeline_entry_payload(
   text : String,
 ) -> Result[UiTimelineEntry, String] {
-  let json : Result[Json, Error] = (try Ok(@json.parse(text)) catch { error => Err(error) })
+  let json : Result[Json, Error] = Ok(@json.parse(text)) catch {
+    error => Err(error)
+  }
   match json {
     Ok(json) =>
-      match ((try Ok(@json.from_json(json)) catch { error => Err(error) }) : Result[UiTimelineEntry, Error]) {
+      match
+        (
+          Ok(@json.from_json(json)) catch {
+            error => Err(error)
+          } : Result[UiTimelineEntry, Error]) {
         Ok(entry) => Ok(entry)
         Err(error) => Err("Failed to parse streamed timeline entry: \{error}")
       }
@@ -891,7 +942,9 @@ fn parse_timeline_entry_payload(
 fn parse_stream_drain_payload(
   text : String,
 ) -> Result[(Array[UiTimelineEntry], Bool), String] {
-  let json : Result[Json, Error] = (try Ok(@json.parse(text)) catch { error => Err(error) })
+  let json : Result[Json, Error] = Ok(@json.parse(text)) catch {
+    error => Err(error)
+  }
   let payload = match json {
     Ok(json) =>
       match parse_stream_drain_payload_json(json) {
@@ -917,7 +970,9 @@ fn parse_stream_drain_payload(
 fn parse_acp_stream_drain_payload(
   text : String,
 ) -> Result[(Array[AcpUiTimelineEntry], Bool), String] {
-  let json : Result[Json, Error] = (try Ok(@json.parse(text)) catch { error => Err(error) })
+  let json : Result[Json, Error] = Ok(@json.parse(text)) catch {
+    error => Err(error)
+  }
   let payload = match json {
     Ok(json) =>
       match parse_stream_drain_payload_json(json) {
@@ -940,7 +995,7 @@ fn parse_acp_stream_drain_payload(
 }
 
 ///|
-fn fetch_runs(dispatch : Dispatch[Msg], gateway_base : String) -> Cmd {
+fn fetch_runs(dispatch : Emit[Msg], gateway_base : String) -> Cmd {
   let dispatch = gateway_owned_dispatch(dispatch)
   @http.get("\{gateway_base}/v1/jobs/runs").expect_json(fn(result) {
     dispatch(
@@ -956,10 +1011,10 @@ fn fetch_runs(dispatch : Dispatch[Msg], gateway_base : String) -> Cmd {
 
 ///|
 fn fetch_artifact(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   gateway_base : String,
   artifact_id : String,
-  generation : Int,
+  generation : Int32,
 ) -> Cmd {
   let dispatch = gateway_owned_dispatch(dispatch)
   @http.get("\{gateway_base}/v1/artifacts/\{artifact_id}").expect_json(fn(
@@ -980,7 +1035,7 @@ fn fetch_artifact(
 
 ///|
 fn fetch_snapshot(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   gateway_base : String,
   run_id : String,
 ) -> Cmd {
@@ -1002,7 +1057,7 @@ fn fetch_snapshot(
 
 ///|
 fn fetch_cowork_linked_snapshot(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   gateway_base : String,
   run_id : String,
 ) -> Cmd {
@@ -1024,7 +1079,7 @@ fn fetch_cowork_linked_snapshot(
 
 ///|
 fn fetch_timeline(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   gateway_base : String,
   run_id : String,
 ) -> Cmd {
@@ -1045,7 +1100,7 @@ fn fetch_timeline(
 }
 
 ///|
-fn fetch_acp_snapshot(dispatch : Dispatch[Msg], gateway_base : String) -> Cmd {
+fn fetch_acp_snapshot(dispatch : Emit[Msg], gateway_base : String) -> Cmd {
   let dispatch = gateway_owned_dispatch(dispatch)
   @http.get("\{gateway_base}/v1/acp/ui").expect_json(fn(result) {
     dispatch(
@@ -1060,10 +1115,7 @@ fn fetch_acp_snapshot(dispatch : Dispatch[Msg], gateway_base : String) -> Cmd {
 }
 
 ///|
-fn fetch_cowork_sessions(
-  dispatch : Dispatch[Msg],
-  gateway_base : String,
-) -> Cmd {
+fn fetch_cowork_sessions(dispatch : Emit[Msg], gateway_base : String) -> Cmd {
   let dispatch = gateway_owned_dispatch(dispatch)
   @http.get("\{gateway_base}/v1/cowork/sessions").expect_json(fn(result) {
     dispatch(
@@ -1079,10 +1131,10 @@ fn fetch_cowork_sessions(
 
 ///|
 fn fetch_cowork_session(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   gateway_base : String,
   session_key : String,
-  generation : Int,
+  generation : Int32,
 ) -> Cmd {
   let dispatch = gateway_owned_dispatch(dispatch)
   @http.get("\{gateway_base}/v1/cowork/sessions/\{session_key}").expect_json(fn(
@@ -1102,10 +1154,7 @@ fn fetch_cowork_session(
 }
 
 ///|
-fn fetch_cowork_workspace(
-  dispatch : Dispatch[Msg],
-  gateway_base : String,
-) -> Cmd {
+fn fetch_cowork_workspace(dispatch : Emit[Msg], gateway_base : String) -> Cmd {
   let dispatch = gateway_owned_dispatch(dispatch)
   @http.get("\{gateway_base}/v1/workspace").expect_json(fn(result) {
     dispatch(
@@ -1121,12 +1170,12 @@ fn fetch_cowork_workspace(
 
 ///|
 fn create_cowork_session(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   gateway_base : String,
-  generation : Int,
+  generation : Int32,
 ) -> Cmd {
   let dispatch = gateway_owned_dispatch(dispatch)
-  let body : Json = {}
+  let body = Json::empty_object()
   @http.post("\{gateway_base}/v1/cowork/sessions")
   .with_json(body)
   .expect_json(fn(result) {
@@ -1144,11 +1193,11 @@ fn create_cowork_session(
 
 ///|
 fn post_cowork_action(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   url : String,
   model : Model,
-  body? : Json = {},
-  consumes_draft? : Bool = true,
+  body~ : Json = {},
+  consumes_draft~ : Bool = true,
 ) -> Cmd {
   let dispatch = gateway_owned_dispatch(dispatch)
   @http.post(url)
@@ -1170,7 +1219,7 @@ fn post_cowork_action(
 }
 
 ///|
-fn fetch_acp_timeline(dispatch : Dispatch[Msg], gateway_base : String) -> Cmd {
+fn fetch_acp_timeline(dispatch : Emit[Msg], gateway_base : String) -> Cmd {
   let dispatch = gateway_owned_dispatch(dispatch)
   @http.get("\{gateway_base}/v1/acp/events").expect_json(fn(result) {
     dispatch(
@@ -1203,11 +1252,7 @@ fn acp_stream_entry_requires_snapshot(entry : AcpUiTimelineEntry) -> Bool {
 }
 
 ///|
-fn post_action(
-  dispatch : Dispatch[Msg],
-  url : String,
-  body? : Json = {},
-) -> Cmd {
+fn post_action(dispatch : Emit[Msg], url : String, body~ : Json = {}) -> Cmd {
   let dispatch = gateway_owned_dispatch(dispatch)
   @http.post(url)
   .with_json(body)
@@ -1322,7 +1367,7 @@ extern "js" fn drain_job_ui_event_stream() -> String =
 
 ///|
 fn start_stream_cmd(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   gateway_base : String,
   run_id : String,
 ) -> Cmd {
@@ -1340,7 +1385,7 @@ fn stop_stream_cmd() -> Cmd {
 }
 
 ///|
-fn drain_stream_cmd(dispatch : Dispatch[Msg], run_id : String) -> Cmd {
+fn drain_stream_cmd(dispatch : Emit[Msg], run_id : String) -> Cmd {
   @rabbita.perform(
     fn(raw) { dispatch(StreamDrained(run_id, parse_stream_drain_payload(raw))) },
     fn() noraise { drain_job_ui_event_stream() },
@@ -1349,7 +1394,7 @@ fn drain_stream_cmd(dispatch : Dispatch[Msg], run_id : String) -> Cmd {
 
 ///|
 fn load_run_cmd(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   gateway_base : String,
   run_id : String,
 ) -> Cmd {
@@ -1426,7 +1471,7 @@ extern "js" fn drain_acp_ui_event_stream() -> String =
   #| }
 
 ///|
-fn start_acp_stream_cmd(dispatch : Dispatch[Msg], gateway_base : String) -> Cmd {
+fn start_acp_stream_cmd(dispatch : Emit[Msg], gateway_base : String) -> Cmd {
   @cmd.custom_cmd(scheduler => {
     start_acp_ui_event_stream("\{gateway_base}/v1/acp/events/stream", fn() {
       scheduler.add(dispatch(PumpAcpStream))
@@ -1440,7 +1485,7 @@ fn stop_acp_stream_cmd() -> Cmd {
 }
 
 ///|
-fn drain_acp_stream_cmd(dispatch : Dispatch[Msg]) -> Cmd {
+fn drain_acp_stream_cmd(dispatch : Emit[Msg]) -> Cmd {
   @rabbita.perform(
     fn(raw) { dispatch(AcpStreamDrained(parse_acp_stream_drain_payload(raw))) },
     fn() noraise { drain_acp_ui_event_stream() },

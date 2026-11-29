@@ -1,7 +1,7 @@
 ///|
 fn command_output_test_snapshot(
-  status? : String = "available",
-  output_limit? : Bool = false,
+  status~ : String = "available",
+  output_limit~ : Bool = false,
 ) -> UiSnapshot {
   let output = UiCommandOutput::{
     output_id: "run-fort-cross-product",
@@ -39,7 +39,7 @@ fn command_output_test_snapshot(
         status,
         summary: Some(output.message),
         detail: None,
-        metadata: output.to_json(),
+        metadata: Json(output),
       },
     ],
   }
@@ -48,15 +48,15 @@ fn command_output_test_snapshot(
 ///|
 test "command output panel keeps readable actions and opaque details separate" {
   let dispatch = @cmd.Emit(_ => @rabbita.none)
-  let html = @rabbita.render_to_string(
-    @rabbita.static_cell(
+  let html = render_test_dom(
+    component_of_html(
       render_command_outputs(dispatch, command_output_test_snapshot()),
     ),
   )
   assert_true(html.contains("Download retained output"))
   assert_true(html.contains("Command exited · exit 0"))
-  let limited = @rabbita.render_to_string(
-    @rabbita.static_cell(
+  let limited = render_test_dom(
+    component_of_html(
       render_command_outputs(
         dispatch,
         command_output_test_snapshot(output_limit=true),
@@ -69,8 +69,8 @@ test "command output panel keeps readable actions and opaque details separate" {
   assert_true(html.contains("<details>"))
   assert_false(html.contains("signature"))
   for status in ["expired", "unavailable"] {
-    let html = @rabbita.render_to_string(
-      @rabbita.static_cell(
+    let html = render_test_dom(
+      component_of_html(
         render_command_outputs(dispatch, command_output_test_snapshot(status~)),
       ),
     )
@@ -141,6 +141,6 @@ test "command output projection refuses wrong run metadata and reload uses exact
   let wrong = { ..snapshot, run: { ..snapshot.run, id: "run-2", }, }
   assert_true(selected_command_output(wrong, "run-fort-cross-product") is None)
   let original = selected_command_output(snapshot, "run-fort-cross-product").unwrap()
-  let restored : UiCommandOutput = @json.from_json(original.to_json())
+  let restored : UiCommandOutput = @json.from_json(Json(original))
   assert_eq(restored.output_id, "run-fort-cross-product")
 }

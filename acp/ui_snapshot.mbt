@@ -24,7 +24,7 @@ fn run_stdio_summary(run : AcpRun) -> Json {
         "stderr": String(stderr),
         "exit_status": exit_status,
         ..
-      }
+      },
     ) => { "stdout": stdout, "stderr": stderr, "exit_status": exit_status }
     Some({ "stdout": String(stdout), "stderr": String(stderr), .. }) =>
       { "stdout": stdout, "stderr": stderr }

@@ -1,8 +1,8 @@
 ///|
 test "Book handoff UI names exact source limits and keeps detailed source collapsed" {
   let snapshot = test_canvas_snapshot([])
-  let view = @rabbita.render_to_string(
-    @rabbita.static_cell(render_book_outcome_panel(snapshot)),
+  let view = render_test_dom(
+    component_of_html(render_book_outcome_panel(snapshot)),
   )
   assert_true(view.contains("Send completed output to Book"))
   assert_true(view.contains("8 MiB"))
@@ -15,7 +15,9 @@ test "Book handoff UI names exact source limits and keeps detailed source collap
 
 ///|
 #cfg(target="js")
-extern "js" fn test_book_gateway(install : (String) -> Unit) -> @js.Promise =
+extern "js" fn test_book_gateway(
+  install : (String) -> Unit,
+) -> @js.Promise[@js.Value] =
   #| async (install) => {
   #|   const base = process.env.MOONCLAW_BOOK_HTTP_URL;
   #|   if (!base || !/^http:\/\/127\.0\.0\.1:\d+$/.test(base)) throw new Error('Native fixture gateway URL required');
@@ -30,8 +32,8 @@ extern "js" fn test_book_gateway(install : (String) -> Unit) -> @js.Promise =
 
 ///|
 #skip("Run through isolated native Book gateway fixture")
-test "Book source UI uses actual authenticated gateway and exact native bytes" {
-  @js.async_test(() => {
+async test "Book source UI uses actual authenticated gateway and exact native bytes" {
+  book_test_async(() => {
     let result : String = test_book_gateway(configure_gateway_transport)
       .wait()
       .cast()

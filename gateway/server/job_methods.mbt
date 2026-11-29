@@ -532,9 +532,9 @@ async fn Gateway::handle_job_ui_events_method(
         ok: true,
         payload: Some({
           "timeline": Json::array(
-            @job.load_run_ui_timeline(self.job_runtime().store(), run_id).map(
-              entry => entry.to_json(),
-            ),
+            @job.load_run_ui_timeline(self.job_runtime().store(), run_id).map(entry => {
+              entry.to_json()
+            }),
           ),
         }),
         error: None,

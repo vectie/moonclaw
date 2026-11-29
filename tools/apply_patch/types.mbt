@@ -6,7 +6,7 @@ pub(all) enum Hunk {
   UpdateFile(
     path~ : String,
     move_path~ : String?,
-    chunks~ : Array[UpdateFileChunk]
+    chunks~ : Array[UpdateFileChunk],
   )
 }
 

@@ -128,7 +128,9 @@ test "pack workflow compiler fails closed on undeclared tools" {
     ],
     output_bindings: ["unknown"],
   }
-  try @packtool.compile_workflow_job(workflow_projection(), declaration, 100) catch {
+  try
+    @packtool.compile_workflow_job(workflow_projection(), declaration, 100)
+  catch {
     error =>
       assert_true(
         "\{error}".contains("references undeclared tool fixture.unknown"),
@@ -141,7 +143,9 @@ test "pack workflow compiler fails closed on undeclared tools" {
 ///|
 test "pack workflow compiler rejects a declaration from another pack" {
   let declaration = { ..workflow_declaration(), pack_id: "other", }
-  try @packtool.compile_workflow_job(workflow_projection(), declaration, 100) catch {
+  try
+    @packtool.compile_workflow_job(workflow_projection(), declaration, 100)
+  catch {
     error =>
       assert_true(
         "\{error}".contains(
@@ -159,7 +163,9 @@ test "pack workflow compiler rejects an unknown output binding" {
     ..workflow_declaration(),
     output_bindings: ["missing-step"],
   }
-  try @packtool.compile_workflow_job(workflow_projection(), declaration, 100) catch {
+  try
+    @packtool.compile_workflow_job(workflow_projection(), declaration, 100)
+  catch {
     error =>
       assert_true(
         "\{error}".contains(

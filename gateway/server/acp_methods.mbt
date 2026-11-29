@@ -1478,7 +1478,9 @@ async fn Gateway::handle_run_acp_session(
     {
       id: self.uuid.v4().to_string(),
       rpc_method: "acp.sessions.run",
-      params: Some(ToJson::to_json(AcpSessionRunParams::{ ..params, session_id, })),
+      params: Some(
+        ToJson::to_json(AcpSessionRunParams::{ ..params, session_id, }),
+      ),
     },
     w,
   )

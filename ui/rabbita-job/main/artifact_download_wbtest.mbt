@@ -34,19 +34,19 @@ test "artifact cards expose download for binary and text and keep text open" {
     content_type: "application/pdf",
     path: "/work/报告.pdf",
   }
-  let text_html = @rabbita.render_to_string(
-    @rabbita.static_cell(render_artifact_card(dispatch, text)),
+  let text_html = render_test_dom(
+    component_of_html(render_artifact_card(dispatch, text)),
   )
-  let binary_html = @rabbita.render_to_string(
-    @rabbita.static_cell(render_artifact_card(dispatch, binary)),
+  let binary_html = render_test_dom(
+    component_of_html(render_artifact_card(dispatch, binary)),
   )
   assert_true(text_html.contains("Download"))
   assert_true(text_html.contains("artifact-card-button"))
   assert_true(binary_html.contains("Download"))
   assert_false(binary_html.contains("artifact-card-button"))
   let synthetic = { ..text, id: "synthetic:run-1:report", }
-  let preview = @rabbita.render_to_string(
-    @rabbita.static_cell(render_artifact_card(dispatch, synthetic)),
+  let preview = render_test_dom(
+    component_of_html(render_artifact_card(dispatch, synthetic)),
   )
   assert_true(preview.contains("download requires a retained artifact"))
   assert_false(preview.contains(">Download<"))

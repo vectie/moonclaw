@@ -136,13 +136,9 @@ async test "CORS Middleware" {
         @http.CaseInsensitiveString("access-control-allow-origin"),
       )
       is Some("*") &&
-      r.headers.get(
-        @http.CaseInsensitiveString("access-control-allow-methods"),
-      )
+      r.headers.get(@http.CaseInsensitiveString("access-control-allow-methods"))
       is Some("*") &&
-      r.headers.get(
-        @http.CaseInsensitiveString("access-control-allow-headers"),
-      )
+      r.headers.get(@http.CaseInsensitiveString("access-control-allow-headers"))
       is Some("*") else {
       fail("CORS headers missing or incorrect")
     }

@@ -1,21 +1,22 @@
 ///|
+#derive(Debug, Eq)
 struct OperatorNextStep {
-  position : Int
+  position : Int32
   title : String
   detail : String
   action : String
   action_label : String
   target_url : String
   blocked : Bool
-} derive(Debug, Eq)
+}
 
 ///|
 fn operator_next_step_for(
   has_load_error : Bool,
-  conversation_count : Int,
-  live_runs : Int,
-  failed_runs : Int,
-  completed_runs : Int,
+  conversation_count : Int32,
+  live_runs : Int32,
+  failed_runs : Int32,
+  completed_runs : Int32,
 ) -> OperatorNextStep {
   if has_load_error {
     {
@@ -89,7 +90,7 @@ fn operator_run_id_is_routable(id : String) -> Bool {
   }
   for ch in id {
     match ch {
-      'a'..='z' | 'A'..='Z' | '0'..='9' | '-' | '_' | '.' | ':' => ()
+      'a'..<='z' | 'A'..<='Z' | '0'..<='9' | '-' | '_' | '.' | ':' => ()
       _ => return false
     }
   }
@@ -116,7 +117,7 @@ fn operator_next_run(model : Model, step : OperatorNextStep) -> RunSummary? {
   })
   // Terminal work is ordered by completion, active work by start. Equal or
   // missing timestamps use the exact ID, independent of API/list sort order.
-  fn relevant_time(run : RunSummary) -> Int {
+  fn relevant_time(run : RunSummary) -> Int32 {
     if step.position == 5 || step.blocked {
       run.finished_at.unwrap_or(run.started_at.unwrap_or(0))
     } else {
@@ -220,7 +221,7 @@ fn render_operator_progress(step : OperatorNextStep) -> Html {
 }
 
 ///|
-fn render_operator_next_step(dispatch : Dispatch[Msg], model : Model) -> Html {
+fn render_operator_next_step(dispatch : Emit[Msg], model : Model) -> Html {
   let step = operator_next_step(model)
   let action = if step.action == "retry" {
     button(

@@ -3,11 +3,11 @@ name = "vectie/moonclaw"
 version = "0.1.7"
 
 import {
-  "moonbitlang/async@0.22.4",
-  "moonbitlang/x@0.5.5",
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/x@0.5.9",
   "moonbitlang/regexp@0.3.7",
   "moonbit-community/yaml@0.0.10",
-  "vectie/moonlib@0.1.23",
+  "vectie/moonlib@0.1.24",
 }
 
 readme = "README.md"

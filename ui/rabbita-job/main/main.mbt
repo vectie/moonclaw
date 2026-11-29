@@ -20,7 +20,7 @@ using @html {
 using @rabbita {type Cmd, type Html, batch}
 
 ///|
-using @cmd {type Dispatch}
+using @cmd {type Emit}
 
 ///|
 
@@ -46,7 +46,7 @@ fn run_status_is_live(status : String) -> Bool {
 
 ///|
 fn normalize_status(status : String) -> String {
-  status.trim().replace(old="\"", new="").to_string()
+  status.trim().replace(old="\"", new="").to_owned()
 }
 
 ///|
@@ -277,11 +277,11 @@ fn timeline_data_badges(entry : UiTimelineEntry) -> Array[Html] {
 }
 
 ///|
-fn preview_text(text : String, limit : Int) -> String {
+fn preview_text(text : String, limit : Int32) -> String {
   if text.length() <= limit {
     text
   } else {
-    text[:limit].to_string() + "..."
+    text[:limit].to_owned() + "..."
   }
 }
 
@@ -526,7 +526,7 @@ fn timeline_groups(timeline : Array[UiTimelineEntry]) -> Array[TimelineGroup] {
     let mut matched = false
     for i = 0; i < groups.length(); i = i + 1 {
       if groups[i].id == group_id {
-        groups[i] = { ..groups[i], entries: groups[i].entries + [entry] }
+        groups[i] = { ..groups[i], entries: groups[i].entries + [entry], }
         matched = true
         break
       }
@@ -591,10 +591,7 @@ fn remote_focus_id_for_timeline_entry(entry : UiTimelineEntry) -> String? {
 }
 
 ///|
-fn timeline_entry_action(
-  dispatch : Dispatch[Msg],
-  entry : UiTimelineEntry,
-) -> Cmd {
+fn timeline_entry_action(dispatch : Emit[Msg], entry : UiTimelineEntry) -> Cmd {
   if entry.event_type == "remote.handoff" {
     match remote_focus_id_for_timeline_entry(entry) {
       Some(focus_id) => @nav.push_url(acp_url(selected_node_id=Some(focus_id)))
@@ -607,7 +604,7 @@ fn timeline_entry_action(
 
 ///|
 fn view_run_card(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   selected_run_id : String?,
   run : RunSummary,
 ) -> Html {
@@ -660,7 +657,7 @@ fn filtered_runs(model : Model) -> Array[RunSummary] {
 }
 
 ///|
-fn clamped_runs_page(model : Model, total_runs : Int) -> Int {
+fn clamped_runs_page(model : Model, total_runs : Int32) -> Int32 {
   if total_runs <= 0 {
     0
   } else {
@@ -687,7 +684,7 @@ fn paged_runs(model : Model, runs : Array[RunSummary]) -> Array[RunSummary] {
 }
 
 ///|
-fn render_runs_panel(dispatch : Dispatch[Msg], model : Model) -> Html {
+fn render_runs_panel(dispatch : Emit[Msg], model : Model) -> Html {
   let runs = filtered_runs(model)
   let page = clamped_runs_page(model, runs.length())
   let visible_runs = paged_runs(model, runs)
@@ -803,7 +800,7 @@ fn render_runs_panel(dispatch : Dispatch[Msg], model : Model) -> Html {
 ///|
 fn local_linkage_metadata(
   snapshot : UiSnapshot?,
-  focused_node_id? : String? = None,
+  focused_node_id~ : String? = None,
 ) -> Json {
   match snapshot {
     Some(snapshot) => {
@@ -868,16 +865,31 @@ fn local_linkage_metadata(
 }
 
 ///|
+priv struct AppModel(Model)
+
+///|
+impl Eq for AppModel with fn equal(_, _) {
+  false
+}
+
+///|
 fn main {
-  let (dispatch, app) = @rabbita.cell_with_emit(
-    model=init_model(),
-    update~,
-    view~,
-  )
-  @rabbita.new(app)
-  ..with_route(url_changed=url => dispatch(UrlChanged(url)), url_request=req => {
-    dispatch(UrlRequest(req))
-  })
-  ..with_init(batch([dispatch(LoadRuns), dispatch(LoadAcp)]))
-  .mount("app")
+  @rabbita.new(() => {
+    let (model, dispatch) = @rabbita.create_state_with_init(
+      init=dispatch => {
+        (AppModel(init_model()), batch([dispatch(LoadRuns), dispatch(LoadAcp)]))
+      },
+      update=(model, message, dispatch) => {
+        let (command, next) = update(dispatch, message, model.0)
+        (AppModel(next), command)
+      },
+      subscriptions=(_model, dispatch) => {
+        @sub.batch([
+          @sub.on_url_changed(@cmd.Emit(url => dispatch(UrlChanged(url)))),
+          @sub.on_url_request(@cmd.Emit(url => dispatch(UrlRequest(url)))),
+        ])
+      },
+    )
+    model.map(model => view(dispatch, model.0))
+  }).mount("app")
 }

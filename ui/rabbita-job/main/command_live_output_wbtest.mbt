@@ -15,7 +15,7 @@ fn live_ui_fixture() -> Model {
         status: "bound",
         summary: None,
         detail: None,
-        metadata: owner.to_json(),
+        metadata: Json(owner),
       },
     ],
   }
@@ -43,9 +43,9 @@ fn live_ui_fixture() -> Model {
 ///|
 fn live_ui_chunk(
   content : String,
-  offset : Int,
-  next : Int,
-  terminal? : Bool = false,
+  offset : Int32,
+  next : Int32,
+  terminal~ : Bool = false,
 ) -> UiCommandLiveChunk {
   {
     protocol_version: 1,
@@ -94,8 +94,8 @@ test "live display preserves split UTF8 and escapes binary without HTML executio
       binary: true,
     }),
   }
-  let html = @rabbita.render_to_string(
-    @rabbita.static_cell(
+  let html = render_test_dom(
+    component_of_html(
       render_command_live_view(@cmd.Emit(_ => @rabbita.none), rendered),
     ),
   )
@@ -110,21 +110,13 @@ test "tail resume cursor replay stale navigation and empty reads never complete 
   let original_status = initial.snapshot.unwrap().run.status
   let first = artifact_test_update(
     initial,
-    CommandLiveRead(
-      7,
-      "start",
-      live_ui_chunk("YWJj", 0, 3).to_json().stringify(),
-    ),
+    CommandLiveRead(7, "start", Json(live_ui_chunk("YWJj", 0, 3)).stringify()),
   )
   assert_eq(first.command_live_view.unwrap().text, "abc")
   assert_eq(first.snapshot.unwrap().run.status, original_status)
   let replay = artifact_test_update(
     first,
-    CommandLiveRead(
-      7,
-      "start",
-      live_ui_chunk("YWJj", 0, 3).to_json().stringify(),
-    ),
+    CommandLiveRead(7, "start", Json(live_ui_chunk("YWJj", 0, 3)).stringify()),
   )
   assert_eq(replay.command_live_view.unwrap().text, "abc")
   let paused = artifact_test_update(first, PauseCommandLive)
@@ -136,7 +128,7 @@ test "tail resume cursor replay stale navigation and empty reads never complete 
     CommandLiveRead(
       7,
       "start",
-      live_ui_chunk("bGF0ZQ==", 0, 4).to_json().stringify(),
+      Json(live_ui_chunk("bGF0ZQ==", 0, 4)).stringify(),
     ),
   )
   assert_eq(stale.command_live_view.unwrap().text, "abc")
@@ -146,7 +138,7 @@ test "tail resume cursor replay stale navigation and empty reads never complete 
     CommandLiveRead(
       resumed.command_live_generation,
       cursor,
-      live_ui_chunk("", 3, 3).to_json().stringify(),
+      Json(live_ui_chunk("", 3, 3)).stringify(),
     ),
   )
   assert_false(empty.command_live_view.unwrap().terminal)
@@ -160,7 +152,7 @@ test "tail resume cursor replay stale navigation and empty reads never complete 
     CommandLiveRead(
       empty.command_live_generation,
       cursor,
-      live_ui_chunk("", 3, 3).to_json().stringify(),
+      Json(live_ui_chunk("", 3, 3)).stringify(),
     ),
   )
   assert_true(empty_replay.command_live_view.unwrap().pending)
@@ -181,7 +173,7 @@ test "tail resume cursor replay stale navigation and empty reads never complete 
     CommandLiveRead(
       polling.command_live_generation,
       cursor,
-      live_ui_chunk("", 3, 3, terminal=true).to_json().stringify(),
+      Json(live_ui_chunk("", 3, 3, terminal=true)).stringify(),
     ),
   )
   assert_true(late.command_live_view is None)
@@ -190,7 +182,7 @@ test "tail resume cursor replay stale navigation and empty reads never complete 
     CommandLiveRead(
       polling.command_live_generation,
       cursor,
-      live_ui_chunk("", 3, 3, terminal=true).to_json().stringify(),
+      Json(live_ui_chunk("", 3, 3, terminal=true)).stringify(),
     ),
   )
   assert_true(terminal.command_live_view.unwrap().terminal)
@@ -219,7 +211,7 @@ test "live UI refuses cross-run stream cursor bounds and length mismatch" {
     ] {
     let result = artifact_test_update(
       initial,
-      CommandLiveRead(7, "start", bad.to_json().stringify()),
+      CommandLiveRead(7, "start", Json(bad).stringify()),
     )
     assert_eq(result.command_live_view.unwrap().text, "")
     assert_true(result.command_live_view.unwrap().paused)
@@ -233,7 +225,7 @@ test "live UI refuses cross-run stream cursor bounds and length mismatch" {
   }
   let result = artifact_test_update(
     capped,
-    CommandLiveRead(7, "start", good.to_json().stringify()),
+    CommandLiveRead(7, "start", Json(good).stringify()),
   )
   assert_eq(result.command_live_view.unwrap().text.length(), 65536)
   assert_true(result.command_live_view.unwrap().text.has_suffix("abc"))
@@ -274,7 +266,7 @@ test "terminal live read preserves RunCanvas and Cowork navigation and tail" {
       CommandLiveRead(
         7,
         "start",
-        live_ui_chunk("YWJj", 0, 3, terminal=true).to_json().stringify(),
+        Json(live_ui_chunk("YWJj", 0, 3, terminal=true)).stringify(),
       ),
     )
     assert_true(result.route == model.route)
@@ -295,12 +287,12 @@ test "complete download handoff requires a separate verified terminal snapshot" 
     CommandLiveRead(
       7,
       "start",
-      live_ui_chunk("YWJj", 0, 3, terminal=true).to_json().stringify(),
+      Json(live_ui_chunk("YWJj", 0, 3, terminal=true)).stringify(),
     ),
   )
   let render = model => {
-    @rabbita.render_to_string(
-      @rabbita.static_cell(
+    render_test_dom(
+      component_of_html(
         render_command_live_view(@cmd.Emit(_ => @rabbita.none), model),
       ),
     )
@@ -316,7 +308,7 @@ test "complete download handoff requires a separate verified terminal snapshot" 
       ..terminal.snapshot.unwrap(),
       linked_remote: [
         ..terminal.snapshot.unwrap().linked_remote,
-        { ..remote, id: "output-1", metadata: matching.to_json(), },
+        { ..remote, id: "output-1", metadata: Json(matching), },
       ],
     }),
   }
@@ -329,11 +321,11 @@ test "complete download handoff requires a separate verified terminal snapshot" 
 #cfg(target="js")
 extern "js" fn live_test_late_body(
   install : (String) -> Unit,
-  read : (String, String, String, String) -> @js.Promise,
+  read : (String, String, String, String) -> @js.Promise[@js.Value],
   invalidate : () -> Unit,
   accept : (String) -> Bool,
   raw : String,
-) -> @js.Promise =
+) -> @js.Promise[@js.Value] =
   #| async (install, read, invalidate, accept, raw) => {
   #|   const originalFetch = globalThis.fetch, originalTransport = globalThis.__moonclawTransport;
   #|   let controller, started; const bodyStarted = new Promise(resolve => started = resolve);
@@ -352,8 +344,8 @@ extern "js" fn live_test_late_body(
   #| }
 
 ///|
-test "token change while live HTTP body streams cannot append late output" {
-  @js.async_test(() => {
+async test "token change while live HTTP body streams cannot append late output" {
+  book_test_async(() => {
     let model = Ref(live_ui_fixture())
     let result : String = live_test_late_body(
         configure_gateway_transport,
@@ -366,7 +358,7 @@ test "token change while live HTTP body streams cannot append late output" {
           )
           model.val.command_live_view is None
         },
-        live_ui_chunk("YWJj", 0, 3).to_json().stringify(),
+        Json(live_ui_chunk("YWJj", 0, 3)).stringify(),
       )
       .wait()
       .cast()

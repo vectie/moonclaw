@@ -51,10 +51,9 @@ test "comparison returns new changed absent and unchanged with exact old and new
     ],
     [1, 1, 1, 1],
   )
-  assert_eq(
-    result.changes.map(c => c.kind),
-    ["newly_listed", "changed", "no_longer_listed"],
-  )
+  assert_eq(result.changes.map(c => c.kind), [
+    "newly_listed", "changed", "no_longer_listed",
+  ])
   assert_eq(result.changes[1].changed_fields, [
     "title", "date_published", "summary", "url",
   ])

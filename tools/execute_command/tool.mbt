@@ -13,7 +13,7 @@ pub enum CommandResult {
   ApprovalRequired(
     command~ : String,
     assessment~ : @security.CommandAssessment,
-    token~ : String
+    token~ : String,
   )
   Blocked(command~ : String, assessment~ : @security.CommandAssessment)
   Completed(
@@ -23,7 +23,7 @@ pub enum CommandResult {
     stderr~ : String,
     max_output_lines~ : Int32,
     receipt~ : @execution_sandbox.MoonFortReceipt,
-    audit_id~ : String
+    audit_id~ : String,
   )
   TimedOut(
     command~ : String,
@@ -32,7 +32,7 @@ pub enum CommandResult {
     stderr~ : String,
     max_output_lines~ : Int32,
     receipt~ : @execution_sandbox.MoonFortReceipt,
-    audit_id~ : String
+    audit_id~ : String,
   )
   Background(command~ : String, job_id~ : Int32)
 }
@@ -99,7 +99,7 @@ pub impl Show for CommandResult with fn output(
       stderr~,
       max_output_lines~,
       receipt~,
-      audit_id~
+      audit_id~,
     ) => {
       let formatted = []
       formatted.push("Command \{command} exited with status \{status}.")
@@ -131,7 +131,7 @@ pub impl Show for CommandResult with fn output(
       stderr~,
       max_output_lines~,
       receipt~,
-      audit_id~
+      audit_id~,
     ) => {
       let formatted = []
       formatted.push("Command \{command} timed out after \{timeout} ms.")

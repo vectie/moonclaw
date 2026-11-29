@@ -6,5 +6,11 @@
   "type": "module",
   "dependencies": {
     "@rabbita/vite": "^0.2.0"
+  },
+  "imports": {
+    "#test-dom": "./test-dom-harness.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "30.0.0"
   }
 }

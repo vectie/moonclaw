@@ -10,6 +10,7 @@ Configuration for connecting to an AI model.
 
 ```moonbit nocheck
 ///|
+#derive(ToJson, Eq, Show)
 pub struct Model {
   name : String
   description : String?
@@ -24,7 +25,7 @@ pub struct Model {
   account_id : String?
   refresh_token : String?
   id_token : String?
-} derive(ToJson, Eq, Show)
+}
 ```
 
 **Key Fields:**

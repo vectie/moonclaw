@@ -36,7 +36,8 @@ fn render_book_outcome_panel(snapshot : UiSnapshot) -> Html {
           ),
           span(
             artifact.logical_key.unwrap_or(path_basename(artifact.path)) +
-            " · " + artifact.content_type,
+            " · " +
+            artifact.content_type,
           ),
         ])
       }),

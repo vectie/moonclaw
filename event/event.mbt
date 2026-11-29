@@ -108,7 +108,7 @@ pub(all) enum EventDesc {
   AssistantMessage(
     usage~ : @ai.Usage?,
     tool_calls~ : Array[@ai.ToolCall],
-    String
+    String,
   )
   /// User sends an immediate message (interrupting current flow)
   UserMessage(String)
@@ -394,7 +394,7 @@ pub impl @json.FromJson for EventDesc with fn from_json(
             "description": description_json,
             "schema": schema_json,
             ..
-          }
+          },
         ) else {
         raise JsonDecodeError(
           (json_path, "Invalid 'tool' field in ToolAdded event"),

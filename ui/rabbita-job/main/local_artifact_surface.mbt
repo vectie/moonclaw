@@ -1,5 +1,5 @@
 ///|
-fn[T] preview_items(items : Array[T], limit : Int) -> Array[T] {
+fn[T] preview_items(items : Array[T], limit : Int32) -> Array[T] {
   let preview : Array[T] = []
   let mut count = 0
   for item in items {
@@ -40,7 +40,7 @@ fn partition_starter_artifacts(
 fn path_basename(path : String) -> String {
   match path.split("/").collect() {
     [] => path
-    parts => parts[parts.length() - 1].to_string()
+    parts => parts[parts.length() - 1].to_owned()
   }
 }
 
@@ -82,7 +82,7 @@ fn starter_artifact_preview(artifacts : Array[UiArtifact]) -> String {
 
 ///|
 fn render_starter_docs_card(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   artifacts : Array[UiArtifact],
 ) -> Html {
   let primary = primary_starter_artifact(artifacts)
@@ -127,7 +127,7 @@ fn artifact_is_textual(artifact : UiArtifact) -> Bool {
 
 ///|
 fn artifact_download_button(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   artifact : UiArtifact,
 ) -> Html {
   if artifact.id.has_prefix("synthetic:") {
@@ -150,10 +150,7 @@ fn artifact_is_report_like(artifact : UiArtifact) -> Bool {
 }
 
 ///|
-fn render_artifact_card(
-  dispatch : Dispatch[Msg],
-  artifact : UiArtifact,
-) -> Html {
+fn render_artifact_card(dispatch : Emit[Msg], artifact : UiArtifact) -> Html {
   let body = [
     p(
       class="node-title",
@@ -178,7 +175,7 @@ fn render_artifact_card(
 
 ///|
 fn render_artifact_focus_card(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   artifact : UiArtifact,
   label : String,
   preview : String,

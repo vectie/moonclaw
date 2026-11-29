@@ -1,7 +1,9 @@
 ///|
 async test "trusted git refuses traversal paths" (t : @test.Test) {
   @mock.run(t, mock => {
-    try @trusted_host_process.run_git(mock.cwd.path(), AddFiles(["../outside"])) catch {
+    try
+      @trusted_host_process.run_git(mock.cwd.path(), AddFiles(["../outside"]))
+    catch {
       _ => ()
     } noraise {
       _ => fail("expected traversal to be rejected")
@@ -52,10 +54,20 @@ async test "trusted git product operations exclude runtime metadata" (
     @fsx.write_to_file(@pathx.join(root, ".tmp/runtime.txt"), "runtime\n")
     @fsx.write_to_file(@pathx.join(root, ".moonsuite/state.json"), "{}\n")
     assert_eq(@trusted_host_process.run_git(root, AddProductAll).status(), 0)
-    assert_eq(@trusted_host_process.run_git(root, Commit("product checkpoint")).status(), 0)
-    let head = @trusted_host_process.run_git(root, Head).stdout().trim().to_owned()
+    assert_eq(
+      @trusted_host_process.run_git(root, Commit("product checkpoint")).status(),
+      0,
+    )
+    let head = @trusted_host_process.run_git(root, Head)
+      .stdout()
+      .trim()
+      .to_owned()
     assert_true(head.length() >= 7)
-    assert_true(@trusted_host_process.run_git(root, StatusProductPorcelain).stdout().is_blank())
+    assert_true(
+      @trusted_host_process.run_git(root, StatusProductPorcelain)
+      .stdout()
+      .is_blank(),
+    )
     let overall = @trusted_host_process.run_git(root, StatusPorcelain).stdout()
     assert_true(overall.contains(".tmp/"))
     assert_true(overall.contains(".moonsuite/"))
@@ -76,14 +88,28 @@ async test "trusted git compares only validated commit identifiers" (
     @fsx.write_to_file(@pathx.join(root, "one.txt"), "one\n")
     ignore(@trusted_host_process.run_git(root, AddAll))
     ignore(@trusted_host_process.run_git(root, Commit("first")))
-    let base = @trusted_host_process.run_git(root, Head).stdout().trim().to_owned()
+    let base = @trusted_host_process.run_git(root, Head)
+      .stdout()
+      .trim()
+      .to_owned()
     @fsx.write_to_file(@pathx.join(root, "two.txt"), "two\n")
     ignore(@trusted_host_process.run_git(root, AddAll))
     ignore(@trusted_host_process.run_git(root, Commit("second")))
-    let final_head = @trusted_host_process.run_git(root, Head).stdout().trim().to_owned()
-    let changed = @trusted_host_process.run_git(root, DiffNamesBetween(base~, target=final_head)).stdout()
+    let final_head = @trusted_host_process.run_git(root, Head)
+      .stdout()
+      .trim()
+      .to_owned()
+    let changed = @trusted_host_process.run_git(
+      root,
+      DiffNamesBetween(base~, target=final_head),
+    ).stdout()
     assert_true(changed.contains("two.txt"))
-    try @trusted_host_process.run_git(root, DiffNamesBetween(base="HEAD", target=final_head)) catch {
+    try
+      @trusted_host_process.run_git(
+        root,
+        DiffNamesBetween(base="HEAD", target=final_head),
+      )
+    catch {
       _ => ()
     } noraise {
       _ => fail("expected symbolic or option-like commit input to be rejected")

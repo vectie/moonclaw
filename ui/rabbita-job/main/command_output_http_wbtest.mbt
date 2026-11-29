@@ -3,7 +3,7 @@
 extern "js" fn test_command_output_gateway(
   install : (String) -> Unit,
   verify_snapshot : (String) -> Bool,
-) -> @js.Promise =
+) -> @js.Promise[@js.Value] =
   #| async (install, verifySnapshot) => {
   #|   const base = process.env.MOONCLAW_HTTP_FIXTURE_URL;
   #|   if (!base || !/^http:\/\/127\.0\.0\.1:\d+$/.test(base)) throw new Error("Native gateway fixture required");
@@ -49,8 +49,8 @@ extern "js" fn test_command_output_gateway(
 
 ///|
 #skip("Run through the native Fort/Claw fixture, which supplies an isolated authenticated gateway")
-test "shipped UI downloads actual Fort retained binary through authenticated Claw gateway" {
-  @js.async_test(() => {
+async test "shipped UI downloads actual Fort retained binary through authenticated Claw gateway" {
+  book_test_async(() => {
     let value : String = test_command_output_gateway(
         configure_gateway_transport,
         raw => {
@@ -62,8 +62,8 @@ test "shipped UI downloads actual Fort retained binary through authenticated Cla
             output.status == "available" else {
             return false
           }
-          let html = @rabbita.render_to_string(
-            @rabbita.static_cell(
+          let html = render_test_dom(
+            component_of_html(
               render_command_outputs(@cmd.Emit(_ => @rabbita.none), snapshot),
             ),
           )

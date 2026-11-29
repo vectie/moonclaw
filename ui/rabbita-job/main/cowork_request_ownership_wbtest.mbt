@@ -62,7 +62,7 @@ fn cowork_request_test_finish(
   pending : Model,
   current : Model,
   key : String,
-  consumes? : Bool = true,
+  consumes~ : Bool = true,
 ) -> Model {
   artifact_test_update(
     current,
@@ -79,8 +79,8 @@ fn cowork_request_test_finish(
 ///|
 test "cowork start is explicit and retains complete draft until a separate send" {
   let draft = cowork_request_test_draft()
-  let html = @rabbita.render_to_string(
-    @rabbita.static_cell(
+  let html = render_test_dom(
+    component_of_html(
       render_cowork_center(@cmd.Emit(_ => @rabbita.none), draft),
     ),
   )
@@ -109,8 +109,8 @@ test "cowork start is explicit and retains complete draft until a separate send"
   assert_eq(created.cowork_composer, draft.cowork_composer)
   assert_eq(created.cowork_local_uploads.length(), 1)
   assert_eq(created.cowork_context_chips.length(), 1)
-  let html = @rabbita.render_to_string(
-    @rabbita.static_cell(
+  let html = render_test_dom(
+    component_of_html(
       render_cowork_center(@cmd.Emit(_ => @rabbita.none), created),
     ),
   )

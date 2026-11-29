@@ -153,7 +153,10 @@ async test "load_resource_providers discovers parent workspace manifests" (
         #|]
       ),
     )
-    let providers = @resource_providers.load_resource_providers(run_dir, home=None)
+    let providers = @resource_providers.load_resource_providers(
+      run_dir,
+      home=None,
+    )
     inspect(providers.length().to_string(), content="1")
     inspect(providers[0].name, content="wiki-main")
   })
@@ -209,7 +212,10 @@ async test "load_resource_providers resolves suite book workspace provider home"
     ) catch {
       _ => ()
     }
-    let providers = @resource_providers.load_resource_providers(code_dir, home=None)
+    let providers = @resource_providers.load_resource_providers(
+      code_dir,
+      home=None,
+    )
     inspect(providers.length().to_string(), content="1")
     inspect(providers[0].name, content="book-provider")
   })
@@ -267,7 +273,10 @@ async test "load_resource_providers separates book targets from model providers"
       .replace(old="BOOK_ROOT", new=book_root)
       .to_string(),
     )
-    let providers = @resource_providers.load_resource_providers(book_root, home=Some(suite_root))
+    let providers = @resource_providers.load_resource_providers(
+      book_root,
+      home=Some(suite_root),
+    )
     assert_eq(providers.length(), 1)
     assert_eq(providers[0].name, "moonbook")
     assert_true(

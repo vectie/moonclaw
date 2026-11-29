@@ -22,12 +22,12 @@ fn cowork_message_kind_label(message : CoworkMessage) -> String {
 }
 
 ///|
-fn cowork_compact_preview(text : String, max_len : Int) -> String {
-  let trimmed = text.trim().to_string()
+fn cowork_compact_preview(text : String, max_len : Int32) -> String {
+  let trimmed = text.trim().to_owned()
   if trimmed.length() <= max_len {
     trimmed
   } else {
-    "\{trimmed[:max_len - 3].to_string()}..."
+    "\{trimmed[:max_len - 3].to_owned()}..."
   }
 }
 
@@ -98,7 +98,7 @@ fn visible_cowork_sessions(model : Model) -> Array[CoworkSessionSummary] {
 }
 
 ///|
-fn render_cowork_sidebar(dispatch : Dispatch[Msg], model : Model) -> Html {
+fn render_cowork_sidebar(dispatch : Emit[Msg], model : Model) -> Html {
   let sessions = visible_cowork_sessions(model)
   section(class="panel cowork-sidebar", [
     header(class="panel-header", [
@@ -211,10 +211,7 @@ fn render_cowork_sidebar(dispatch : Dispatch[Msg], model : Model) -> Html {
 }
 
 ///|
-fn render_cowork_message(
-  dispatch : Dispatch[Msg],
-  message : CoworkMessage,
-) -> Html {
+fn render_cowork_message(dispatch : Emit[Msg], message : CoworkMessage) -> Html {
   let action = match message.metadata {
     { "proposal_id": String(proposal_id), .. } =>
       button(
@@ -295,7 +292,7 @@ fn render_cowork_message(
 }
 
 ///|
-fn render_cowork_queue(dispatch : Dispatch[Msg], model : Model) -> Html {
+fn render_cowork_queue(dispatch : Emit[Msg], model : Model) -> Html {
   if model.cowork_draft_queue.is_empty() {
     p(class="muted tiny", "Queue is empty.")
   } else {
@@ -404,10 +401,7 @@ fn render_cowork_preview_panel(detail : CoworkSessionDetail) -> Html {
 }
 
 ///|
-fn render_cowork_artifacts_panel(
-  dispatch : Dispatch[Msg],
-  model : Model,
-) -> Html {
+fn render_cowork_artifacts_panel(dispatch : Emit[Msg], model : Model) -> Html {
   match model.cowork_linked_snapshot {
     Some(snapshot) =>
       if snapshot.artifacts.is_empty() {
@@ -430,10 +424,7 @@ fn render_cowork_artifacts_panel(
 }
 
 ///|
-fn render_cowork_workspace_panel(
-  dispatch : Dispatch[Msg],
-  model : Model,
-) -> Html {
+fn render_cowork_workspace_panel(dispatch : Emit[Msg], model : Model) -> Html {
   match model.cowork_workspace_snapshot {
     Some(workspace) =>
       div(class="cowork-context-pane", [
@@ -514,7 +505,7 @@ fn render_cowork_workspace_panel(
 
 ///|
 fn render_cowork_run_panel(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   detail : CoworkSessionDetail,
 ) -> Html {
@@ -617,7 +608,7 @@ fn render_cowork_run_panel(
 
 ///|
 fn render_cowork_context(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   detail : CoworkSessionDetail,
 ) -> Html {
@@ -681,7 +672,7 @@ fn render_cowork_context(
 }
 
 ///|
-fn render_cowork_center(dispatch : Dispatch[Msg], model : Model) -> Html {
+fn render_cowork_center(dispatch : Emit[Msg], model : Model) -> Html {
   let is_empty_conversation = match model.cowork_detail {
     Some(detail) => detail.messages.is_empty()
     None => false
@@ -1038,10 +1029,7 @@ fn render_cowork_center(dispatch : Dispatch[Msg], model : Model) -> Html {
 }
 
 ///|
-fn render_cowork_surface(
-  dispatch : Dispatch[Msg],
-  model : Model,
-) -> Array[Html] {
+fn render_cowork_surface(dispatch : Emit[Msg], model : Model) -> Array[Html] {
   [
     render_cowork_sidebar(dispatch, model),
     render_cowork_center(dispatch, model),

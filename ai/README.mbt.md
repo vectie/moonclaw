@@ -10,12 +10,13 @@ Represents a message in the conversation with the AI model.
 
 ```moonbit nocheck
 ///|
+#derive(ToJson, Eq, Show)
 pub enum Message {
   User(String)
   System(String)
   Assistant(String, tool_calls~ : Array[ToolCall])
   Tool(String, tool_call_id~ : String)
-} derive(ToJson, Eq, Show)
+}
 ```
 
 **Variants:**
@@ -30,11 +31,12 @@ Represents a tool/function call request from the AI.
 
 ```moonbit nocheck
 ///|
+#derive(ToJson, Eq, Show)
 pub struct ToolCall {
   id : String
   name : String
   arguments : String?
-} derive(ToJson, Eq, Show)
+}
 ```
 
 ### `Usage`
@@ -43,12 +45,13 @@ Token usage statistics from the API.
 
 ```moonbit nocheck
 ///|
+#derive(Eq, Show)
 pub struct Usage {
   input_tokens : Int32
   output_tokens : Int32
   total_tokens : Int32
   cache_read_tokens : Int32?
-} derive(Eq, Show)
+}
 ```
 
 ## Key APIs

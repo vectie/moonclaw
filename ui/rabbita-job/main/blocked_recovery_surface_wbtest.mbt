@@ -15,8 +15,8 @@ test "blocked recovery is connected only to the loaded linked work run" {
     ..model,
     cowork_detail: Some({ ..detail, linked_run: Some(linked), }),
   }
-  let html = @rabbita.render_to_string(
-    @rabbita.static_cell(
+  let html = render_test_dom(
+    component_of_html(
       render_cowork_center(@cmd.Emit(_ => @rabbita.none), ready),
     ),
   )
@@ -31,9 +31,9 @@ test "blocked recovery is connected only to the loaded linked work run" {
       { ..ready, selected_cowork_session_key: Some("other"), },
     ] {
     assert_false(
-      @rabbita.render_to_string(
-        @rabbita.static_cell(render_cowork_blocked_recovery(hidden)),
-      ).contains("claw-recovery-panel"),
+      render_test_dom(component_of_html(render_cowork_blocked_recovery(hidden))).contains(
+        "claw-recovery-panel",
+      ),
     )
   }
 }

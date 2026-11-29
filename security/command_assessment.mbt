@@ -1,13 +1,15 @@
 ///|
+#derive(ToJson, @json.FromJson, Show, Eq)
 #warnings("-20-27")
 pub enum CommandRiskLevel {
   Low
   Medium
   High
   Blocked
-} derive(ToJson, @json.FromJson, Show, Eq)
+}
 
 ///|
+#derive(ToJson, @json.FromJson, Show, Eq)
 #warnings("-20-27")
 pub enum CommandIntent {
   Binary
@@ -15,9 +17,10 @@ pub enum CommandIntent {
   PackageManager
   Vcs
   Unknown
-} derive(ToJson, @json.FromJson, Show, Eq)
+}
 
 ///|
+#derive(ToJson, @json.FromJson, Show)
 #warnings("-20-27")
 pub struct CommandAssessment {
   command : String
@@ -29,7 +32,7 @@ pub struct CommandAssessment {
   predicted_effects : Array[String]
   requires_approval : Bool
   allowed_by_policy : Bool
-} derive(ToJson, @json.FromJson, Show)
+}
 
 ///|
 fn contains_any(text : String, patterns : Array[String]) -> Bool {

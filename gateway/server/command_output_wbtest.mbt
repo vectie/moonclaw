@@ -189,7 +189,10 @@ async test "Fort retained receipt crosses Claw trusted binding gateway and shipp
       receipt.run_id +
       "/download"
     let headers : @http.Headers = Map([
-      (@http.CaseInsensitiveString("authorization"), "Bearer fixture-only-token"),
+      (
+        @http.CaseInsensitiveString("authorization"),
+        "Bearer fixture-only-token",
+      ),
     ])
     @async.with_task_group(group => {
       group.spawn_bg(

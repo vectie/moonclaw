@@ -7,7 +7,7 @@ struct HumanRevisionDraft {
   source_content : String
   parent_digest : String
   save_id : String?
-  generation : Int
+  generation : Int32
   pending : Bool
   saved : UiArtifact?
   notice : String?
@@ -115,8 +115,8 @@ extern "js" fn browser_save_human_revision(
   run : String,
   parent : String,
   payload : String,
-  ticket : Int,
-) -> @js.Promise =
+  ticket : Int32,
+) -> @js.Promise[@js.Value] =
   #| async (base, run, parent, payload, ticket) => {
   #|   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 60000);
   #|   try {
@@ -137,7 +137,11 @@ fn parse_human_revision_result(raw : String) -> Result[UiArtifact, String] {
   }
   match value {
     { "artifact": artifact, .. } =>
-      match ((try Ok(@json.from_json(artifact)) catch { error => Err(error) }) : Result[UiArtifact, Error]) {
+      match
+        (
+          Ok(@json.from_json(artifact)) catch {
+            error => Err(error)
+          } : Result[UiArtifact, Error]) {
         Ok(artifact) => Ok(artifact)
         Err(_) =>
           Err("Save confirmation could not be read. Retry the same save.")
@@ -148,7 +152,7 @@ fn parse_human_revision_result(raw : String) -> Result[UiArtifact, String] {
 }
 
 ///|
-fn save_human_revision(dispatch : Dispatch[Msg], model : Model) -> (Cmd, Model) {
+fn save_human_revision(dispatch : Emit[Msg], model : Model) -> (Cmd, Model) {
   guard model.artifact_modal is Some(loaded) &&
     loaded.revision_source is Some(source) else {
     return (@rabbita.none, model)
@@ -169,7 +173,7 @@ fn save_human_revision(dispatch : Dispatch[Msg], model : Model) -> (Cmd, Model) 
   }
   let cmd = @rabbita.perform(
     result => dispatch(HumanRevisionSaved(key, generation, id, result)),
-    fn() noraise {
+    async fn() noraise {
       parse_human_revision_result(
         wait_browser_value_json(
           browser_save_human_revision(
@@ -198,7 +202,7 @@ fn save_human_revision(dispatch : Dispatch[Msg], model : Model) -> (Cmd, Model) 
 fn complete_human_revision(
   model : Model,
   key : String,
-  generation : Int,
+  generation : Int32,
   id : String,
   result : Result[UiArtifact, String],
 ) -> Model {
@@ -268,10 +272,7 @@ fn rebase_human_revision(model : Model) -> Model {
 }
 
 ///|
-fn render_human_revision_controls(
-  dispatch : Dispatch[Msg],
-  model : Model,
-) -> Html {
+fn render_human_revision_controls(dispatch : Emit[Msg], model : Model) -> Html {
   guard model.artifact_modal is Some(loaded) &&
     loaded.revision_source is Some(source) &&
     model.artifact_drafts.get(human_revision_key(model, loaded)) is Some(draft) else {

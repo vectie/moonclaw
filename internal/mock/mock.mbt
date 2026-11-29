@@ -391,7 +391,9 @@ pub async fn run(
           if @os.getenv("CI") is Some("1" | "true") {
             let test_name = "\{pkg_path}.\{t.name()}"
             group.add_defer(() => {
-              @async.protect_from_cancel(() => eprintln("[\{test_name}] Completed."))
+              @async.protect_from_cancel(() => {
+                eprintln("[\{test_name}] Completed.")
+              })
             })
             group.spawn_bg(
               () => {

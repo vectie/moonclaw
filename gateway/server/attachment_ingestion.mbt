@@ -97,11 +97,15 @@ fn merge_starter_attachment_artifacts_into_input(
   merged.set("starter_attachment_artifacts", artifact_manifest)
   match digest_artifact_id {
     Some(artifact_id) =>
-      merged.set("starter_attachment_digest_artifact_id", Json::string(artifact_id))
+      merged.set(
+        "starter_attachment_digest_artifact_id",
+        Json::string(artifact_id),
+      )
     None => ()
   }
   match digest_path {
-    Some(path) => merged.set("starter_attachment_digest_path", Json::string(path))
+    Some(path) =>
+      merged.set("starter_attachment_digest_path", Json::string(path))
     None => ()
   }
   match digest_excerpt {

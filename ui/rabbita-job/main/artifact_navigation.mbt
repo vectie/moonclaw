@@ -12,7 +12,7 @@ fn close_artifact_viewer(model : Model) -> Model {
 
 ///|
 fn open_artifact_viewer(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   artifact_id : String,
 ) -> (Cmd, Model) {
@@ -36,7 +36,7 @@ fn open_artifact_viewer(
 fn artifact_request_is_current(
   model : Model,
   artifact_id : String,
-  generation : Int,
+  generation : Int32,
 ) -> Bool {
   model.artifact_pending_id == Some(artifact_id) &&
   model.artifact_request_generation == generation

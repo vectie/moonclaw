@@ -163,7 +163,9 @@ test "parse_todo_args/priority_medium" {
 ///|
 test "parse_todo_args/error_missing_action" {
   let args : Json = { "content": "Test task" }
-  let result : Result[@todo.TodoArgs, @todo.TodoArgsError] = Ok(@todo.parse_todo_args(args)) catch {
+  let result : Result[@todo.TodoArgs, @todo.TodoArgsError] = Ok(
+    @todo.parse_todo_args(args),
+  ) catch {
     e => Err(e)
   }
   debug_inspect(
@@ -175,7 +177,9 @@ test "parse_todo_args/error_missing_action" {
 ///|
 test "parse_todo_args/error_invalid_action" {
   let args : Json = { "action": "invalid" }
-  let result : Result[@todo.TodoArgs, @todo.TodoArgsError] = Ok(@todo.parse_todo_args(args)) catch {
+  let result : Result[@todo.TodoArgs, @todo.TodoArgsError] = Ok(
+    @todo.parse_todo_args(args),
+  ) catch {
     e => Err(e)
   }
   debug_inspect(
@@ -191,7 +195,9 @@ test "parse_todo_args/error_invalid_priority" {
     "content": "Task",
     "priority": "urgent",
   }
-  let result : Result[@todo.TodoArgs, @todo.TodoArgsError] = Ok(@todo.parse_todo_args(args)) catch {
+  let result : Result[@todo.TodoArgs, @todo.TodoArgsError] = Ok(
+    @todo.parse_todo_args(args),
+  ) catch {
     e => Err(e)
   }
   debug_inspect(
@@ -203,7 +209,9 @@ test "parse_todo_args/error_invalid_priority" {
 ///|
 test "parse_todo_args/error_invalid_status" {
   let args : Json = { "action": "create", "content": "Task", "status": "done" }
-  let result : Result[@todo.TodoArgs, @todo.TodoArgsError] = Ok(@todo.parse_todo_args(args)) catch {
+  let result : Result[@todo.TodoArgs, @todo.TodoArgsError] = Ok(
+    @todo.parse_todo_args(args),
+  ) catch {
     e => Err(e)
   }
   debug_inspect(

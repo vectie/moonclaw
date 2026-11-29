@@ -6,7 +6,7 @@ fn string_contains_ci(text : String, needle : String) -> Bool {
 ///|
 fn path_tail(path : String) -> String {
   match path.split("/").filter(fn(part) { !part.is_empty() }).last() {
-    Some(part) => part.to_string()
+    Some(part) => part.to_owned()
     None => path
   }
 }
@@ -160,7 +160,7 @@ fn grouped_handoffs(handoffs : Array[UiHandoff]) -> Array[MixedHandoffGroup] {
       }
     }
     if !matched {
-      groups.push({ key, handoffs: [handoff], remote })
+      groups.push({ key, handoffs: [handoff], remote, })
     }
   }
   groups
@@ -186,7 +186,7 @@ fn mixed_handoff_group_for_key(
 
 ///|
 fn render_mixed_handoff_card(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   selected_key : String?,
   snapshot : UiSnapshot,
   group : MixedHandoffGroup,
@@ -311,7 +311,7 @@ fn render_mixed_handoff_card(
 
 ///|
 fn render_focused_lineage_summary(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   snapshot : UiSnapshot,
   group : MixedHandoffGroup,
 ) -> Html {
@@ -518,7 +518,7 @@ fn session_ids_for_mixed_group(
     if link.id.has_prefix("acp-session:") {
       match link.id.split_once(":") {
         Some((_, session_id)) => {
-          let session_id = session_id.to_string()
+          let session_id = session_id.to_owned()
           if !contains_id(session_ids, session_id) {
             session_ids.push(session_id)
           }
@@ -574,7 +574,7 @@ fn mixed_case_transcript(
 
 ///|
 fn render_mixed_relationships(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   snapshot : UiSnapshot?,
   acp_snapshot : AcpUiSnapshot?,
@@ -736,7 +736,7 @@ fn render_mixed_relationships(
 }
 
 ///|
-fn render_overview(dispatch : Dispatch[Msg], model : Model) -> Html {
+fn render_overview(dispatch : Emit[Msg], model : Model) -> Html {
   let local_running = model.runs
     .filter(fn(run) { run_status_is_live(run.status) })
     .length()

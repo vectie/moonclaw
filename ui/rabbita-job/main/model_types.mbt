@@ -1,4 +1,5 @@
 ///|
+#derive(Eq)
 enum Route {
   Overview
   Jobs
@@ -6,55 +7,62 @@ enum Route {
   RunCanvas(String)
   Cowork
   Acp
-} derive(Eq)
+}
 
 ///|
+#derive(Eq, Compare, Debug)
 enum RightPanel {
   Workspace
   Artifacts
   Memory
-} derive(Eq, Compare, Show)
+}
 
 ///|
+#derive(Eq, Compare, Debug)
 enum RunSort {
   Newest
   Oldest
   Depth
-} derive(Eq, Compare, Show)
+}
 
 ///|
+#derive(Eq, Compare, Debug)
 enum Surface {
   SurfaceOverview
   SurfaceJobs
   SurfaceCowork
   SurfaceAcp
-} derive(Eq, Compare, Show)
+}
 
 ///|
+#derive(Eq, Compare, Debug)
 enum CoworkPanel {
   CoworkPreview
   CoworkWorkspace
   CoworkArtifacts
   CoworkRun
-} derive(Eq, Compare, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct RunSummary {
   id : String
   job_id : String
   status : String
-  depth : Int
-  started_at : Int?
-  finished_at : Int?
+  depth : Int32
+  started_at : Int32?
+  finished_at : Int32?
   summary : String?
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct RunsPayload {
   runs : Array[RunSummary]
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct UiNode {
   id : String
   parent_id : String?
@@ -69,50 +77,55 @@ struct UiNode {
   memory_id : String?
   metadata : Json
   provisional : Bool
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct UiTimelineEntry {
   id : String
   run_id : String
   event_type : String
   title : String
   detail : String
-  timestamp : Int
+  timestamp : Int32
   step_id : String?
   status : String?
   data : Json
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct UiArtifact {
   id : String
   artifact_type : String
   logical_key : String?
   path : String
   content_type : String
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct LoadedArtifact {
   artifact : UiArtifact
   content : String?
   revision_source : ArtifactRevisionSource?
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct ArtifactRevisionSource {
   run_id : String
   parent_digest : String
-  parent_version : Int
-} derive(FromJson, Show)
+  parent_version : Int32
+}
 
 ///|
+#derive(FromJson, Debug)
 struct CoworkSessionSummary {
   session_key : String
   session_id : String
   title : String
-  updated_at : Int
+  updated_at : Int32
   state : String
   last_message_preview : String?
   channel : String?
@@ -122,39 +135,44 @@ struct CoworkSessionSummary {
   has_plan_mode : Bool
   linked_proposal_id : String?
   linked_run_id : String?
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct UiWorkspaceFile {
   name : String
   path : String
   content : String
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct UiWorkspaceSnapshot {
   root : String
   configured_from : String
   files : Array[UiWorkspaceFile]
   prompt_context : String
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct UiWorkspaceSnapshotPayload {
   workspace : UiWorkspaceSnapshot
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct CoworkProposalRef {
   id : String
   title : String
   summary : String
   status : String
   request_text : String
-  updated_at : Int
-} derive(FromJson, Show)
+  updated_at : Int32
+}
 
 ///|
+#derive(FromJson, Debug)
 struct CoworkRunRef {
   id : String
   job_id : String
@@ -163,56 +181,61 @@ struct CoworkRunRef {
   error : String?
   current_step_id : String?
   workspace_dir : String?
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct CoworkMessage {
   id : String
   role : String
   kind : String
   content : String
-  timestamp : Int
+  timestamp : Int32
   metadata : Json
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct CoworkSessionDetail {
   session : CoworkSessionSummary
   messages : Array[CoworkMessage]
   plan_preview : String?
   linked_proposal : CoworkProposalRef?
   linked_run : CoworkRunRef?
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(Debug)
 struct QueuedCoworkDraft {
   id : String
   action : String
   content : String
   quoted_message_id : String?
   quoted_preview : String?
-} derive(Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct CoworkLocalUpload {
   id : String
   name : String
   media_type : String
   content : String
   source : String
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(Debug)
 struct CoworkContextChip {
   id : String
   label : String
   content : String
-} derive(Show)
+}
 
 ///|
 struct CoworkComposerDraft {
   session_key : String?
-  revision : Int
+  revision : Int32
   content : String
   uploads : Array[CoworkLocalUpload]
   context : Array[CoworkContextChip]
@@ -221,32 +244,36 @@ struct CoworkComposerDraft {
 
 ///|
 struct CoworkPendingRequest {
-  generation : Int
+  generation : Int32
   session_key : String
-  draft_revision : Int
+  draft_revision : Int32
   consumes_draft : Bool
 }
 
 ///|
+#derive(FromJson, Debug)
 struct CoworkSessionsPayload {
   sessions : Array[CoworkSessionSummary]
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct CoworkSessionPayload {
   session : CoworkSessionDetail
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct UiMemory {
   id : String
   kind : String
   title : String?
   content : String
   workspace : String?
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct UiRemoteLink {
   id : String
   kind : String
@@ -255,16 +282,18 @@ struct UiRemoteLink {
   summary : String?
   detail : String?
   metadata : Json
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct UiHandoff {
   node_id : String
   step_id : String?
   remote : Array[UiRemoteLink]
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct UiRun {
   id : String
   job_id : String
@@ -272,9 +301,10 @@ struct UiRun {
   workspace_dir : String?
   summary : String?
   error : String?
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct UiSnapshot {
   run : UiRun
   workspace_dir : String?
@@ -285,26 +315,30 @@ struct UiSnapshot {
   handoffs : Array[UiHandoff]
   nodes : Array[UiNode]
   timeline : Array[UiTimelineEntry]
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct UiSnapshotPayload {
   snapshot : UiSnapshot
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct UiEventsPayload {
   timeline : Array[UiTimelineEntry]
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(Eq, Compare, FromJson, Debug)
 enum AcpUiNodeKind {
   Target
   Session
   Run
-} derive(Eq, Compare, FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct AcpUiNode {
   id : String
   parent_id : String?
@@ -316,43 +350,47 @@ struct AcpUiNode {
   target_id : String?
   session_id : String?
   run_id : String?
-  created_at : Int?
-  updated_at : Int?
+  created_at : Int32?
+  updated_at : Int32?
   metadata : Json
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct AcpUiTimelineEntry {
   id : String
   event_type : String
   title : String
   detail : String
-  timestamp : Int
+  timestamp : Int32
   target_id : String?
   session_id : String?
   run_id : String?
   status : String?
   data : Json
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct AcpUiSnapshot {
   targets : Array[Json]
   sessions : Array[Json]
   runs : Array[Json]
   nodes : Array[AcpUiNode]
   timeline : Array[AcpUiTimelineEntry]
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct AcpUiSnapshotPayload {
   snapshot : AcpUiSnapshot
-} derive(FromJson, Show)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct AcpUiEventsPayload {
   timeline : Array[AcpUiTimelineEntry]
-} derive(FromJson, Show)
+}
 
 ///|
 struct TimelineGroup {
@@ -370,13 +408,13 @@ struct MixedHandoffGroup {
 
 ///|
 struct NodeEventStats {
-  event_count : Int
-  max_attempt : Int
-  metric_events : Int
-  artifact_hits : Int
-  memory_hits : Int
-  workspace_hits : Int
-  failed_events : Int
+  event_count : Int32
+  max_attempt : Int32
+  metric_events : Int32
+  artifact_hits : Int32
+  memory_hits : Int32
+  workspace_hits : Int32
+  failed_events : Int32
 }
 
 ///|
@@ -385,10 +423,10 @@ struct Model {
   gateway_base : String
   gateway_token_draft : String
   gateway_token_notice : String?
-  artifact_download_generation : Int
+  artifact_download_generation : Int32
   artifact_download_pending : String?
   artifact_download_notice : String?
-  command_live_generation : Int
+  command_live_generation : Int32
   command_live_view : CommandLiveView?
   route : Route
   selected_mixed_handoff_key : String?
@@ -399,7 +437,7 @@ struct Model {
   runs_status_filter : String?
   runs_query : String
   runs_sort : RunSort
-  runs_page : Int
+  runs_page : Int32
   snapshot : UiSnapshot?
   timeline : Array[UiTimelineEntry]
   fresh_node_ids : Array[String]
@@ -411,7 +449,7 @@ struct Model {
   timeline_scope_branch_only : Bool
   detail_loading : Bool
   detail_error : String?
-  artifact_request_generation : Int
+  artifact_request_generation : Int32
   artifact_pending_id : String?
   artifact_modal_loading : Bool
   artifact_modal_error : String?
@@ -420,7 +458,7 @@ struct Model {
   artifact_drafts : Map[String, HumanRevisionDraft]
   right_panel : RightPanel
   cowork_panel : CoworkPanel
-  canvas_zoom : Int
+  canvas_zoom : Int32
   canvas_fullscreen : Bool
   cowork_sessions : Array[CoworkSessionSummary]
   cowork_sessions_loading : Bool
@@ -450,14 +488,14 @@ struct Model {
   cowork_queue_editing_content : String
   cowork_queue_paused : Bool
   cowork_input_history : Array[String]
-  cowork_input_history_index : Int?
+  cowork_input_history_index : Int32?
   cowork_notice : String?
   cowork_action_loading : Bool
   cowork_action_error : String?
-  cowork_request_generation : Int
+  cowork_request_generation : Int32
   cowork_create_pending : Bool
-  cowork_draft_revision : Int
-  cowork_detail_generation : Int
+  cowork_draft_revision : Int32
+  cowork_detail_generation : Int32
   cowork_saved_drafts : Array[CoworkComposerDraft]
   cowork_pending_requests : Array[CoworkPendingRequest]
   acp_snapshot : AcpUiSnapshot?
@@ -476,7 +514,7 @@ struct Model {
 enum Msg {
   SetRecoveryField(String, String)
   InspectRecovery
-  RecoveryRead(Int, String)
+  RecoveryRead(Int32, String)
   ClearRecovery
   SetGatewayTokenDraft(String)
   ApplyGatewayToken
@@ -484,14 +522,14 @@ enum Msg {
   DownloadArtifact(String)
   DownloadCommandOutput(String)
   TailCommandOutput(String)
-  PollCommandLive(Int)
-  CommandLiveRead(Int, String, String)
+  PollCommandLive(Int32)
+  CommandLiveRead(Int32, String, String)
   PauseCommandLive
   ResumeCommandLive
   ReloadCommandLive
   CloseCommandLive
   CancelArtifactDownload
-  ArtifactDownloadFinished(Int, Result[String, String])
+  ArtifactDownloadFinished(Int32, Result[String, String])
   LoadRuns
   RunsLoaded(Result[Array[RunSummary], String])
   SelectRun(String)
@@ -501,19 +539,19 @@ enum Msg {
   SnapshotLoaded(String, Result[UiSnapshot, String])
   EventsLoaded(String, Result[Array[UiTimelineEntry], String])
   OpenArtifact(String)
-  ArtifactLoaded(String, Int, Result[LoadedArtifact, String])
+  ArtifactLoaded(String, Int32, Result[LoadedArtifact, String])
   SetArtifactEditorDraft(String)
   SaveHumanRevision
   RebaseHumanRevision
-  HumanRevisionSaved(String, Int, String, Result[UiArtifact, String])
+  HumanRevisionSaved(String, Int32, String, Result[UiArtifact, String])
   CloseArtifactModal
   LoadCoworkSessions
   CoworkSessionsLoaded(Result[Array[CoworkSessionSummary], String])
   CreateCoworkSession
-  CoworkSessionCreated(Int, Result[CoworkSessionDetail, String])
+  CoworkSessionCreated(Int32, Result[CoworkSessionDetail, String])
   SelectCoworkSession(String)
   LoadCoworkSession(String)
-  CoworkSessionLoaded(String, Int, Result[CoworkSessionDetail, String])
+  CoworkSessionLoaded(String, Int32, Result[CoworkSessionDetail, String])
   CoworkLinkedSnapshotLoaded(String, Result[UiSnapshot, String])
   CoworkWorkspaceLoaded(Result[UiWorkspaceSnapshot, String])
   SetCoworkComposer(String)
@@ -554,11 +592,11 @@ enum Msg {
   RecallPreviousCoworkInput
   RecallNextCoworkInput
   CoworkActionFinished(
-    Int,
+    Int32,
     String,
-    Int,
+    Int32,
     Bool,
-    Result[CoworkSessionDetail, String]
+    Result[CoworkSessionDetail, String],
   )
   SelectCoworkPanel(CoworkPanel)
   StreamDrained(String, Result[(Array[UiTimelineEntry], Bool), String])
@@ -581,7 +619,7 @@ enum Msg {
   SelectRunsStatus(String?)
   SetRunsQuery(String)
   SelectRunsSort(RunSort)
-  SelectRunsPage(Int)
+  SelectRunsPage(Int32)
   SelectMixedHandoff(String?)
   ExportMixedLineage(String)
   ExportMixedCase(String)
@@ -742,17 +780,17 @@ fn gateway_base_url() -> String {
 }
 
 ///|
-fn runs_poll_interval_ms() -> Int {
+fn runs_poll_interval_ms() -> Int32 {
   10000
 }
 
 ///|
-fn acp_poll_interval_ms() -> Int {
+fn acp_poll_interval_ms() -> Int32 {
   5000
 }
 
 ///|
-fn runs_page_size() -> Int {
+fn runs_page_size() -> Int32 {
   12
 }
 

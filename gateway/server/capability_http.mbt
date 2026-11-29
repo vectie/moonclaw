@@ -320,7 +320,11 @@ fn capability_http_pack_executor(
     estimate_cost_micros=(_, _) => estimated_cost_micros,
     run=request => {
       match
-        capability_http_post_json(submit_url, ToJson::to_json(request), timeout_ms) {
+        capability_http_post_json(
+          submit_url,
+          ToJson::to_json(request),
+          timeout_ms,
+        ) {
         Err(error) => Ok(capability_http_uncertain_result(error))
         Ok(value) =>
           match capability_http_decode_execution_result(value) {
@@ -331,7 +335,11 @@ fn capability_http_pack_executor(
     },
     reconcile=Some(request => {
       match
-        capability_http_post_json(reconcile_url, ToJson::to_json(request), timeout_ms) {
+        capability_http_post_json(
+          reconcile_url,
+          ToJson::to_json(request),
+          timeout_ms,
+        ) {
         Err(error) => Err(error)
         Ok(value) => capability_http_decode_reconciliation(value)
       }

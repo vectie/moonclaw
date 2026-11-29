@@ -25,7 +25,12 @@ fn atom_fixture() -> String {
 ///|
 test "RSS readable articles filter before pages and preserve publisher archive" {
   let source = "https://observatory.example.test/feeds/latest.xml"
-  let first = @read_feed.parse_feed(rss_fixture(), source, query=" TELESCOPE ", limit=1)
+  let first = @read_feed.parse_feed(
+    rss_fixture(),
+    source,
+    query=" TELESCOPE ",
+    limit=1,
+  )
   inspect(first.title, content="Observatory & Community 🔭")
   inspect(first.format, content="rss")
   inspect(first.total_items, content="3")
@@ -67,7 +72,11 @@ test "RSS readable articles filter before pages and preserve publisher archive" 
 
 ///|
 test "Atom namespace text content relative links and Markdown reading digest" {
-  let page = @read_feed.parse_feed(atom_fixture(), "file://research.atom", query="climate")
+  let page = @read_feed.parse_feed(
+    atom_fixture(),
+    "file://research.atom",
+    query="climate",
+  )
   inspect(page.title, content="Research notes")
   inspect(page.format, content="atom")
   inspect(page.matched_items, content="2")
@@ -125,7 +134,11 @@ test "XML feed failures are explicit and JSON filtering retains compatibility" {
     is Err(_),
   )
   assert_true(
-    (Ok(@read_feed.parse_feed("<html><title>Not a feed</title></html>", "file://bad")) catch {
+    (Ok(
+      @read_feed.parse_feed(
+        "<html><title>Not a feed</title></html>", "file://bad",
+      ),
+    ) catch {
       error => Err(error)
     })
     is Err(_),
@@ -230,11 +243,14 @@ async test "actual HTTP RSS filtering and registered Atom export journey" {
     guard result is Ok(page) else { fail("Registered Atom failed: \{result}") }
     inspect(page.articles[0].id, content="urn:climate:2")
     assert_false(
-      @read_feed.new(dir, allow_files=false).call({ "source": "provider://research" })
+      @read_feed.new(dir, allow_files=false).call({
+        "source": "provider://research",
+      })
       is Ok(_),
     )
     assert_false(
-      @read_feed.new(dir).call({ "source": "provider://research", "query": 12 }) is Ok(_),
+      @read_feed.new(dir).call({ "source": "provider://research", "query": 12 })
+      is Ok(_),
     )
   })
 }

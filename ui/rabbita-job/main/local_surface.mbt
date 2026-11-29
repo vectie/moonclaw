@@ -13,26 +13,26 @@ struct CompanyLaneEntry {
 struct CompanyLane {
   key : String
   title : String
-  order : Int
+  order : Int32
   entries : Array[CompanyLaneEntry]
 }
 
 ///|
 struct CompanyLaneStats {
-  live : Int
-  failed : Int
-  completed : Int
-  total : Int
+  live : Int32
+  failed : Int32
+  completed : Int32
+  total : Int32
 }
 
 ///|
 struct CompanyBoardStats {
-  lane_count : Int
-  live_lanes : Int
-  blocked_lanes : Int
-  completed_lanes : Int
-  waiting_lanes : Int
-  remote_workers : Int
+  lane_count : Int32
+  live_lanes : Int32
+  blocked_lanes : Int32
+  completed_lanes : Int32
+  waiting_lanes : Int32
+  remote_workers : Int32
 }
 
 ///|
@@ -249,7 +249,7 @@ fn collapsed_summary(
 
 ///|
 fn render_collapsed_actions(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   snapshot : UiSnapshot,
   node : UiNode,
   timeline : Array[UiTimelineEntry],
@@ -293,10 +293,10 @@ fn render_collapsed_actions(
 ///|
 fn render_tree_node(
   model : Model,
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   snapshot : UiSnapshot,
   node : UiNode,
-  depth : Int,
+  depth : Int32,
 ) -> Html {
   let children = child_nodes(snapshot, node.id)
   let has_children = !children.is_empty()
@@ -379,7 +379,7 @@ fn render_tree_node(
 
 ///|
 fn render_tree(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   snapshot : UiSnapshot,
 ) -> Html {
@@ -391,7 +391,7 @@ fn render_tree(
 }
 
 ///|
-fn render_tree_controls(dispatch : Dispatch[Msg]) -> Html {
+fn render_tree_controls(dispatch : Emit[Msg]) -> Html {
   div(class="tree-controls", [
     button(
       class="tree-control-button",
@@ -424,7 +424,7 @@ fn node_metadata_string(node : UiNode, key : String) -> String? {
 }
 
 ///|
-fn node_metadata_int(node : UiNode, key : String) -> Int? {
+fn node_metadata_int(node : UiNode, key : String) -> Int32? {
   match node.metadata {
     Object(obj) =>
       match obj.get(key) {
@@ -519,7 +519,7 @@ fn lane_title_for_node(snapshot : UiSnapshot, node : UiNode) -> String {
 }
 
 ///|
-fn lane_rank(title : String) -> Int {
+fn lane_rank(title : String) -> Int32 {
   match title {
     "CEO" => 0
     "Engineering" => 1
@@ -532,7 +532,7 @@ fn lane_rank(title : String) -> Int {
 }
 
 ///|
-fn lane_order_for_node(snapshot : UiSnapshot, node : UiNode) -> Int {
+fn lane_order_for_node(snapshot : UiSnapshot, node : UiNode) -> Int32 {
   match node_metadata_int(node, "board_order") {
     Some(order) => order
     None =>
@@ -590,13 +590,13 @@ fn company_lane_entries(snapshot : UiSnapshot) -> Array[CompanyLane] {
     let mut matched = false
     for i = 0; i < lanes.length(); i = i + 1 {
       if lanes[i].key == key {
-        lanes[i] = { ..lanes[i], entries: lanes[i].entries + [entry] }
+        lanes[i] = { ..lanes[i], entries: lanes[i].entries + [entry], }
         matched = true
         break
       }
     }
     if !matched {
-      lanes.push({ key, title, order, entries: [entry] })
+      lanes.push({ key, title, order, entries: [entry], })
     }
   }
   lanes.sort_by(fn(left, right) { left.order.compare(right.order) })
@@ -605,7 +605,7 @@ fn company_lane_entries(snapshot : UiSnapshot) -> Array[CompanyLane] {
 
 ///|
 fn render_company_step_stack(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   snapshot : UiSnapshot,
   timeline : Array[UiTimelineEntry],
   entry : CompanyLaneEntry,
@@ -627,7 +627,7 @@ fn render_company_step_stack(
 
 ///|
 fn render_company_lane(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   snapshot : UiSnapshot,
   timeline : Array[UiTimelineEntry],
   lane : CompanyLane,
@@ -678,7 +678,7 @@ fn render_company_lane(
 
 ///|
 fn render_company_board(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   snapshot : UiSnapshot,
   timeline : Array[UiTimelineEntry],
 ) -> Html {
@@ -749,7 +749,7 @@ fn company_lane_stats(lane : CompanyLane) -> CompanyLaneStats {
       completed = completed + 1
     }
   }
-  { live, failed, completed, total: nodes.length() }
+  { live, failed, completed, total: nodes.length(), }
 }
 
 ///|
@@ -963,7 +963,7 @@ fn timeline_scope_label(model : Model, snapshot : UiSnapshot) -> String? {
 
 ///|
 fn render_active_strip(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   snapshot : UiSnapshot,
   timeline : Array[UiTimelineEntry],
@@ -996,7 +996,7 @@ fn render_active_strip(
 
 ///|
 fn render_timeline_group(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   group : TimelineGroup,
 ) -> Html {
@@ -1035,7 +1035,7 @@ fn render_timeline_group(
 
 ///|
 fn render_timeline(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   timeline : Array[UiTimelineEntry],
 ) -> Html {
@@ -1082,10 +1082,7 @@ fn render_workspace_panel(snapshot : UiSnapshot) -> Html {
 }
 
 ///|
-fn render_artifacts_panel(
-  dispatch : Dispatch[Msg],
-  snapshot : UiSnapshot,
-) -> Html {
+fn render_artifacts_panel(dispatch : Emit[Msg], snapshot : UiSnapshot) -> Html {
   let (starter, other) = partition_starter_artifacts(snapshot.artifacts)
   section(class="panel", [
     header(class="panel-header", [h2(class="panel-title", "Artifacts")]),
@@ -1153,10 +1150,7 @@ fn render_memory_panel(snapshot : UiSnapshot) -> Html {
 }
 
 ///|
-fn render_child_runs_panel(
-  dispatch : Dispatch[Msg],
-  snapshot : UiSnapshot,
-) -> Html {
+fn render_child_runs_panel(dispatch : Emit[Msg], snapshot : UiSnapshot) -> Html {
   let child_runs = child_run_nodes(snapshot)
   section(class="panel", [
     header(class="panel-header", [h2(class="panel-title", "Delegated Runs")]),
@@ -1182,7 +1176,7 @@ fn render_child_runs_panel(
 
 ///|
 fn render_recent_changes_panel(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   timeline : Array[UiTimelineEntry],
 ) -> Html {
   let recent = recent_change_entries(timeline)
@@ -1203,7 +1197,7 @@ fn render_recent_changes_panel(
 
 ///|
 fn render_right_panel(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   snapshot : UiSnapshot,
 ) -> Html {
@@ -1333,31 +1327,31 @@ fn collect_node_event_stats(
     failed_events: 0,
   }
   for entry in related_timeline_for_node(node, timeline) {
-    stats = { ..stats, event_count: stats.event_count + 1 }
+    stats = { ..stats, event_count: stats.event_count + 1, }
     match entry.data {
       { "attempt": Number(attempt, ..), .. } =>
         if attempt.to_int() > stats.max_attempt {
-          stats = { ..stats, max_attempt: attempt.to_int() }
+          stats = { ..stats, max_attempt: attempt.to_int(), }
         }
       _ => ()
     }
     match entry.data {
       { "metrics": Object(metrics), .. } if !metrics.is_empty() =>
-        stats = { ..stats, metric_events: stats.metric_events + 1 }
+        stats = { ..stats, metric_events: stats.metric_events + 1, }
       _ => ()
     }
     if entry.event_type.contains("artifact") {
-      stats = { ..stats, artifact_hits: stats.artifact_hits + 1 }
+      stats = { ..stats, artifact_hits: stats.artifact_hits + 1, }
     }
     if entry.event_type.contains("memory") {
-      stats = { ..stats, memory_hits: stats.memory_hits + 1 }
+      stats = { ..stats, memory_hits: stats.memory_hits + 1, }
     }
     if entry.event_type.contains("workspace") {
-      stats = { ..stats, workspace_hits: stats.workspace_hits + 1 }
+      stats = { ..stats, workspace_hits: stats.workspace_hits + 1, }
     }
     match entry.status {
       Some(status) if normalize_status(status).contains("Failed") =>
-        stats = { ..stats, failed_events: stats.failed_events + 1 }
+        stats = { ..stats, failed_events: stats.failed_events + 1, }
       _ => ()
     }
   }
@@ -1608,7 +1602,7 @@ fn recent_change_entries(
 
 ///|
 fn render_focus_node_button(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   snapshot : UiSnapshot,
   timeline : Array[UiTimelineEntry],
   node : UiNode,
@@ -1645,7 +1639,7 @@ fn render_focus_node_button(
 
 ///|
 fn render_focus_timeline_button(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   entry : UiTimelineEntry,
 ) -> Html {
   button(class="focus-event", on_click=dispatch(FocusTimeline(entry.id)), [
@@ -1663,7 +1657,7 @@ fn render_focus_timeline_button(
 
 ///|
 fn render_focus_inspector(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   snapshot : UiSnapshot,
 ) -> Html {
@@ -2009,7 +2003,7 @@ fn render_focus_inspector(
 }
 
 ///|
-fn render_detail(dispatch : Dispatch[Msg], model : Model) -> Html {
+fn render_detail(dispatch : Emit[Msg], model : Model) -> Html {
   match model.snapshot {
     Some(snapshot) => {
       let timeline = scoped_timeline(model, snapshot)

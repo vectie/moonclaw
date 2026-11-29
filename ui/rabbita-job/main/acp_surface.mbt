@@ -118,7 +118,7 @@ fn acp_timeline_badges(entry : AcpUiTimelineEntry) -> Array[Html] {
 
 ///|
 fn render_acp_node_card(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   node : AcpUiNode,
 ) -> Html {
@@ -172,7 +172,7 @@ fn acp_duration_label(node : AcpUiNode) -> String? {
 }
 
 ///|
-fn acp_exit_status(node : AcpUiNode) -> Int? {
+fn acp_exit_status(node : AcpUiNode) -> Int32? {
   match node.metadata {
     { "stdout_stderr": { "exit_status": Number(exit_status, ..), .. }, .. } =>
       Some(exit_status.to_int())
@@ -212,7 +212,7 @@ fn latest_live_acp_run(snapshot : AcpUiSnapshot) -> AcpUiNode? {
 }
 
 ///|
-fn render_acp_panel(dispatch : Dispatch[Msg], model : Model) -> Html {
+fn render_acp_panel(dispatch : Emit[Msg], model : Model) -> Html {
   section(class="panel", [
     header(class="panel-header", [h2(class="panel-title", "ACP Remote Agents")]),
     div(class="panel-body", [
@@ -298,7 +298,7 @@ fn render_acp_panel(dispatch : Dispatch[Msg], model : Model) -> Html {
 
 ///|
 fn render_acp_timeline(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   timeline : Array[AcpUiTimelineEntry],
 ) -> Html {
@@ -348,7 +348,7 @@ fn acp_output_id(node : AcpUiNode, label : String) -> String {
 
 ///|
 fn render_stdio_preview(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   node : AcpUiNode,
   label : String,
@@ -700,7 +700,7 @@ fn acp_session_run_nodes(
 
 ///|
 fn render_acp_run_history(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   snapshot : AcpUiSnapshot,
   selected_node_id : String?,
   session_id : String?,
@@ -756,7 +756,7 @@ fn render_acp_run_history(
 
 ///|
 fn render_acp_output_pane(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   snapshot : AcpUiSnapshot,
   node : AcpUiNode,
@@ -801,7 +801,7 @@ fn render_acp_output_pane(
 
 ///|
 fn render_acp_action_bar(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   node : AcpUiNode,
 ) -> Html {
@@ -875,7 +875,7 @@ fn render_acp_action_bar(
 }
 
 ///|
-fn render_acp_detail(dispatch : Dispatch[Msg], model : Model) -> Html {
+fn render_acp_detail(dispatch : Emit[Msg], model : Model) -> Html {
   match model.acp_snapshot {
     Some(snapshot) =>
       match resolved_acp_node_id(model, snapshot) {
@@ -971,7 +971,7 @@ fn render_acp_detail(dispatch : Dispatch[Msg], model : Model) -> Html {
 }
 
 ///|
-fn render_acp_inspector(dispatch : Dispatch[Msg], model : Model) -> Html {
+fn render_acp_inspector(dispatch : Emit[Msg], model : Model) -> Html {
   match model.acp_snapshot {
     Some(snapshot) =>
       match resolved_acp_node_id(model, snapshot) {

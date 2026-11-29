@@ -1,6 +1,7 @@
 ///|
+#derive(FromJson, ToJson)
 struct RecoveryProjection {
-  protocol_version : Int
+  protocol_version : Int32
   instance_id : String
   workspace_id : String
   retention_id : String
@@ -14,7 +15,7 @@ struct RecoveryProjection {
   pending_attempt : Bool
   retry_allowed : Bool
   historical_success_confirmed : Bool
-} derive(FromJson, ToJson)
+}
 
 ///|
 struct RecoveryUiState {
@@ -23,7 +24,7 @@ struct RecoveryUiState {
   retention_id : String
   pending_attempt_id : String
   token : String
-  generation : Int
+  generation : Int32
   pending : Bool
   projection : RecoveryProjection?
   notice : String
@@ -91,7 +92,7 @@ extern "js" fn browser_inspect_recovery(
   base : String,
   token : String,
   body : String,
-) -> @js.Promise =
+) -> @js.Promise[@js.Value] =
   #| async (base, token, body) => {
   #|   const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 15000);
   #|   try {
@@ -106,7 +107,7 @@ extern "js" fn browser_inspect_recovery(
   #| }
 
 ///|
-fn recovery_request_json(state : RecoveryUiState, generation : Int) -> Json {
+fn recovery_request_json(state : RecoveryUiState, generation : Int32) -> Json {
   {
     "protocol_version": 1,
     "instance_id": state.instance_id,
@@ -118,7 +119,7 @@ fn recovery_request_json(state : RecoveryUiState, generation : Int) -> Json {
 }
 
 ///|
-fn recovery_start(dispatch : Dispatch[Msg], model : Model) -> (Cmd, Model) {
+fn recovery_start(dispatch : Emit[Msg], model : Model) -> (Cmd, Model) {
   let state = model.recovery
   let safe = fn(id : String) {
     id.length() >= 1 &&
@@ -170,7 +171,7 @@ fn recovery_start(dispatch : Dispatch[Msg], model : Model) -> (Cmd, Model) {
 }
 
 ///|
-fn recovery_accept(model : Model, generation : Int, raw : String) -> Model {
+fn recovery_accept(model : Model, generation : Int32, raw : String) -> Model {
   let state = model.recovery
   if generation != state.generation || !state.pending || model.route != Overview {
     return model
@@ -236,7 +237,7 @@ fn recovery_outcome_label(outcome : String) -> String {
 }
 
 ///|
-fn render_recovery_panel(dispatch : Dispatch[Msg], model : Model) -> Html {
+fn render_recovery_panel(dispatch : Emit[Msg], model : Model) -> Html {
   let state = model.recovery
   let field = fn(label : String, key : String, value : String) {
     @html.label([

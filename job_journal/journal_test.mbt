@@ -57,10 +57,9 @@ test "journal merges timestamps and retains deterministic source order for ties 
     ),
   )
   let page = @job_journal.explore_journal(entries)
-  assert_eq(
-    page.entries.map(e => e.source + ":" + e.line.to_string()),
-    ["first:2", "first:1", "first:3", "second:1"],
-  )
+  assert_eq(page.entries.map(e => e.source + ":" + e.line.to_string()), [
+    "first:2", "first:1", "first:3", "second:1",
+  ])
   inspect(page.total_events, content="4")
   assert_eq(
     ToJson::to_json(@job_journal.explore_journal(entries)),

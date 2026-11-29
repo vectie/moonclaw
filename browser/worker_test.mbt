@@ -475,7 +475,7 @@ test "prompt injection and credential boundary fail closed before dispatch" {
       {
         outcome: Blocked("prompt-injection-boundary-requires-user-control"),
         ..
-      }
+      },
     ),
   )
   assert_true(
@@ -644,10 +644,10 @@ test "mutating replay cannot reuse authority nonce or idempotency lineage" {
     is Rejected(
       {
         outcome: Blocked(
-          "mutating-replay-requires-fresh-authority-and-idempotency"
+          "mutating-replay-requires-fresh-authority-and-idempotency",
         ),
         ..
-      }
+      },
     ),
   )
 }

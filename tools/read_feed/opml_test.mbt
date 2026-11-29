@@ -23,7 +23,9 @@ test "nested OPML collection becomes a deduplicated usable registry" {
   })
   inspect(collection.warnings.length(), content="1")
   for version in ["1.0", "1.1", "2.0"] {
-    let empty = @read_feed.parse_opml("\u{FEFF}<opml version='\{version}'><body/></opml>")
+    let empty = @read_feed.parse_opml(
+      "\u{FEFF}<opml version='\{version}'><body/></opml>",
+    )
     assert_eq(empty.providers.length(), 0)
   }
 }
@@ -36,15 +38,20 @@ test "OPML refuses malformed input and reports unsupported subscriptions" {
       "<opml version='2.0'><body></opml>", "<!DOCTYPE opml SYSTEM 'file:///not-read'><opml version='2.0'><body/></opml>",
       "<opml version='2.0'><body><outline xmlUrl='&custom;'/></body></opml>",
     ] {
-    assert_true((Ok(@read_feed.parse_opml(body)) catch { error => Err(error) }) is Err(_))
+    assert_true(
+      (Ok(@read_feed.parse_opml(body)) catch { error => Err(error) }) is Err(_),
+    )
   }
   let body = "<opml version='2.0'><body/></opml>"
   assert_true(
-    (Ok(@read_feed.parse_opml(body, prefix="bad/name")) catch { error => Err(error) })
+    (Ok(@read_feed.parse_opml(body, prefix="bad/name")) catch {
+      error => Err(error)
+    })
     is Err(_),
   )
   assert_true(
-    (Ok(@read_feed.parse_opml(body, prefix="")) catch { error => Err(error) }) is Err(_),
+    (Ok(@read_feed.parse_opml(body, prefix="")) catch { error => Err(error) })
+    is Err(_),
   )
   for
     url in [

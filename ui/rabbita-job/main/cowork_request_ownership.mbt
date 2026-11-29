@@ -48,9 +48,9 @@ fn cowork_consumes_draft(msg : Msg) -> Bool {
 ///|
 fn cowork_has_pending_request(
   model : Model,
-  generation : Int,
+  generation : Int32,
   key : String,
-  revision : Int,
+  revision : Int32,
   consumes : Bool,
 ) -> Bool {
   model.cowork_pending_requests.any(request => {
@@ -64,9 +64,9 @@ fn cowork_has_pending_request(
 ///|
 fn cowork_settle_request(
   model : Model,
-  generation : Int,
+  generation : Int32,
   key : String,
-  revision : Int,
+  revision : Int32,
   consumes : Bool,
   confirmed : Bool,
 ) -> Model {
@@ -108,7 +108,7 @@ fn cowork_settle_request(
 ///|
 fn cowork_action_is_current(
   model : Model,
-  generation : Int,
+  generation : Int32,
   key : String,
 ) -> Bool {
   model.cowork_action_loading &&

@@ -10,11 +10,12 @@ The main event structure with metadata.
 
 ```moonbit nocheck
 ///|
+#derive(Eq, Show)
 pub struct Event {
   id : @uuid.Uuid
   created : @clock.Timestamp
   desc : EventDesc
-} derive(Eq, Show)
+}
 ```
 
 ### `EventDesc`
@@ -38,7 +39,7 @@ pub(all) enum EventDesc {
   AssistantMessage(
     usage~ : @ai.Usage?,
     tool_calls~ : Array[@ai.ToolCall],
-    String
+    String,
   )
   UserMessage(String)
   Cancelled

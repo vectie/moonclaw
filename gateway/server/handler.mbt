@@ -509,7 +509,10 @@ async fn Gateway::handle_list_plugins(
   w.header().set("Content-Type", "application/json")
   w.write_header(200)
   let result : Json = {
-    "plugins": self.plugin_runtime().list().map(fn(plugin) { ToJson::to_json(plugin) }),
+    "plugins": self
+    .plugin_runtime()
+    .list()
+    .map(fn(plugin) { ToJson::to_json(plugin) }),
   }
   w.write(result.stringify())
 }
@@ -688,7 +691,9 @@ async fn Gateway::handle_search_memories(
   )
   w.header().set("Content-Type", "application/json")
   w.write_header(200)
-  let result : Json = { "hits": Json::array(hits.map(fn(hit) { hit.to_json() })) }
+  let result : Json = {
+    "hits": Json::array(hits.map(fn(hit) { hit.to_json() })),
+  }
   w.write(result.stringify())
 }
 

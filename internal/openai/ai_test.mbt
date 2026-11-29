@@ -40,7 +40,10 @@ async test "text" (t : @test.Test) {
       fail("OPENAI_API_KEY not set")
     }
     let model = deepseek_model(api_key)
-    let response = @openai.text(model~, prompt="Say 'Hello, World!' and nothing else.")
+    let response = @openai.text(
+      model~,
+      prompt="Say 'Hello, World!' and nothing else.",
+    )
     inspect(response.contains("Hello"), content="true")
   })
 }
@@ -180,7 +183,9 @@ async test "streaming" (t : @test.Test) {
         model=model.model_name,
         messages=[
           @openai.system_message(content="You are a helpful assistant."),
-          @openai.user_message(content="Stream a response saying 'Hello, World!'"),
+          @openai.user_message(
+            content="Stream a response saying 'Hello, World!'",
+          ),
         ],
         max_tokens=50,
         temperature=0.7,

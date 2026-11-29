@@ -1,34 +1,34 @@
 ///|
 struct CanvasNodeLayout {
   node : UiNode
-  x : Int
-  y : Int
-  width : Int
-  height : Int
+  x : Int32
+  y : Int32
+  width : Int32
+  height : Int32
 }
 
 ///|
 struct CanvasEdgeLayout {
-  x1 : Int
-  y1 : Int
-  x2 : Int
-  y2 : Int
+  x1 : Int32
+  y1 : Int32
+  x2 : Int32
+  y2 : Int32
   kind : String
 }
 
 ///|
-fn canvas_node_width() -> Int {
+fn canvas_node_width() -> Int32 {
   280
 }
 
 ///|
-fn canvas_base_node_height() -> Int {
+fn canvas_base_node_height() -> Int32 {
   132
 }
 
 ///|
-fn canvas_summary_lines(text : String) -> Int {
-  let compact = text.trim().to_string()
+fn canvas_summary_lines(text : String) -> Int32 {
+  let compact = text.trim().to_owned()
   if compact == "" {
     1
   } else {
@@ -44,7 +44,7 @@ fn canvas_summary_lines(text : String) -> Int {
 }
 
 ///|
-fn canvas_node_height_for(node : UiNode) -> Int {
+fn canvas_node_height_for(node : UiNode) -> Int32 {
   let detail = node.detail.unwrap_or(node.summary.unwrap_or(""))
   let title_lines = if node.title.length() > 42 { 2 } else { 1 }
   let summary_lines = canvas_summary_lines(detail)
@@ -52,27 +52,27 @@ fn canvas_node_height_for(node : UiNode) -> Int {
 }
 
 ///|
-fn canvas_column_gap() -> Int {
+fn canvas_column_gap() -> Int32 {
   130
 }
 
 ///|
-fn canvas_row_gap() -> Int {
+fn canvas_row_gap() -> Int32 {
   72
 }
 
 ///|
-fn canvas_origin_x() -> Int {
+fn canvas_origin_x() -> Int32 {
   90
 }
 
 ///|
-fn canvas_origin_y() -> Int {
+fn canvas_origin_y() -> Int32 {
   90
 }
 
 ///|
-fn canvas_inline_child_gap() -> Int {
+fn canvas_inline_child_gap() -> Int32 {
   20
 }
 
@@ -101,7 +101,7 @@ fn canvas_step_output_node(parent : UiNode, child : UiNode) -> Bool {
 }
 
 ///|
-fn canvas_child_sort_key(node : UiNode) -> (Int, String, String) {
+fn canvas_child_sort_key(node : UiNode) -> (Int32, String, String) {
   let detail = node.detail.unwrap_or("").to_lower()
   let priority = if detail.contains(".report") || detail == "report" {
     0
@@ -168,10 +168,10 @@ fn canvas_stacked_children(
 fn project_canvas_subtree(
   snapshot : UiSnapshot,
   node : UiNode,
-  depth : Int,
-  y : Int,
+  depth : Int32,
+  y : Int32,
   layouts : Array[CanvasNodeLayout],
-) -> Int {
+) -> Int32 {
   let height = canvas_node_height_for(node)
   let x = canvas_origin_x() +
     depth * (canvas_node_width() + canvas_column_gap())
@@ -293,7 +293,7 @@ fn project_canvas_edges(
 }
 
 ///|
-fn canvas_board_size(layouts : Array[CanvasNodeLayout]) -> (Int, Int) {
+fn canvas_board_size(layouts : Array[CanvasNodeLayout]) -> (Int32, Int32) {
   let mut width = 1200
   let mut height = 800
   for layout in layouts {
@@ -312,10 +312,10 @@ fn canvas_board_size(layouts : Array[CanvasNodeLayout]) -> (Int, Int) {
 ///|
 fn canvas_edge_segment(
   classes : String,
-  x : Int,
-  y : Int,
-  width : Int,
-  height : Int,
+  x : Int32,
+  y : Int32,
+  width : Int32,
+  height : Int32,
 ) -> Html {
   let empty_children : Array[Html] = []
   div(
@@ -380,7 +380,7 @@ fn canvas_starter_artifact_node(node : UiNode) -> Bool {
 
 ///|
 fn canvas_node_html(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   snapshot : UiSnapshot,
   layout : CanvasNodeLayout,
@@ -430,7 +430,7 @@ fn flatten_canvas_edges(edges : Array[CanvasEdgeLayout]) -> Array[Html] {
 }
 
 ///|
-fn render_run_canvas(dispatch : Dispatch[Msg], model : Model) -> Html {
+fn render_run_canvas(dispatch : Emit[Msg], model : Model) -> Html {
   match model.snapshot {
     Some(snapshot) => {
       let layouts = project_canvas_nodes(snapshot)

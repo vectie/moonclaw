@@ -31,7 +31,7 @@ pub(all) enum GitOperation {
     path~ : String,
     branch~ : String?,
     commit~ : String?,
-    force_new_branch~ : Bool
+    force_new_branch~ : Bool,
   )
   WorktreeRemove(path~ : String, force~ : Bool)
   FmtTrackedPaths

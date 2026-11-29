@@ -1,28 +1,31 @@
 ///|
+#derive(FromJson, ToJson, Debug)
 struct UiCommandLiveOwner {
   output_id : String
   run_id : String
   step_id : String
-} derive(FromJson, ToJson, Debug)
+}
 
 ///|
+#derive(FromJson, ToJson, Debug)
 struct UiCommandLiveChunk {
-  protocol_version : Int
+  protocol_version : Int32
   output_id : String
   run_id : String
   step_id : String
   stream_id : String
-  offset : Int
-  next_offset : Int
-  available_bytes : Int
+  offset : Int32
+  next_offset : Int32
+  available_bytes : Int32
   content_base64 : String
   status : String
   terminal : Bool
-  retry_after_ms : Int
+  retry_after_ms : Int32
   next_cursor : String
-} derive(FromJson, ToJson, Debug)
+}
 
 ///|
+#derive(Debug)
 struct CommandLiveView {
   owner : UiCommandLiveOwner
   cursor : String
@@ -34,15 +37,16 @@ struct CommandLiveView {
   terminal : Bool
   binary : Bool
   truncated : Bool
-} derive(Debug)
+}
 
 ///|
+#derive(FromJson, Debug)
 struct LiveDisplayPart {
   text : String
   carry : String
   binary : Bool
-  count : Int
-} derive(FromJson, Debug)
+  count : Int32
+}
 
 ///|
 fn selected_command_live_output(
@@ -95,7 +99,7 @@ extern "js" fn browser_read_command_live(
   run : String,
   output : String,
   cursor : String,
-) -> @js.Promise =
+) -> @js.Promise[@js.Value] =
   #| async (base, run, output, cursor) => {
   #|   const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 10000);
   #|   try {
@@ -169,7 +173,7 @@ fn invalidate_command_live(model : Model) -> Model {
 
 ///|
 fn start_command_live(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   id : String,
 ) -> (Cmd, Model) {
@@ -216,7 +220,7 @@ fn start_command_live(
 }
 
 ///|
-fn poll_command_live(dispatch : Dispatch[Msg], model : Model) -> (Cmd, Model) {
+fn poll_command_live(dispatch : Emit[Msg], model : Model) -> (Cmd, Model) {
   guard model.command_live_view is Some(view) &&
     !view.paused &&
     !view.pending &&
@@ -268,9 +272,9 @@ fn command_live_failure(
 
 ///|
 fn accept_command_live(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
-  generation : Int,
+  generation : Int32,
   cursor : String,
   raw : String,
 ) -> (Cmd, Model) {
@@ -394,7 +398,7 @@ fn accept_command_live(
 }
 
 ///|
-fn render_command_live_view(dispatch : Dispatch[Msg], model : Model) -> Html {
+fn render_command_live_view(dispatch : Emit[Msg], model : Model) -> Html {
   guard model.command_live_view is Some(view) else { return nothing }
   let terminal_output = match command_live_snapshot(model) {
     Some(snapshot) => selected_command_output(snapshot, view.owner.output_id)

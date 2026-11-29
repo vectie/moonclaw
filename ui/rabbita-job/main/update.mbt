@@ -62,7 +62,7 @@ fn cowork_composer_content(model : Model, content : String) -> String {
 
 ///|
 fn push_cowork_input_history(model : Model, content : String) -> Model {
-  let trimmed = content.trim().to_string()
+  let trimmed = content.trim().to_owned()
   if trimmed.is_blank() {
     { ..model, cowork_input_history_index: None, }
   } else {
@@ -120,7 +120,7 @@ fn queued_cowork_draft_by_id(
 fn move_draft_by_offset(
   drafts : Array[QueuedCoworkDraft],
   draft_id : String,
-  delta : Int,
+  delta : Int32,
 ) -> Array[QueuedCoworkDraft] {
   let copied = drafts.copy()
   let mut found_index = -1
@@ -166,7 +166,7 @@ fn upsert_local_uploads(
 }
 
 ///|
-fn update(dispatch : Dispatch[Msg], msg : Msg, model : Model) -> (Cmd, Model) {
+fn update(dispatch : Emit[Msg], msg : Msg, model : Model) -> (Cmd, Model) {
   if cowork_starts_action(msg) && model.cowork_action_loading {
     return (@rabbita.none, model)
   }
@@ -214,7 +214,7 @@ fn update(dispatch : Dispatch[Msg], msg : Msg, model : Model) -> (Cmd, Model) {
 
 ///|
 fn update_message(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   msg : Msg,
   model : Model,
 ) -> (Cmd, Model) {
@@ -1010,7 +1010,7 @@ fn update_message(
     QueueCoworkDraft(action) => {
       let content = cowork_composer_content(model, model.cowork_composer)
         .trim()
-        .to_string()
+        .to_owned()
       if content.is_blank() {
         (@rabbita.none, { ..model, cowork_notice: Some("Composer is empty."), })
       } else {
@@ -1150,7 +1150,7 @@ fn update_message(
     SaveQueuedCoworkDraftEdit =>
       match model.cowork_queue_editing_id {
         Some(draft_id) => {
-          let trimmed = model.cowork_queue_editing_content.trim().to_string()
+          let trimmed = model.cowork_queue_editing_content.trim().to_owned()
           if trimmed.is_blank() {
             (
               @rabbita.none,
@@ -1316,7 +1316,7 @@ fn update_message(
       session_key,
       draft_revision,
       consumes_draft,
-      Ok(session)
+      Ok(session),
     ) => {
       if !cowork_has_pending_request(
           model, generation, session_key, draft_revision, consumes_draft,
@@ -1416,7 +1416,7 @@ fn update_message(
       session_key,
       draft_revision,
       consumes_draft,
-      Err(error)
+      Err(error),
     ) => {
       if !cowork_has_pending_request(
           model, generation, session_key, draft_revision, consumes_draft,

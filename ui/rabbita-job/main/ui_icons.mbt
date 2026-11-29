@@ -1,6 +1,6 @@
 ///|
 #warnings("-alert_xss_vulnerable")
-fn operator_icon(name : String, size? : Int = 20) -> Html {
+fn operator_icon(name : String, size~ : Int32 = 20) -> Html {
   let body = match name {
     "home" =>
       "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10M9 20v-6h6v6\"/>"

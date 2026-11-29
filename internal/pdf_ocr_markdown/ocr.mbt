@@ -1,11 +1,12 @@
 ///|
+#derive(Show, Eq)
 #warnings("-deprecated-deprecated_syntax")
 pub struct OcrMarkdownOptions {
   language : String?
   dpi : Int32
   timeout_ms : Int32?
   page_segmentation_mode : Int32?
-} derive(Show, Eq)
+}
 
 ///|
 pub fn OcrMarkdownOptions::new(
@@ -18,14 +19,16 @@ pub fn OcrMarkdownOptions::new(
 }
 
 ///|
+#derive(Show, Eq)
 #warnings("-deprecated-deprecated_syntax")
 pub struct OcrMarkdownPage {
   page_number : Int32
   text : String
   markdown : String
-} derive(Show, Eq)
+}
 
 ///|
+#derive(Show, Eq)
 #warnings("-deprecated-deprecated_syntax")
 pub struct OcrMarkdownDocument {
   source_path : String
@@ -33,18 +36,20 @@ pub struct OcrMarkdownDocument {
   markdown : String
   pages : Array[OcrMarkdownPage]
   engine : String
-} derive(Show, Eq)
+}
 
 ///|
+#derive(Show, Eq)
 #warnings("-deprecated-deprecated_syntax")
 pub(all) struct CommandRequest {
   command : String
   arguments : Array[String]
   cwd : String?
   timeout_ms : Int32?
-} derive(Show, Eq)
+}
 
 ///|
+#derive(Show, Eq)
 #warnings("-deprecated-deprecated_syntax")
 pub(all) struct CommandResult {
   command : String
@@ -54,7 +59,7 @@ pub(all) struct CommandResult {
   stderr : String
   elapsed_ms : Int32
   timeout_ms : Int32?
-} derive(Show, Eq)
+}
 
 ///|
 pub(all) struct CommandExecutor {
@@ -79,13 +84,14 @@ pub fn default_command_executor() -> CommandExecutor {
 }
 
 ///|
+#derive(Show)
 #warnings("-deprecated-deprecated_syntax")
 pub suberror PdfOcrMarkdownError {
   FileNotFound(String)
   RasterizationFailed(String)
   NoPagesGenerated(String)
   OcrFailed(String)
-} derive(Show)
+}
 
 ///|
 priv struct RasterizedPage {
@@ -195,7 +201,7 @@ fn looks_like_heading(text : String) -> Bool {
       | '；'
       | '：'
       | '！'
-      | '？'
+      | '？',
     ) => false
     _ => true
   }

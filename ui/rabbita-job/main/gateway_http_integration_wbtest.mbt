@@ -3,7 +3,7 @@
 extern "js" fn test_actual_gateway(
   install : (String) -> Unit,
   verify_text : (String) -> Bool,
-) -> @js.Promise =
+) -> @js.Promise[@js.Value] =
   #| async (install, verifyText) => {
   #|   const base = process.env.MOONCLAW_HTTP_FIXTURE_URL;
   #|   if (!base || !/^http:\/\/127\.0\.0\.1:\d+$/.test(base)) throw new Error("Native gateway fixture URL required");
@@ -40,9 +40,9 @@ extern "js" fn test_actual_gateway(
 
 ///|
 #skip("Run through the native artifact HTTP fixture, which supplies an isolated authenticated gateway")
-test "UI fetch and binary download integrate with actual authenticated gateway" {
+async test "UI fetch and binary download integrate with actual authenticated gateway" {
   let initial = init_model()
-  @js.async_test(() => {
+  book_test_async(() => {
     let result : String = test_actual_gateway(configure_gateway_transport, raw => {
         let json = @json.parse(raw) catch { _ => return false }
         let loaded = match parse_loaded_artifact_payload(json) {

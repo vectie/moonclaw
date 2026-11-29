@@ -29,7 +29,7 @@ fn render_surface_tabs(model : Model) -> Html {
 }
 
 ///|
-fn render_artifact_modal(dispatch : Dispatch[Msg], model : Model) -> Html {
+fn render_artifact_modal(dispatch : Emit[Msg], model : Model) -> Html {
   if !model.artifact_modal_loading &&
     model.artifact_modal is None &&
     model.artifact_modal_error is None {
@@ -105,7 +105,7 @@ fn render_artifact_modal(dispatch : Dispatch[Msg], model : Model) -> Html {
 }
 
 ///|
-fn view(dispatch : Dispatch[Msg], model : Model) -> Html {
+fn view(dispatch : Emit[Msg], model : Model) -> Html {
   let current_surface = route_surface(model.route)
   let shell_class = if current_surface == SurfaceCowork {
     "shell cowork-shell"

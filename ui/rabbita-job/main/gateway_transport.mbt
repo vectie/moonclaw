@@ -107,11 +107,11 @@ extern "js" fn clear_gateway_token() =
 
 ///|
 #cfg(target="js")
-extern "js" fn gateway_transport_epoch() -> Int =
+extern "js" fn gateway_transport_epoch() -> Int32 =
   #| () => globalThis.__moonclawTransport?.epoch() || 0
 
 ///|
-fn gateway_owned_dispatch(dispatch : Dispatch[Msg]) -> Dispatch[Msg] {
+fn gateway_owned_dispatch(dispatch : Emit[Msg]) -> Emit[Msg] {
   let epoch = gateway_transport_epoch()
   @cmd.Emit(msg => {
     if gateway_transport_epoch() == epoch {
@@ -129,7 +129,7 @@ extern "js" fn cancel_artifact_download() =
 
 ///|
 #cfg(target="js")
-extern "js" fn artifact_download_ticket() -> Int =
+extern "js" fn artifact_download_ticket() -> Int32 =
   #| () => globalThis.__moonclawTransport.downloadEpoch()
 
 ///|
@@ -138,13 +138,13 @@ extern "js" fn browser_download_artifact(
   base : String,
   run : String,
   id : String,
-  ticket : Int,
-) -> @js.Promise =
+  ticket : Int32,
+) -> @js.Promise[@js.Value] =
   #| (base, run, id, ticket) => globalThis.__moonclawTransport.download(base, run, id, ticket)
 
 ///|
 fn download_artifact(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   id : String,
 ) -> (Cmd, Model) {
@@ -192,7 +192,7 @@ fn download_artifact(
   let ticket = artifact_download_ticket()
   let command = @rabbita.perform(
     result => dispatch(ArtifactDownloadFinished(generation, result)),
-    fn() noraise {
+    async fn() noraise {
       parse_browser_copy_result(
         wait_browser_value_json(
           browser_download_artifact(
@@ -228,7 +228,7 @@ fn invalidate_artifact_download(model : Model) -> Model {
 }
 
 ///|
-fn render_gateway_access(dispatch : Dispatch[Msg], model : Model) -> Html {
+fn render_gateway_access(dispatch : Emit[Msg], model : Model) -> Html {
   div([
     p(
       class="muted",
@@ -236,7 +236,7 @@ fn render_gateway_access(dispatch : Dispatch[Msg], model : Model) -> Html {
     ),
     input(
       input_type=Password,
-      auto_complete=Off,
+      auto_complete="off",
       value=model.gateway_token_draft,
       placeholder="Gateway token",
       attrs=@html.Attrs::build().aria_label("Gateway token"),

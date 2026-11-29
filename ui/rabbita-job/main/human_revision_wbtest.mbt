@@ -82,8 +82,8 @@ test "human draft survives close navigation failed save and stale A B A response
     ),
   )
   assert_true(stale.artifact_drafts[key].pending)
-  let html = @rabbita.render_to_string(
-    @rabbita.static_cell(
+  let html = render_test_dom(
+    component_of_html(
       render_artifact_modal(@cmd.Emit(_ => @rabbita.none), reopened),
     ),
   )
@@ -111,8 +111,8 @@ test "human draft survives close navigation failed save and stale A B A response
 extern "js" fn human_test_gateway(
   install : (String) -> Unit,
   edit : (String, String) -> String,
-  save : (String, String, String, String, Int) -> @js.Promise,
-) -> @js.Promise =
+  save : (String, String, String, String, Int32) -> @js.Promise[@js.Value],
+) -> @js.Promise[@js.Value] =
   #| async (install, edit, saveImpl) => {
   #|   const base = process.env.MOONCLAW_HUMAN_HTTP_URL;
   #|   if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base || "")) throw new Error("Native fixture required");
@@ -150,8 +150,8 @@ extern "js" fn human_test_gateway(
 
 ///|
 #skip("Run through the real native authenticated human revision gateway fixture")
-test "compiled editor saves human revision through real native HTTP" {
-  @js.async_test(() => {
+async test "compiled editor saves human revision through real native HTTP" {
+  book_test_async(() => {
     let result : String = human_test_gateway(
         configure_gateway_transport,
         (base, raw) => {

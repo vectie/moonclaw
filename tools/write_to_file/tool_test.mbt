@@ -7,7 +7,11 @@ let original =
 async test "write_to_file" (t : @test.Test) {
   @mock.run(t, mock => {
     @fsx.write_to_file(@pathx.join(mock.cwd.path(), "file.txt"), original)
-    let args = @write_to_file.json_input(path="file.txt", content="Line 3", separator="\n")
+    let args = @write_to_file.json_input(
+      path="file.txt",
+      content="Line 3",
+      separator="\n",
+    )
     let tool = @write_to_file.new(mock.cwd.path())
     let result = tool.call(args)
     guard result is Ok(output) else {
@@ -54,7 +58,11 @@ async test "write_to_file/no-write-permission" (t : @test.Test) {
     @fsx.write_to_file(file_path, original)
     // Change file to read-only
     @fs.chmod(file_path, 0o444)
-    let args = @write_to_file.json_input(path="file.txt", content="Line 3", separator="\n")
+    let args = @write_to_file.json_input(
+      path="file.txt",
+      content="Line 3",
+      separator="\n",
+    )
     let tool = @write_to_file.new(mock.cwd.path())
     let result = tool.call(args)
     // Verify that an error is returned

@@ -1,4 +1,5 @@
 ///|
+#derive(FromJson, ToJson, Debug)
 struct UiCommandOutput {
   output_id : String
   run_id : String
@@ -9,10 +10,10 @@ struct UiCommandOutput {
   expires_at_ms : Int64
   message : String
   receipt_status : String
-  exit_code : Int?
+  exit_code : Int32?
   output_truncated : Bool
   limit_reason : String?
-} derive(FromJson, ToJson, Debug)
+}
 
 ///|
 fn selected_command_output(
@@ -34,10 +35,7 @@ fn selected_command_output(
 }
 
 ///|
-fn render_command_outputs(
-  dispatch : Dispatch[Msg],
-  snapshot : UiSnapshot,
-) -> Html {
+fn render_command_outputs(dispatch : Emit[Msg], snapshot : UiSnapshot) -> Html {
   let outputs = snapshot.linked_remote.filter(item => {
     item.kind == "fort-command-output"
   })
@@ -155,13 +153,13 @@ extern "js" fn browser_download_command_output(
   base : String,
   run : String,
   id : String,
-  ticket : Int,
-) -> @js.Promise =
+  ticket : Int32,
+) -> @js.Promise[@js.Value] =
   #| (base, run, id, ticket) => globalThis.__moonclawTransport.download(base, run, id, ticket, "command-outputs")
 
 ///|
 fn download_command_output(
-  dispatch : Dispatch[Msg],
+  dispatch : Emit[Msg],
   model : Model,
   id : String,
 ) -> (Cmd, Model) {
@@ -211,7 +209,7 @@ fn download_command_output(
   let ticket = artifact_download_ticket()
   let command = @rabbita.perform(
     result => dispatch(ArtifactDownloadFinished(generation, result)),
-    fn() noraise {
+    async fn() noraise {
       parse_browser_copy_result(
         wait_browser_value_json(
           browser_download_command_output(

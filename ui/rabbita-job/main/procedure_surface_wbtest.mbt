@@ -1,8 +1,8 @@
 ///|
 test "Use what worked is reachable in the existing Work screen and never starts execution" {
   let model = cowork_request_test_ready("procedure-thread")
-  let html = @rabbita.render_to_string(
-    @rabbita.static_cell(
+  let html = render_test_dom(
+    component_of_html(
       render_cowork_center(@cmd.Emit(_ => @rabbita.none), model),
     ),
   )
@@ -14,8 +14,8 @@ test "Use what worked is reachable in the existing Work screen and never starts 
   assert_true(html.contains("Choosing a method does not start a run"))
   assert_false(html.contains("<details open"))
   let loading = { ..model, cowork_detail_loading: true, }
-  let hidden = @rabbita.render_to_string(
-    @rabbita.static_cell(render_cowork_procedures(loading)),
+  let hidden = render_test_dom(
+    component_of_html(render_cowork_procedures(loading)),
   )
   assert_false(hidden.contains("claw-procedure-load"))
 }
