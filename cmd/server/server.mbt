@@ -246,15 +246,28 @@ async fn Server::start_moonclaw(self : Server) -> Unit {
             Ok(_) => ()
             Err(error) => {
               logger.error("moonclaw task failed: \{error}")
-              if !@async.is_being_cancelled() {
-                self.broadcast.put(
-                  @event.Event::new(id=self.uuid.v4(), Failed(Json(error))),
-                )
-              } else {
-                self.broadcast.put(
-                  @event.Event::new(id=self.uuid.v4(), Cancelled),
-                )
+              let cancelled = @async.is_being_cancelled()
+              let terminal = self.moonclaw.agent.persist_failure(
+                Json(error),
+                cancelled~,
+              ) catch {
+                save_error => {
+                  // Keep the live terminal visible even if the filesystem is
+                  // unavailable, and report the distinct persistence failure.
+                  logger.error(
+                    "Failed to persist terminal task state: \{save_error}",
+                  )
+                  @event.Event::new(
+                    id=self.uuid.v4(),
+                    if cancelled {
+                      Cancelled
+                    } else {
+                      Failed(Json(error))
+                    },
+                  )
+                }
               }
+              self.broadcast.put(terminal)
               raise error
             }
           }

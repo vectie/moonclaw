@@ -245,6 +245,7 @@ pub async fn Agent::start(agent : Agent) -> Unit {
     defer session.stop()
     // Signal the start of conversation
     agent.emit(PreConversation)
+    let mut initial_checkpoint_saved = false
     // We need to first poll external events before starting the loop,
     // otherwise the loop will exit immediately.
     while true {
@@ -270,6 +271,13 @@ pub async fn Agent::start(agent : Agent) -> Unit {
       if agent.input_queue.is_empty() {
         // No messages to send, end the conversation
         break
+      }
+      // The first provider request can fail before producing any assistant
+      // event. Retain its accepted user input and task identity before network
+      // I/O so a daemon restart can still discover this conversation.
+      if !initial_checkpoint_saved {
+        agent.session_manager.save(agent.history)
+        initial_checkpoint_saved = true
       }
       let tools = agent.tools_desc()
       // Retrieve and clear the message queue

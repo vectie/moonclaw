@@ -233,13 +233,12 @@ fn task_stream_project(event : @server.ServerStreamEvent) -> Json? {
         "created": created,
       })
     Some(String("Failed")) =>
-      Some({
-        "contract": TASK_STREAM_CONTRACT,
-        "kind": "warning",
-        "state": "failed",
-        "message": "The general agent could not complete this turn. You can retry without losing the document context.",
-        "created": created,
-      })
+      Some(
+        task_stream_failure_projection(
+          desc.get("error").unwrap_or(Json::null()),
+          created,
+        ),
+      )
     _ => None
   }
 }

@@ -39,6 +39,27 @@ pub fn Agent::emit_ephemeral(agent : Agent, event : @event.EventDesc) -> Unit {
 }
 
 ///|
+/// Records a failed or cancelled turn after the conversation loop has stopped.
+/// The caller broadcasts the returned event: the loop's event dispatcher may
+/// already have shut down, so enqueuing it there could lose the terminal event.
+/// Persist before broadcasting so replay after restart sees the same outcome.
+pub async fn Agent::persist_failure(
+  agent : Agent,
+  error : Json,
+  cancelled~ : Bool,
+) -> @event.Event {
+  let desc : @event.EventDesc = if cancelled {
+    Cancelled
+  } else {
+    Failed(error)
+  }
+  let event = @event.Event::new(id=agent.uuid.v4(), desc)
+  agent.history.add_event(event)
+  @async.protect_from_cancel(() => agent.session_manager.save(agent.history))
+  event
+}
+
+///|
 /// Registers an event listener for the specified event type on the agent.
 ///
 /// Parameters:

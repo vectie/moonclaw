@@ -1,5 +1,20 @@
 # Runtime handoff
 
+## General research failure classes — 2026-11-29
+
+MoonFish's Tencent weekly task e34c12b5-25f7-40ae-89c7-5713aa7c0e18 failed
+with a durable HttpRetryError429/AccountQuotaExceeded, not a generic agent
+algorithm error. Task-stream Failed projections now expose safe failure_code,
+retryable and explicit resume_after/retry_after_ms metadata. Quota exhaustion
+is non-transient; its provider-specified reset timestamp can inform the durable
+scheduler. Never return raw provider bodies, request IDs or credentials to
+product task state, and never turn missing quota into an immediate retry loop.
+The existing generic fallback remains for unknown failure shapes.
+
+Source changes are in cmd/daemon/task_stream_failure.mbt and
+task_stream_resume.mbt. Check/info/fmt completed; no automated tests or model
+tasks were run for this change. Deployment is coordinated by MoonFish.
+
 ## ACP live text / session reuse — 2026-11-25
 
 Cluster runtime is now **0.1.7-acp.5**, not the historical acp.4 below. MoonGate
@@ -117,3 +132,22 @@ Installed deployment receipt in the MoonFish workspace:
 `outputs/real-sources/moonclaw-mcp-bounded-20261111.json`.
 The first readiness observation after restart was too early; deployment now uses
 a short bounded retry. Existing conversations and failures remain intact.
+# 2026-11-29: failed task durability before first provider response
+
+First-request HTTP failures used to disappear after daemon restart: Agent::start
+only saved after a successful AssistantMessage, and Server::start_moonclaw put
+Failed directly in its in-memory broadcast without recording history. The daemon
+conversation loader was correct; missing files or terminal events were the cause.
+
+Agent::start now checkpoints accepted input before its first provider call.
+Agent::persist_failure appends Failed/Cancelled to the same history and saves
+inside protect_from_cancel. Server broadcasts the returned event directly after
+saving: Agent.start's dispatcher has already stopped at that point, so enqueueing
+there would not reliably deliver the terminal event. If disk persistence itself
+fails, log that distinct error and retain the live terminal fallback. Historical
+tasks never saved cannot be reconstructed from the conversation directory.
+
+The November29 actual Tencent weekly run confirms live quota exhaustion, not a
+report algorithm fault: safe event provider_quota_exhausted, retryable=false,
+HTTP429, resume_after=2026-11-30T00:00:00+08:00. Model-route readiness only checks
+configuration; it cannot establish an available account balance.
