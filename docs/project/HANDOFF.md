@@ -1,5 +1,15 @@
 # Runtime handoff
 
+## Resuming approved requests · 2026-12-12
+
+Keep the original submission response. Use `proposal deliver` to follow
+its retries and verify a report, adding `--step ID` for multiple outputs.
+Batch readers should use `recorded` in place of `ready`. A live worker
+needs no intervention. For a failed launch or a waiting question, use
+[resume on the current attempt](../external_proposal_packet.md#resume-a-saved-attempt).
+New one-offs pin their declared text sources by default. See the
+[phase plan and verification](REQUEST_CONTINUITY.md) for scope and limits.
+
 ## Reconnecting to delegated work · 2026-12-12
 
 Use the [proposal receipt commands](../external_proposal_packet.md#reconnect-and-open-an-exact-report)

@@ -10,9 +10,9 @@ recorded retry and open the selected revision. The caller can do this
 without another model call or a search through unrelated runs. See the
 [CLI walkthrough](../external_proposal_packet.md#reconnect-and-open-an-exact-report).
 
-The [follow-up review of request continuity](REQUEST_CONTINUITY.md)
-reproduces gaps in queued launch, input persistence and replay after a
-successful tool call. It records proposals for the next iteration.
+The [request continuity delivery](REQUEST_CONTINUITY.md) extends this
+flow to preserve approved inputs, resume unfinished work and verify a
+report with `proposal deliver` from the original receipt.
 
 ## What changed for the caller
 
@@ -25,7 +25,7 @@ original receipt now yields this projection when refreshed with `batch`.
   "run_id": "original",
   "status": "Failed",
   "request_action": "open_report",
-  "attention": "ready",
+  "attention": "recorded",
   "latest": {
     "run_id": "recovery",
     "attempt": 2,

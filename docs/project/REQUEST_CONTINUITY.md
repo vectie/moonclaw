@@ -1,14 +1,95 @@
 # What should survive an interruption in MoonClaw?
 
-Design review of `2cce61ab` · 12 December 2026 · Proposed changes
+12 December 2026 · [Operator guide](../external_proposal_packet.md#reconnect-and-open-an-exact-report) · [Previous delivery](DELEGATION_AFTER_RETRY.md)
 
-**Start with who may begin work.** A caller should be able to cancel before
-launch, recover after a failed handoff and retry a failed summary without
-publishing the source twice. The [last delivery](DELEGATION_AFTER_RETRY.md)
-made attempts traceable. The next step is to carry the approved input,
-completed effects and remaining work across those attempts.
+**Keep the user's decision and the work already done.** The caller should be
+able to leave after approval, cancel before launch, answer a real question
+or collect the same report later. An interrupted summary should cost another
+summary. A change with an uncertain outcome needs its owner's decision.
 
-## Evidence from the current runtime
+## Running design
+
+```mermaid
+flowchart TD
+  A[Approved definition, workflow and input] --> B[Save private run request]
+  S[Declared one-off text sources] -->|fixed by default| B
+  B --> C[Publish pending run]
+  C --> D{Claim live attempt}
+  D -->|cancelled or already owned| X[Skip preparation and execution]
+  D -->|lease acquired| E[Prepare workspace and attachments once]
+  E --> F[Execute unfinished steps]
+  F -->|needs input| G[Question and checkpoint]
+  G -->|answer this attempt| D
+  F -->|uncertain change| H[Owner reconciliation]
+  F -->|eligible failure| I[Schedule linked retry]
+  I -->|same request and verified completed steps| C
+  F -->|completed| J[Recorded report references]
+  C --> K[Original receipt]
+  K -->|refresh chain| L[Current action]
+  L -->|open report| M[Verify selected revision and return bytes]
+  J --> M
+  M --> N[Receiving product decides acceptance]
+```
+
+## Phase plan and acceptance evidence
+
+| Phase | Implemented change | Acceptance test |
+| --- | --- | --- |
+| 1. Start once | Persist intake before publishing a pending run. Claim before gateway preparation. Resume a failed handoff with the saved reference. | A queued cancelled run stays cancelled. Input failure publishes no run. Losing the reply after dispatch causes no second launch. |
+| 2. Preserve meaning | Bind workflow, definition, input and declared fixed files to each request. Release the home initialization lock before execution. | A changed workflow or page cannot replace the approved revision. A missing bound request stops execution. Two independent one-offs overlap while a duplicate does no work. |
+| 3. Retry unfinished work | Verify the retry claim, completed step digests and pinned reports. Carry forward the successful prefix with zero new calls. Retain usage across read retries. | One simulated write survives restart. A failed analysis after a mutation stops for reconciliation. A read retry records two calls, a known subtotal and an unknown total. |
+| 4. Reduce interruptions | Share the execution path with checkpoint-bound resume. Separate active work, abandoned runs, blocked questions and recorded reports. | A stale answer fails. Delivery follows the launch receipt and rejects ambiguous, missing or changed outputs. |
+| 5. Verify and release | Promote the probes into native tests, exercise the built CLI, run the native and Rabbita suites and inspect generated interfaces before pushing main. | See the replay below. |
+
+### What changed and what remains outside the contract
+
+- [Execution](../../job/executor.mbt) owns preparation. The gateway supplies
+  its attachment callback. A stale workspace write can no longer publish an
+  old run status. Attachment fetching and model execution stay outside the store lock.
+- [Request storage](../../job/run_request.mbt) keeps private input out of
+  receipts. [Source capture](../../job/request_sources.mbt) covers declared
+  local one-off text files up to 16 MiB total. Live sources are opt-in for
+  those files. Other workspace data, credentials and external services can
+  still change. Older runs cannot retroactively acquire a missing snapshot.
+- [Recovery](../../job/retry_steps.mbt) uses the existing retry schedule
+  and step results. A restored step retains its original output and any
+  owner receipt. A local tool finish proves only that the call returned.
+  If the analysis fails after a possible change, reconcile with the owner
+  before repeating it. The [capability contract](../CAPABILITY_INVOCATION.md)
+  still governs provider-side reconciliation.
+- [Receipts](../../job/run_receipt.mbt) describe recorded state. Only
+  [delivery](../../job/receipt_actions.mbt) or an exact report read checks
+  the bytes on demand. Neither performs a model call or approves publication.
+
+## Release replay
+
+The [job tests](../../job/continuity_wbtest.mbt) capture a fixed input, issue
+one simulated write and finish an evidence report. The summary fails. A new
+manager loads the store after the source changes and retries only the summary.
+A second client opens both reports from the original receipt. Both contain
+the approved text. The executor sees `evidence, summary, summary`. The
+[gateway test](../../gateway/server/continuity_wbtest.mbt) covers a separate
+cancellation before launch. All fixtures use temporary stores.
+
+```sh
+moon test job/continuity_wbtest.mbt gateway/server/continuity_wbtest.mbt \
+  job/delegation_audit_wbtest.mbt gateway/server/job_cancellation_wbtest.mbt \
+  --target native --frozen --jobs 2
+moon test --target native --frozen --jobs 3
+(cd ui/rabbita-job && moon test --target js --frozen)
+```
+
+### Verification on 12 December 2026
+
+All 1,888 native tests and 77 Rabbita JS tests passed for the
+[implementation](https://github.com/vectie/moonclaw/commit/171cd6ed). The built CLI
+checked store isolation, cancellation, grouped inspection and delivery
+across linked retries. It rejected modified report bytes. The public job
+interface adds optional intake arguments and the two receipt operations.
+These checks used local fixtures. They did not publish to a provider or
+deploy a service.
+
+## Historical baseline at `2cce61ab`
 
 Six offline probes ran twice with temporary homes. The first combined
 run after fixture setup also passed all 12 existing delegation tests and the
@@ -25,137 +106,9 @@ They establish possible orderings, not production incident rates.
 | Definition retry | Step one succeeded, step two failed. Recovery entered step one again without the supplied initial input. This happened with the workflow unchanged. Replacing revision A with B under the same ID also caused recovery to run B. | A link between attempts proves lineage. It cannot establish equivalent work. |
 | One-off submission | After preparation, changing a referenced page left the packet unchanged. The executor read the new bytes under the same run ID. A second handle could not acquire the home initialization lock during execution. Deleting the retained report left batch attention at `ready`, while exact retrieval correctly refused it. | Specify which sources are fixed, shorten the lock and distinguish a recorded report from one verified on read. |
 
-The [proposal compiler](../../job/compiler.mbt#L188) normally gives analysis
-and delegation steps two attempts unless overridden. Its generated job
-definition has no job-level retry policy. The definition probe enabled one
-explicitly. The two replay mechanisms have different reach.
-
-## Where the current paths diverge
-
-```mermaid
-flowchart TD
-  A[Approved proposal] --> B[Create pending run]
-  B --> C[Save detached input]
-  C -->|Error| D[Caller sees failure]
-  C -->|Success| E[Launch and save confirmation]
-  B -->|Startup scans pending runs| G[Gateway launch]
-  G --> H[Prepare workspace and attachments]
-  H --> I[Claim execution lease]
-  E --> I
-  I --> J[Prepare workspace in lifecycle]
-  J --> K[Run workflow]
-  K -->|Temporary step error| L[Repeat step]
-  L --> K
-  K -->|Job retry enabled and due| M[Reserve successor]
-  M --> G
-  K -->|Waiting for input| N[Resume with prior successful steps]
-  N --> K
-  K --> O[Receipt and report references]
-  O --> P[Verify specific bytes and return to product]
-```
-
-[Gateway startup](../../gateway/server/job_runtime.mbt#L557) selects pending
-records. Even without attachments, [ingestion](../../gateway/server/attachment_ingestion.mbt#L597)
-calls [workspace preparation](../../job/run_workspace.mbt#L473), which
-saves a whole run. The [execution lifecycle](../../job/executor.mbt#L154)
-then acquires the lease and prepares the workspace again. On the detached
-path, [launch](../../job/external_proposal_packet.mbt#L936) creates the run
-before saving input, and [confirmation](../../job/application.mbt#L437)
-is recorded after launch returns.
-
-## Phases and acceptance gates
-
-| Phase | Change | Gate |
-| --- | --- | --- |
-| 1 | Claim before preparation and persist intake before dispatch | Stale cancellation survives. Failed handoff leaves no executable incomplete input. |
-| 2 | Bind workflow, input and declared sources | Restart uses the original revision. Independent requests can work concurrently. |
-| 3 | Recover completed steps and reconcile effects | One simulated write across retries. Failed calls remain visible in usage. |
-| 4 | Return actionable receipts | Live progress, blocked questions, pinned reads and verified delivery are distinguishable. |
-| 5 | Replay and release | Invert the probes, exercise the CLI, run native and UI suites, inspect interfaces and verify main. |
-
-## Recommended sequence
-
-### 1. Give one owner the right to start
-
-Move attachment preparation into the claimed lifecycle. Prepare the workspace
-once. Re-read the attempt under the store lock and update only its workspace
-field. Keep file and network work outside that lock. A queued launch after
-a committed stop must perform zero workspace writes, attachment fetches,
-handler calls and notifications. Retain the existing live-worker stop test.
-
-Publish a runnable record only after the approved revision and required
-intake are durable. On a failed spawn, return the saved reference and a
-specific next action. Recovery should resume that same request. Test failures
-before input persistence, after persistence and after spawn but before reply.
-
-### 2. Retry the unfinished operation
-
-Reuse the [waiting workflow](../../job/workflow_engine.mbt#L358) pattern
-for finding prior successful steps, then validate their dependencies.
-Reuse still-valid pure outputs. For a consequential operation, carry its
-owner receipt and stable operation identity across attempts. Resume from
-the verified result, reconcile an uncertain result with its owner, or stop
-if no reconciliation is available. A local tool finish only shows that the
-call returned. Keep read-only retries inexpensive.
-
-Use the existing [capability reconciliation contract](../CAPABILITY_INVOCATION.md)
-where available. For ordinary local tools, start with the mutating tools
-that lack a safe replay path. Preserve each attempt's usage before replacing
-a step record. Show known usage and unknown calls separately. The fixture
-should produce one write, two recorded executor calls if the summary is
-retried, and no fabricated total.
-
-### 3. Preserve the request's meaning
-
-Bind the initial input, compiled workflow revision and declared source
-revisions to the request. A caller can choose a fixed source or explicitly
-request the latest version. Capture only the sources needed by the task.
-Existing [one-off bindings](../../job/external_oneoff.mbt) protect packet,
-profile and workspace identity. Extend them with source references where
-fixed input matters. Keep product data out of public receipts.
-
-Once launch is safe, release the home initialization lock before executor
-work. Keep same-request deduplication. Test two unrelated packet IDs with a
-barrier inside their stub executors and a duplicate of the first ID. Both
-independent tasks should reach the barrier and the duplicate must do no work.
-
-### 4. Ask the operator only for a decision
-
-Keep [batch reads](../../job/run_receipt.mbt) cheap. Label reported output
-as recorded until the caller verifies it. Offer one operation that follows
-the original receipt, selects an unambiguous report, verifies it and returns
-the exact pinned reference with the bytes. Preserve explicit selection for
-multiple outputs and never redirect a previously pinned report.
-
-A live worker and abandoned work currently both yield
-`inspect_before_retry`. A waiting receipt says `provide_input` without a
-question or answer checkpoint. Show progress quietly when ownership is known.
-For blocked work, offer the specific question and validate the answer against
-the current checkpoint, as [Cowork resume](../../gateway/server/cowork.mbt#L1131)
-already does. Keep product review and approval with the receiving product.
-
-## Release demonstration
-
-Submit one fixed-source job, record one simulated write, disconnect and
-fail the summary. Restart with a different source revision present. Open
-the original receipt from a second client. Verify the approved source,
-one write, one recovered summary, no manual ID search and zero model calls
-for inspection. Repeat with a cancellation before launch. Nothing should
-start. Count genuine approvals separately from avoidable operator work.
-
-## Replay the baseline
-
-In a disposable export of `2cce61ab` with dependencies resolved, copy the
-[job probes](../examples/job_continuity_wbtest.mbt.txt) into
-`job/continuity_wbtest.mbt` and the
-[gateway probe](../examples/gateway_continuity_wbtest.mbt.txt) into
-`gateway/server/continuity_wbtest.mbt`. Run the following from its root.
-
-```sh
-moon test job/continuity_wbtest.mbt gateway/server/continuity_wbtest.mbt \
-  job/delegation_audit_wbtest.mbt gateway/server/job_cancellation_wbtest.mbt \
-  --target native --frozen --jobs 2
-```
-
-The expected baseline is 19 passing tests. Replace the observations of
-undesirable outcomes with the intended assertions before adding them to CI.
+The original [job probes](https://github.com/vectie/moonclaw/blob/7e9784168cb40b3093e707122ea80ac2e4a531e9/docs/examples/job_continuity_wbtest.mbt.txt)
+and [gateway probe](https://github.com/vectie/moonclaw/blob/7e9784168cb40b3093e707122ea80ac2e4a531e9/docs/examples/gateway_continuity_wbtest.mbt.txt)
+are archived in the plan commit. Copy them to the two continuity test paths
+in a disposable checkout of `2cce61ab` and run the first command above to
+reproduce the 19 baseline tests. The active tests now assert the corrected
+behavior.

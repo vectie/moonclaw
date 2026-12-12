@@ -37,6 +37,16 @@ This checks the exact packet, profile and workspace binding. A changed binding
 is an error. Only a pending run can start through this path. An interrupted
 running attempt needs inspection.
 
+For new one-offs, `metadata.source_mode` defaults to `"fixed"`. MoonClaw
+copies the declared `context_pages` and `skill_paths` when preparing the
+request. Use workspace-relative paths to UTF-8 files inside `--cwd`, up to
+16 MiB combined. A local directory such as `input/` with fixed sources
+replaces the corresponding live directory mount. Declare each file you
+need there. Choose `"latest"` to use the live mounts for these files.
+The rest of the workspace, packet provenance such as `source_path` and
+external services are outside the snapshot. Protect the job store as
+private data. A run's `request.json` can include source text and user input.
+
 ## Reconnect and open an exact report
 
 These examples use the installed CLI, a configured profile and `jq`. Choose
@@ -58,14 +68,30 @@ The batch reader accepts both response objects and bare receipts. A row with
 `action=check_reference` failed lookup or identity validation. The other
 rows still resolve. Repeat the batch command to refresh status. It never
 starts work or searches other homes. If you used `--store-home` with oneoff,
-pass the same store home to each inspection command and to `proposal cancel`.
+pass the same store home to inspection, resume and cancellation commands.
 
 Add `--grouped` to `proposal batch` for an object keyed by the attention
 needed. Only populated groups appear. `inspect` includes interrupted work
 and unresolved references. `input` needs a prerequisite or answer. `review`
-has a report marked for review or blocked. `ready` has a report to open.
-`waiting` covers pending work, scheduled retries and outstanding stops.
+has a report marked for review or blocked. `recorded` replaces `ready` for a report that can be opened.
+`waiting` covers pending work, live execution, scheduled retries and outstanding stops.
 `closed` contains cancellations. Use the default array for the example below.
+
+### Collect the result
+
+When `request_action=open_report`, use the saved submission to follow the
+recorded retries and verify the bytes in one read. With multiple reports,
+add `--step ID` to select one. This operation never starts a model.
+
+```sh
+moonclaw proposal deliver launch.json --home "$ROOT" > delivery.json
+jq -ej 'select(.verified == true) | .content' delivery.json > report.md
+```
+
+Save `delivery.json` to reopen the same selection. It includes the exact
+successful `receipt`, its `report` reference, `verified` and `content`.
+A previously selected successful receipt stays pinned. For an explicit
+attempt and step, use the lower-level command below.
 
 ```sh
 # Select a completed row and choose one of its listed step IDs
@@ -79,6 +105,29 @@ For local discovery, `moonclaw proposal status RUN --home "$ROOT" --receipt-only
 returns a bare receipt. `--json` also includes the full run and steps, which
 can contain private input and output. A bare run ID only has meaning in
 the selected store. Use batch with the original receipt to validate scope.
+
+### Resume a saved attempt
+
+A live worker returns `in_progress`. Wait and refresh. If the attempt says
+`inspect_before_retry`, check the interrupted work with its owner. For
+`resume_launch` or `provide_input`, select the current attempt after a fresh
+batch read. Use the original home and working directory. Resume executes
+work synchronously and can invoke the configured provider.
+
+```sh
+jq -e '.[0] | (.latest // .)' current.json > attempt.json
+jq '{action, question}' attempt.json
+```
+
+- For `resume_launch` after a failed background launch, run
+  `moonclaw proposal resume attempt.json --home "$ROOT"`.
+- For `provide_input`, read `question.text` and `question.step_id`. Keep
+  `question.checkpoint` intact. Save a nonblank answer of up to 16,000
+  characters in `answer.txt`, then run
+  `moonclaw proposal resume attempt.json --answer-file answer.txt --home "$ROOT"`.
+  If the question is missing or stale, inspect a fresh receipt. Resume
+  checks the selected attempt under the execution lease and never forwards
+  an answer to a successor.
 
 ### Reading a receipt
 
@@ -106,15 +155,16 @@ the selected store. Use batch with the original receipt to validate scope.
   `resolve_prerequisite` indicates a configuration, grant or provider issue.
   A reset time is advisory. The dispatcher controls cross-job pauses.
 - `reports` holds producer claims for revision-bound analysis outputs.
-  The report command checks the completed run, selected step, retained
+  `report_state=recorded` means verification is still required. Both
+  delivery and exact report reads check the completed run, selected step, retained
   artifact identity, version and SHA-256 before returning verified UTF-8
-  content up to 16 MiB. It fails on a missing or changed revision.
+  content up to 16 MiB. Each fails on a missing or changed revision.
   Older steps without a pinned revision remain visible in full status.
   A reused report carries `producer_run_id`. Opening it rechecks that run,
   its step and the original bytes.
 - `usage` summarizes executor calls and tokens by analysis step. A null
-  total means some usage is unknown. See step metrics in full status for
-  individual calls and the known subtotal. A budget stop during optional
+  total means some usage is unknown. `known_tokens` gives the subtotal.
+  See step metrics in full status for individual calls. A budget stop during optional
   analysis can leave a completed report marked for review.
 - `result_decision` records the analysis label. `decision_source` distinguishes
   execution metadata, configuration, inferred text and the compatibility
