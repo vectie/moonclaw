@@ -2039,7 +2039,7 @@ fn render_detail(dispatch : Emit[Msg], model : Model) -> Html {
           ]),
         ]),
         div(class="panel-body", [
-          render_run_evidence(snapshot),
+          render_run_evidence(dispatch, snapshot),
           if model.detail_loading {
             div(class="refresh-banner", [
               p(class="kv-label", "Live Refresh"),

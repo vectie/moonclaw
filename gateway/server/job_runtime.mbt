@@ -696,25 +696,25 @@ async fn Gateway::cancel_job_definition_run(
       Ok(cancelled)
     }
     Running => {
-      self.job_app.state().request_stop(run.id, force~)
-      if force {
-        ignore(self.cancel_active_job_task(run.id))
-        let cancelled = match
-          self
-          .job_runtime()
-          .cancel_run(
-            run.id,
-            current_time_ms(),
-            summary=Some("Force-stopped while running"),
-          ) {
-          Some(cancelled) => cancelled
-          None => return Err("Failed to force-stop running job: \{run.id}")
-        }
-        self.clear_job_control_requests(run.id)
-        Ok(cancelled)
-      } else {
-        Ok(run)
+      // Record intent before interrupting the worker. Its cleanup acknowledges
+      // the request while it still owns the execution lease.
+      guard self
+        .job_runtime()
+        .cancel_run(
+          run.id,
+          current_time_ms(),
+          summary=Some("Stopped by operator"),
+        )
+        is Some(current) else {
+        return Err("Unable to stop job run: " + run.id)
       }
+      if current.status is Running {
+        self.job_app.state().request_stop(run.id, force~)
+        if force {
+          ignore(self.cancel_active_job_task(run.id))
+        }
+      }
+      Ok(current)
     }
     WaitingForInput => {
       let cancelled = match

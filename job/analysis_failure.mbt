@@ -1,4 +1,7 @@
 ///|
+const RECONCILE_ANALYSIS_EFFECT = "Reconcile the prior tool or provider execution before repeating it"
+
+///|
 // The legacy executor returns a string. Encode only our allowlisted public
 // projection for HTTP failures; keep other executor errors unchanged.
 fn analysis_failure(error : Json, fallback : String) -> String {
@@ -12,6 +15,16 @@ fn analysis_failure(error : Json, fallback : String) -> String {
 ///|
 fn analysis_blocker(error : String?) -> Json? {
   guard error is Some(text) else { return None }
+  if text == "Analysis budget exhausted" ||
+    text.has_prefix("Analysis exceeded token budget: ") {
+    return Some({
+      "failure_code": "analysis_budget_exhausted",
+      "retryable": false,
+    })
+  }
+  if text == RECONCILE_ANALYSIS_EFFECT {
+    return Some({ "failure_code": "reconcile_effect", "retryable": false })
+  }
   // These are specific pre-launch errors produced by the local adapters.
   // A generic process failure may already have effects.
   if text.has_prefix("ACP backend execution is disabled for target ") &&

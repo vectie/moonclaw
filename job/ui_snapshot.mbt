@@ -852,6 +852,9 @@ pub async fn build_job_ui_snapshot(
       "job_id": definition.id,
       "workflow_id": definition.workflow_id,
       "failure": analysis_blocker(run.error).unwrap_or(Json::null()),
+      "receipt": store.run_receipt(run, store.list_step_runs(run.id)) catch {
+        _ => Json::null()
+      },
       "workspace_dir": run.workspace_dir,
     },
   })

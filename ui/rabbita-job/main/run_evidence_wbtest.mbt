@@ -24,7 +24,9 @@ test "run evidence distinguishes a default label from an explicit decision" {
       },
     ],
   }
-  let view = render_test_dom(component_of_html(render_run_evidence(live)))
+  let view = render_test_dom(
+    component_of_html(render_run_evidence(@cmd.Emit(_ => @rabbita.none), live)),
+  )
   assert_true(view.contains("This run has not finished"))
 }
 
@@ -38,4 +40,34 @@ test "quota guidance does not promise a scheduled retry" {
     label,
     content="Provider quota exhausted. Check availability after 2026-12-31T00:00:00+08:00.",
   )
+}
+
+///|
+test "a failed attempt links to its successful retry" {
+  let snapshot = test_canvas_snapshot([
+    UiNode::{
+      id: "workflow:run-1",
+      parent_id: None,
+      kind: "Workflow",
+      title: "Analysis",
+      status: "Failed",
+      summary: None,
+      detail: None,
+      run_id: Some("run-1"),
+      step_id: None,
+      artifact_id: None,
+      memory_id: None,
+      metadata: {
+        "failure": null,
+        "receipt": { "latest": { "run_id": "retry-2", "status": "Succeeded" } },
+      },
+      provisional: false,
+    },
+  ])
+  let view = render_test_dom(
+    component_of_html(
+      render_run_evidence(@cmd.Emit(_ => @rabbita.none), snapshot),
+    ),
+  )
+  assert_true(view.contains("retry-2") && view.contains("Open latest attempt"))
 }

@@ -1,4 +1,31 @@
 ///|
+fn sum_analysis_turns(turns : Array[@ai.Usage?]) -> @ai.Usage? {
+  if turns.is_empty() {
+    return None
+  }
+  let mut input = 0
+  let mut output = 0
+  let mut total = 0
+  let mut cached = Some(0)
+  for turn in turns {
+    guard turn is Some(usage) else { return None }
+    input += usage.input_tokens
+    output += usage.output_tokens
+    total += usage.total_tokens
+    cached = match (cached, usage.cache_read_tokens) {
+      (Some(count), Some(n)) => Some(count + n)
+      _ => None
+    }
+  }
+  Some(
+    @ai.usage(
+      input_tokens=input,
+      output_tokens=output,
+      total_tokens=total,
+      cache_read_tokens?=cached,
+    ),
+  )
+}
 
 ///|
 fn analysis_execution_metadata(request : AnalysisRequest) -> Json {
@@ -129,7 +156,7 @@ async fn run_local_analysis_runner(
 
   let mut final_content = ""
   let delta_content = StringBuilder()
-  let mut final_usage : @ai.Usage? = None
+  let turns : Array[@ai.Usage?] = []
   let mut failed : String? = None
   let tool_journal : Array[Json] = []
   agent.event_target.add_listener(event => {
@@ -138,24 +165,25 @@ async fn run_local_analysis_runner(
         if !content.is_blank() {
           delta_content.write_string(content)
         }
-      PreToolCall(tool_call) =>
+      PreToolCall(tool_call) => {
+        checkpoint_analysis_tool(request, tool_call, "start")
         push_analysis_tool_journal_entry(
           tool_journal,
           analysis_tool_call_start_entry(tool_call),
         )
-      PostToolCall(tool_call, result~, rendered~) =>
+      }
+      PostToolCall(tool_call, result~, rendered~) => {
+        checkpoint_analysis_tool(request, tool_call, "finish")
         push_analysis_tool_journal_entry(
           tool_journal,
           analysis_tool_call_finish_entry(tool_call, result, rendered),
         )
-      AssistantMessage(usage~, tool_calls~, content) => {
+      }
+      AssistantMessage(usage~, content, ..) => {
         if !content.is_blank() {
           final_content = content
         }
-        if usage is Some(usage) {
-          final_usage = Some(usage)
-        }
-        ignore(tool_calls)
+        turns.push(usage)
       }
       Failed(error) => failed = Some(analysis_failure(error, error.stringify()))
       _ => ()
@@ -206,7 +234,7 @@ async fn run_local_analysis_runner(
     model_name: model.name,
     content: final_content,
     conversation_id: Some(agent.id().to_string()),
-    usage: final_usage,
+    usage: sum_analysis_turns(turns),
     metadata: analysis_execution_metadata_with_tool_journal(
       request, tool_journal,
     ),

@@ -27,7 +27,9 @@ fn print_help() -> Unit {
     "  oneoff <packet.json>   Start or reconcile an exact one-off packet once",
   )
   println("  status <run_id>        Load and print a run without executing it")
-  println("  batch <file>           Inspect an array of receipts in this home")
+  println(
+    "  batch <file> [--grouped]  Inspect receipts by input order or attention needed",
+  )
   println("  report <file> --step ID  Read and verify a completed report")
   println("  cancel <run_id>        Cancel a persisted interrupted run")
   println("  version                Show version")
@@ -41,7 +43,7 @@ fn print_help() -> Unit {
   println("  --json           Print JSON instead of text")
   println("  --home <dir>     MoonSuite root (default: user home)")
   println(
-    "  --store-home <dir>  Separate job store root for oneoff, status, batch and report",
+    "  --store-home <dir>  Separate job store root for oneoff, status, batch, report and cancel",
   )
   println("  --cwd <dir>      Working directory (default: current)")
 }
@@ -226,6 +228,17 @@ async fn status_packet_job(args : Array[String], run_id : String) -> Unit {
         } : Json).stringify(indent=2),
     )
   } else {
+    let receipt = store.run_receipt(run, steps)
+    if receipt
+      is {
+        "latest": { "run_id": String(id), "status": String(status), .. },
+        ..
+      } {
+      println("Latest attempt: \{id} (\{status})")
+    }
+    if receipt is { "request_action": String(action), .. } {
+      println("Request action: \{action}")
+    }
     println("Run: \{run.id}")
     println("Job: \{run.job_id}")
     println("Status: \{run.status.to_json().stringify()}")
@@ -253,7 +266,9 @@ async fn status_packet_job(args : Array[String], run_id : String) -> Unit {
 
 ///|
 async fn cancel_packet_job(args : Array[String], run_id : String) -> Unit {
-  let home = resolve_home(args)
+  let home = parse_string_arg(args, "--store-home").unwrap_or(
+    resolve_home(args),
+  )
   let cwd = resolve_cwd(args)
   let json_mode = args.contains("--json")
   let workspace = @workspace.WorkspaceRuntime::new(home~, cwd~)
@@ -288,8 +303,18 @@ async fn cancel_packet_job(args : Array[String], run_id : String) -> Unit {
     None => fail("Failed to cancel job run: \{run_id}")
   }
   if json_mode {
-    println(cancelled.to_json().stringify(indent=2))
+    guard cancelled.to_json() is Object(fields) else {
+      fail("Invalid cancellation response")
+    }
+    fields["receipt"] = store.run_receipt(
+      cancelled,
+      store.list_step_runs(run_id),
+    )
+    println(Json::object(fields).stringify(indent=2))
   } else {
+    if is_recoverable_run_status(cancelled.status) {
+      println("Cancellation requested. Waiting for the owner to stop.")
+    }
     println("Run: \{cancelled.id}")
     println("Status: \{cancelled.status.to_json().stringify()}")
     let summary = cancelled.summary.unwrap_or("")

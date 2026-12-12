@@ -55,14 +55,8 @@ pub async fn CheckpointStore::load(self : CheckpointStore) -> Unit {
 
 ///|
 pub async fn CheckpointStore::save(self : CheckpointStore) -> Unit {
-  @fsx.make_directory(self.root, recursive=true, exists_ok=true) catch {
-    _ => ()
-  }
-  for checkpoint in self.checkpoints.values() {
-    @fsx.write_to_file(
-      self.checkpoint_file(checkpoint.job_id),
-      checkpoint.to_json().stringify(),
-    )
+  for checkpoint in self.list() {
+    self.save_checkpoint(checkpoint)
   }
 }
 
@@ -71,14 +65,12 @@ pub async fn CheckpointStore::save_checkpoint(
   self : CheckpointStore,
   checkpoint : CheckpointRecord,
 ) -> Unit {
-  self.checkpoints.set(checkpoint.job_id, checkpoint)
-  @fsx.make_directory(self.root, recursive=true, exists_ok=true) catch {
-    _ => ()
-  }
-  @fsx.write_to_file(
+  @fsx.make_directory(self.root, recursive=true, exists_ok=true)
+  write_store_checkpoint(
     self.checkpoint_file(checkpoint.job_id),
-    checkpoint.to_json().stringify(),
+    @encoding/utf8.encode(checkpoint.to_json().stringify()),
   )
+  self.checkpoints.set(checkpoint.job_id, checkpoint)
 }
 
 ///|
@@ -198,14 +190,24 @@ pub async fn RuntimeManager::create_run(
     summary: None,
     error: None,
   }
-  self.store.save_run(run)
-  ensure_controller_records_for_run(self.store, definition, run, now_ms)
-  let checkpoint = self.checkpoint_for(job_id)
-  self.checkpoints.save_checkpoint({
-    ..RuntimeManager::clear_retry_state(checkpoint),
-    last_triggered_at: Some(now_ms),
-    last_run_id: Some(run_id),
+  let created = self.store.with_store_lock(() => {
+    comparison_id(run_id)
+    if self.store.get_run(run_id) is Some(_) ||
+      @fsx.exists(self.store.run_meta_file(run_id)) ||
+      @fsx.exists(@pathx.join(self.store.run_dir(run_id), "scope")) {
+      return false
+    }
+    let checkpoint = self.refresh_checkpoint(job_id)
+    self.store.commit_run_unlocked(run)
+    self.checkpoints.save_checkpoint({
+      ..RuntimeManager::clear_retry_state(checkpoint),
+      last_triggered_at: Some(now_ms),
+      last_run_id: Some(run_id),
+    })
+    true
   })
+  guard created else { return Err("Run ID already exists: " + run_id) }
+  ensure_controller_records_for_run(self.store, definition, run, now_ms)
   Ok(run)
 }
 
@@ -215,15 +217,7 @@ pub async fn RuntimeManager::mark_run_started(
   run_id : String,
   now_ms : Int32,
 ) -> JobRun? {
-  let run = match self.store.get_run(run_id) {
-    Some(run) => run
-    None => return None
-  }
-  let updated = JobRun::{ ..run, status: Running, started_at: Some(now_ms), }
-  self.store.save_run(updated)
-  self.active_runs.set(updated.job_id, updated.id)
-  self.record_start(updated, now_ms)
-  Some(updated)
+  self.begin_attempt(run_id, now_ms, resuming=false)
 }
 
 ///|
@@ -232,21 +226,7 @@ pub async fn RuntimeManager::mark_run_resumed(
   run_id : String,
   now_ms : Int32,
 ) -> JobRun? {
-  let run = match self.store.get_run(run_id) {
-    Some(run) => run
-    None => return None
-  }
-  let updated = JobRun::{
-    ..run,
-    status: Running,
-    finished_at: None,
-    summary: None,
-    error: None,
-  }
-  self.store.save_run(updated)
-  self.active_runs.set(updated.job_id, updated.id)
-  self.record_start(updated, now_ms)
-  Some(updated)
+  self.begin_attempt(run_id, now_ms, resuming=true)
 }
 
 ///|
@@ -267,21 +247,6 @@ fn RuntimeManager::checkpoint_for(
     next_retry_at: None,
     next_retry_epoch_ms_v2: None,
     retry_source_run_id: None,
-  })
-}
-
-///|
-async fn RuntimeManager::record_start(
-  self : RuntimeManager,
-  run : JobRun,
-  now_ms : Int32,
-) -> Unit {
-  let previous = self.checkpoint_for(run.job_id)
-  self.checkpoints.save_checkpoint({
-    ..previous,
-    last_triggered_at: Some(previous.last_triggered_at.unwrap_or(now_ms)),
-    last_started_at: Some(now_ms),
-    last_run_id: Some(run.id),
   })
 }
 
@@ -354,44 +319,76 @@ async fn RuntimeManager::finish_run_with_status(
   now_ms : Int32,
   summary : String?,
   error : String?,
+  request_cancel~ : Bool = false,
 ) -> JobRun? {
-  let run = match self.store.get_run(run_id) {
-    Some(run) => run
-    None => return None
-  }
-  let updated = JobRun::{
-    ..run,
-    status,
-    finished_at: Some(now_ms),
-    summary: match summary {
-      Some(summary) => Some(summary)
-      None => run.summary
-    },
-    error: match error {
-      Some(error) => Some(error)
-      None => run.error
-    },
-  }
-  self.store.save_run(updated)
-  self.active_runs.remove(updated.job_id) |> ignore()
-  let previous = self.checkpoint_for(updated.job_id)
-  let base = CheckpointRecord::{
-    ..previous,
-    last_completed_at: Some(now_ms),
-    last_success_at: if status is Succeeded {
-      Some(now_ms)
+  self.store.with_store_lock(() => {
+    guard self.current_attempt(run_id) is Some(run) else { return None }
+    if run_status_is_terminal(run.status) {
+      if self.active_runs.get(run.job_id) == Some(run.id) {
+        ignore(self.active_runs.remove(run.job_id))
+      }
+      return Some(run)
+    }
+    if request_cancel {
+      match self.store.try_execution_lease(run_id) {
+        None => {
+          write_store_checkpoint(
+            self.store.cancel_marker(run),
+            @encoding/utf8.encode("cancel"),
+          )
+          return Some(run)
+        }
+        Some(lease) => lease.close()
+      }
+    }
+    let stopping = self.store.stop_requested(run)
+    let status = if stopping { RunStatus::Cancelled } else { status }
+    let summary = if stopping {
+      Some(
+        "Cancellation acknowledged. Inspect recorded effects before retrying.",
+      )
     } else {
-      previous.last_success_at
-    },
-    last_run_id: Some(updated.id),
-  }
-  let checkpoint = if status is Failed {
-    self.with_failure_retry_state(updated, base, now_ms)
-  } else {
-    RuntimeManager::clear_retry_state(base)
-  }
-  self.checkpoints.save_checkpoint(checkpoint)
-  Some(updated)
+      summary
+    }
+    let previous = self.refresh_checkpoint(run.job_id)
+    let updated = JobRun::{
+      ..run,
+      status,
+      finished_at: Some(now_ms),
+      summary: match summary {
+        Some(summary) => Some(summary)
+        None => run.summary
+      },
+      error: match error {
+        Some(error) => Some(error)
+        None => run.error
+      },
+    }
+    self.store.commit_run_unlocked(updated)
+    if self.active_runs.get(updated.job_id) == Some(updated.id) {
+      ignore(self.active_runs.remove(updated.job_id))
+    }
+    if previous.last_run_id is Some(other) && other != run.id {
+      return Some(updated)
+    }
+    let base = CheckpointRecord::{
+      ..previous,
+      last_completed_at: Some(now_ms),
+      last_success_at: if status is Succeeded {
+        Some(now_ms)
+      } else {
+        previous.last_success_at
+      },
+      last_run_id: Some(updated.id),
+    }
+    let checkpoint = if status is Failed {
+      self.with_failure_retry_state(updated, base, now_ms)
+    } else {
+      RuntimeManager::clear_retry_state(base)
+    }
+    self.checkpoints.save_checkpoint(checkpoint)
+    Some(updated)
+  })
 }
 
 ///|
@@ -440,6 +437,7 @@ pub async fn RuntimeManager::cancel_run(
     now_ms,
     summary.unwrap_or(None),
     None,
+    request_cancel=true,
   )
 }
 
@@ -495,41 +493,12 @@ pub async fn RuntimeManager::trigger_retry_run(
     Some(definition) => definition
     None => return Err("Unknown job definition: \{job_id}")
   }
-  let checkpoint = match self.checkpoints.get(job_id) {
-    Some(checkpoint) => checkpoint
-    None => return Err("No checkpoint found for retryable job: \{job_id}")
-  }
   guard definition.retry_policy is Some(_) else {
     return Err("Job \{job_id} has no retry policy")
   }
-  guard checkpoint.retry_due(now_ms) else {
-    return Err("Job \{job_id} is not due for retry")
-  }
-  let run = JobRun::{
-    id: run_id,
-    job_id,
-    trigger: Recovery,
-    parent_run_id: None,
-    parent_step_id: None,
-    depth: 0,
-    workspace_dir: None,
-    status: Pending,
-    attempt: checkpoint.retry_attempts + 1,
-    retry_of: checkpoint.retry_source_run_id,
-    started_at: None,
-    finished_at: None,
-    summary: None,
-    error: None,
-  }
-  self.store.save_run(run)
-  self.checkpoints.save_checkpoint({
-    ..checkpoint,
-    last_triggered_at: Some(now_ms),
-    last_run_id: Some(run_id),
-    next_retry_at: None,
-    next_retry_epoch_ms_v2: None,
+  self.store.with_store_lock(() => {
+    self.claim_retry_unlocked(run_id, job_id, now_ms)
   })
-  Ok(run)
 }
 
 ///|

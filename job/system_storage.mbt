@@ -570,6 +570,19 @@ async fn SystemStore::reconcile_terminal_steps_unlocked(
       Running => ()
       _ => continue
     }
+    if self.stop_requested(run) {
+      guard self.try_execution_lease(run.id) is Some(owner) else { continue }
+      defer owner.close()
+      self.save_run_unlocked({
+        ..run,
+        status: Cancelled,
+        finished_at: None,
+        summary: Some(
+          "Worker stopped after cancellation request. Inspect recorded effects.",
+        ),
+      })
+      continue
+    }
     let definition = match self.definitions.get(run.job_id) {
       Some(definition) => definition
       None => continue
@@ -645,19 +658,11 @@ async fn SystemStore::reconcile_terminal_steps_unlocked(
           if !run_status_is_terminal(step_run.status) {
             all_terminal = false
           } else {
-            if report_reference(step_run)
-              is Some(
-                {
-                  "artifact_id": String(id),
-                  "version": version,
-                  "sha256": String(digest),
-                  ..
-                },
-              ) {
+            if report_reference(step_run) is Some(_) {
               // During crash recovery a missing or changed committed revision
               // leaves the outcome uncertain. Never rerun the producing step.
               ignore(
-                self.verified_report_content(run, step.id, id, version, digest) catch {
+                self.verified_step_report(run, step_run) catch {
                   _ => {
                     all_terminal = false
                     continue
@@ -1028,10 +1033,7 @@ pub async fn SystemStore::save_workflow(
 
 ///|
 pub async fn SystemStore::save_run(self : SystemStore, run : JobRun) -> Unit {
-  self.with_store_lock(async fn() {
-    self.save_run_unlocked(run)
-    self.update_runs_index_unlocked(Run(run))
-  })
+  self.with_store_lock(async fn() { self.commit_run_unlocked(run) })
 }
 
 ///|

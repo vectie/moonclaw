@@ -29,17 +29,19 @@ async fn SystemStore::claim_execution(
   run : JobRun,
 ) -> @fs.File? {
   guard run.status is (Pending | WaitingForInput) else { return None }
-  guard self.try_execution_lease(run.id) is Some(file) else { return None }
-  let current = Some(self.inspect_run(run.id).0) catch { _ => None }
-  guard current is Some(saved) &&
-    saved.id == run.id &&
-    saved.job_id == run.job_id &&
-    saved.status.to_json() == run.status.to_json() &&
-    saved.attempt == run.attempt else {
-    file.close()
-    return None
-  }
-  Some(file)
+  self.with_store_lock(() => {
+    guard self.try_execution_lease(run.id) is Some(file) else { return None }
+    let current = Some(self.inspect_run(run.id).0) catch { _ => None }
+    guard current is Some(saved) &&
+      saved.id == run.id &&
+      saved.job_id == run.job_id &&
+      saved.status.to_json() == run.status.to_json() &&
+      saved.attempt == run.attempt else {
+      file.close()
+      return None
+    }
+    Some(file)
+  })
 }
 
 ///|

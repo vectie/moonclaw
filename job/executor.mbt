@@ -163,6 +163,21 @@ pub async fn execute_run_lifecycle(
     return
   }
   defer lease.close()
+  defer (if @async.is_being_cancelled() {
+    @async.protect_from_cancel(() => {
+      if runtime.store().stop_requested(run) {
+        ignore(
+          runtime.finish_run_with_status(
+            run_id,
+            Cancelled,
+            now(),
+            Some("Worker stopped"),
+            None,
+          ),
+        )
+      }
+    })
+  })
   let definition = match runtime.store().get_definition(run.job_id) {
     Some(definition) => definition
     None => {

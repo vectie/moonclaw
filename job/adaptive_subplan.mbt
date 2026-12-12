@@ -204,6 +204,7 @@ async fn execute_analysis_subplan(
   now : () -> Int32,
   next_run_id : () -> String,
   max_depth : Int32,
+  budget : AnalysisBudget,
 ) -> Result[(String, String, Map[String, Json]), String] {
   let steps = adaptive_substeps(envelope)
   if steps.is_empty() {
@@ -219,7 +220,27 @@ async fn execute_analysis_subplan(
   }
   let cwd = context.run.workspace_dir.unwrap_or(config.cwd.unwrap_or("."))
   let home = config.home.unwrap_or(".")
+  let remaining = budget.remaining()
+  if budget.stopped {
+    return Err("Analysis budget exhausted")
+  }
   let policy_metadata = adaptive_subplan_policy_metadata(request, config)
+  if policy_metadata is Object(fields) {
+    if remaining.max_total_tokens is Some(tokens) {
+      if tokens < steps.length() {
+        budget.stopped = true
+        return Err("Analysis budget exhausted")
+      }
+      fields["max_total_tokens"] = Json(tokens / steps.length())
+    }
+    if remaining.timeout_ms is Some(ms) {
+      if ms < steps.length() {
+        budget.stopped = true
+        return Err("Analysis budget exhausted")
+      }
+      fields["timeout_ms"] = Json(ms / steps.length())
+    }
+  }
   let execution_mode = if provider_execution_requested(request.execution_mode) {
     None
   } else {
@@ -297,6 +318,7 @@ async fn execute_analysis_subplan(
     ),
     control: context.control,
   }
+  defer budget.include_child(store, child_run.id)
   let child_result = match child_executor {
     Some(executor) =>
       match (executor.run)(child_request) {

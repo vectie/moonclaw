@@ -43,10 +43,25 @@ async fn inspect_receipt_file(
     guard input is Array(receipts) else {
       fail("Expected an array of proposal receipts")
     }
-    println(
-      Json::array(store.inspect_batch(receipts.map(receipt_field))).stringify(
-        indent=2,
-      ),
-    )
+    let rows = store.inspect_batch(receipts.map(receipt_field))
+    let result = if args.contains("--grouped") {
+      group_receipts(rows)
+    } else {
+      Json::array(rows)
+    }
+    println(result.stringify(indent=2))
   }
+}
+
+///|
+fn group_receipts(rows : Array[Json]) -> Json {
+  let groups : Map[String, Array[Json]] = Map([])
+  for row in rows {
+    let key = match row {
+      { "attention": String(group), .. } => group
+      _ => "inspect"
+    }
+    groups.get_or_init(key, () => []).push(row)
+  }
+  Json(groups)
 }

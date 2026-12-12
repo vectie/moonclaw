@@ -72,34 +72,8 @@ fn enriched_missing_inputs_envelope(
 }
 
 ///|
-async fn run_adaptive_followup_execution(
-  executor : AnalysisExecutor,
-  config : AnalysisStepConfig,
-  request : AnalysisRequest,
-) -> Result[AnalysisExecution, String] {
-  let timeout_ms = match config.policy.timeout_ms {
-    Some(value) => Some(value)
-    None => analysis_request_timeout_ms(request)
-  }
-  let max_total_tokens = match config.policy.max_total_tokens {
-    Some(value) => Some(value)
-    None =>
-      metadata_int_with_step_metadata_option(
-        request.step_metadata,
-        "max_total_tokens",
-      )
-  }
-  execute_analysis_request(
-    executor,
-    request,
-    AnalysisPolicy::new(timeout_ms~, max_total_tokens~),
-    request.step_id,
-  )
-}
-
-///|
 async fn adaptive_followup_envelope(
-  executor : AnalysisExecutor,
+  budget : AnalysisBudget,
   request : AnalysisRequest,
   context : WorkflowStepContext,
   config : AnalysisStepConfig,
@@ -124,9 +98,7 @@ async fn adaptive_followup_envelope(
     web_search: false,
     preferred_skills,
   }
-  let followup_execution = run_adaptive_followup_execution(
-    executor, config, base_followup,
-  )
+  let followup_execution = budget.call(base_followup, "judgment")
   match followup_execution {
     Ok(result) =>
       match parse_adaptive_analysis_envelope(result.content) {
@@ -142,9 +114,7 @@ async fn adaptive_followup_envelope(
               result.content,
             ].join("\n\n"),
           }
-          let repair_execution = run_adaptive_followup_execution(
-            executor, config, repair_followup,
-          )
+          let repair_execution = budget.call(repair_followup, "repair")
           match repair_execution {
             Ok(repair_result) =>
               parse_adaptive_analysis_envelope(repair_result.content)
@@ -158,7 +128,7 @@ async fn adaptive_followup_envelope(
 
 ///|
 async fn adaptive_subplan_fill_envelope(
-  executor : AnalysisExecutor,
+  budget : AnalysisBudget,
   request : AnalysisRequest,
   context : WorkflowStepContext,
   config : AnalysisStepConfig,
@@ -184,9 +154,7 @@ async fn adaptive_subplan_fill_envelope(
     web_search: false,
     preferred_skills,
   }
-  let followup_execution = run_adaptive_followup_execution(
-    executor, config, followup,
-  )
+  let followup_execution = budget.call(followup, "fill")
   match followup_execution {
     Ok(result) =>
       match parse_adaptive_analysis_envelope(result.content) {
@@ -200,7 +168,7 @@ async fn adaptive_subplan_fill_envelope(
 
 ///|
 async fn adaptive_missing_inputs_fill_envelope(
-  executor : AnalysisExecutor,
+  budget : AnalysisBudget,
   request : AnalysisRequest,
   context : WorkflowStepContext,
   config : AnalysisStepConfig,
@@ -226,9 +194,7 @@ async fn adaptive_missing_inputs_fill_envelope(
     web_search: false,
     preferred_skills,
   }
-  let followup_execution = run_adaptive_followup_execution(
-    executor, config, followup,
-  )
+  let followup_execution = budget.call(followup, "fill")
   match followup_execution {
     Ok(result) =>
       match parse_adaptive_analysis_envelope(result.content) {
@@ -288,31 +254,30 @@ fn adaptive_subplanned_result(
 
 ///|
 async fn resolved_adaptive_envelope(
-  executor : AnalysisExecutor,
+  budget : AnalysisBudget,
   request : AnalysisRequest,
   context : WorkflowStepContext,
   config : AnalysisStepConfig,
   execution : AnalysisExecution,
 ) -> AdaptiveAnalysisEnvelope? {
-  let has_persisted_provider_result = match execution.metadata {
-    { "extension_result": _, .. } => true
-    _ => false
+  if analysis_adaptive_disabled(config) ||
+    is_completed_keeper_plan_packet(execution.content) ||
+    execution.metadata is { "extension_result": _, .. } {
+    return None
   }
-  if analysis_adaptive_disabled(config) {
-    None
-  } else if is_completed_keeper_plan_packet(execution.content) {
-    None
-  } else if has_persisted_provider_result {
-    None
-  } else {
-    match parse_adaptive_analysis_envelope(execution.content) {
-      Some(envelope) => Some(envelope)
-      None =>
-        adaptive_followup_envelope(
-          executor, request, context, config, execution,
-        )
-    }
+  // Explicit requests for input or a subplan take precedence over a patch
+  // decision. Only skip an otherwise redundant judgment call.
+  if parse_adaptive_analysis_envelope(execution.content) is Some(envelope) {
+    return Some(envelope)
   }
+  if metadata_with_step_metadata(config.metadata, "patch_receipt_contract")
+    is Some(String(_)) &&
+    metadata_with_step_metadata(execution.metadata, "result_decision")
+    is Some(String(decision)) &&
+    normalize_analysis_result_decision(decision) is Some(_) {
+    return None
+  }
+  adaptive_followup_envelope(budget, request, context, config, execution)
 }
 
 ///|
@@ -321,7 +286,7 @@ async fn resolve_adaptive_analysis_result(
   compiler : ProposalCompiler?,
   engine_factory : (() -> WorkflowEngine)?,
   child_executor : ChildRunExecutor?,
-  executor : AnalysisExecutor,
+  budget : AnalysisBudget,
   request : AnalysisRequest,
   context : WorkflowStepContext,
   config : AnalysisStepConfig,
@@ -331,7 +296,7 @@ async fn resolve_adaptive_analysis_result(
   next_run_id : () -> String,
 ) -> Result[WorkflowStepResult, String]? {
   let adaptive_envelope = resolved_adaptive_envelope(
-    executor, request, context, config, execution,
+    budget, request, context, config, execution,
   )
   let adaptive_max_depth = configured_adaptive_subplan_max_depth(
     request.cwd,
@@ -348,7 +313,7 @@ async fn resolve_adaptive_analysis_result(
             Some([..]) => envelope
             _ =>
               adaptive_missing_inputs_fill_envelope(
-                executor, request, context, config, execution, envelope,
+                budget, request, context, config, execution, envelope,
               )
               .map(fn(expanded) {
                 enriched_missing_inputs_envelope(execution, expanded)
@@ -365,7 +330,7 @@ async fn resolve_adaptive_analysis_result(
           let envelope = match adaptive_substeps(envelope) {
             [] =>
               adaptive_subplan_fill_envelope(
-                executor, request, context, config, execution, envelope,
+                budget, request, context, config, execution, envelope,
               ).unwrap_or(envelope)
             _ => envelope
           }
@@ -400,6 +365,7 @@ async fn resolve_adaptive_analysis_result(
                       execute_analysis_subplan(
                         runtime, compiler, engine_factory, child_executor, request,
                         context, config, envelope, now, next_run_id, adaptive_max_depth,
+                        budget,
                       ) {
                       Err(error) => Some(Err(error))
                       Ok((child_job_id, child_run_id, child_outputs)) =>

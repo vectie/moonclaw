@@ -44,7 +44,7 @@ fn report_reference(step : JobStepRun) -> Json? {
     } else {
     return None
   }
-  Some({
+  let reference : Json = {
     "step_id": step.step_id,
     "artifact_id": id,
     "version": version,
@@ -55,7 +55,13 @@ fn report_reference(step : JobStepRun) -> Json? {
     "decision_source": metadata_with_step_metadata(output, "decision_source").unwrap_or(
       Json::null(),
     ),
-  })
+  }
+  // Existing v1 selections compare the entire report reference.
+  if reference is Object(fields) &&
+    output is { "status": "skipped", "producer_run_id": String(producer), .. } {
+    fields["producer_run_id"] = Json(producer)
+  }
+  Some(reference)
 }
 
 ///|
@@ -91,33 +97,49 @@ async fn SystemStore::retry_projection(
 ///|
 /// A small projection of durable run facts. The producer digest is a claim
 /// until read_report checks the bytes. No product acceptance is inferred.
-pub async fn SystemStore::run_receipt(
+async fn SystemStore::attempt_receipt(
   self : SystemStore,
   run : JobRun,
   steps : Array[JobStepRun],
 ) -> Json {
   let reports : Array[Json] = []
+  let usage : Array[Json] = []
   for step in steps {
     guard step.run_id == run.id else { fail("Step does not belong to run") }
+    if step.metrics is { "calls": Number(calls, ..), "total_tokens": total, .. } {
+      usage.push({
+        "step_id": step.step_id,
+        "calls": calls.to_int(),
+        "total_tokens": total,
+      })
+    }
     if report_reference(step) is Some(report) {
       reports.push(report)
     }
   }
   let retry = self.retry_projection(run)
-  let action = match run.status {
-    Succeeded => if reports.is_empty() { "inspect" } else { "open_report" }
-    Pending => "pending"
-    Running => "inspect_before_retry"
-    WaitingForInput => "provide_input"
-    Failed if retry is { "state": "scheduled", .. } => "await_retry"
-    Failed if !(retry is Null) => "inspect_checkpoint"
-    Failed =>
-      if retry_allowed(run.error) {
-        "inspect_failure"
-      } else {
-        "resolve_prerequisite"
-      }
-    Cancelled => "cancelled"
+  let stopping = self.stop_requested(run)
+  let action = if stopping {
+    "cancellation_requested"
+  } else {
+    match run.status {
+      Succeeded => if reports.is_empty() { "inspect" } else { "open_report" }
+      Pending => "pending"
+      Running => "inspect_before_retry"
+      WaitingForInput => "provide_input"
+      Failed if retry is { "state": "scheduled", .. } => "await_retry"
+      Failed if !(retry is Null) => "inspect_checkpoint"
+      Failed if analysis_blocker(run.error)
+        is Some({ "failure_code": "reconcile_effect", .. }) =>
+        "reconcile_effect"
+      Failed =>
+        if retry_allowed(run.error) {
+          "inspect_failure"
+        } else {
+          "resolve_prerequisite"
+        }
+      Cancelled => "cancelled"
+    }
   }
   {
     "schema": "moonclaw.proposal-receipt.v1",
@@ -125,13 +147,85 @@ pub async fn SystemStore::run_receipt(
     "job_id": run.job_id,
     "run_id": run.id,
     "attempt": run.attempt,
+    "retry_of": match run.retry_of {
+      Some(id) => Json(id)
+      None => Json::null()
+    },
+    "cancellation_requested": stopping,
     "status": run.status.to_json(),
     "terminal": run_status_is_terminal(run.status),
     "action": action,
     "reports": reports,
+    "usage": usage,
     "retry": retry,
     "failure": analysis_blocker(run.error).unwrap_or(Json::null()),
   }
+}
+
+///|
+/// Preserve the selected attempt. Follow only durable, scoped retry links,
+/// never an unrelated run of the same definition.
+pub async fn SystemStore::run_receipt(
+  self : SystemStore,
+  run : JobRun,
+  steps : Array[JobStepRun],
+) -> Json {
+  let selected = self.attempt_receipt(run, steps)
+  guard selected is Object(fields) else { return selected }
+  let mut last = run
+  let mut latest = selected
+  let attempts : Array[Json] = []
+  while last.status is Failed {
+    let link = self.retry_claim(last) catch {
+      _ => {
+        fields["request_action"] = "check_reference"
+        return selected
+      }
+    }
+    guard link is Some(claim) else { break }
+    if !@fsx.exists(self.run_meta_file(claim.id)) {
+      fields["request_action"] = "inspect_claim"
+      return selected
+    }
+    let (next, saved) = self.inspect_run(claim.id)
+    guard claim.matches(next) else {
+      fields["request_action"] = "check_reference"
+      return selected
+    }
+    latest = self.attempt_receipt(next, saved)
+    attempts.push({
+      "run_id": next.id,
+      "attempt": next.attempt,
+      "status": next.status.to_json(),
+      "scope": claim.scope,
+    })
+    last = next
+  }
+  if attempts.length() > 0 {
+    fields["successors"] = Json::array(attempts)
+    fields["latest"] = latest
+  }
+  if latest is { "action": action, .. } {
+    fields["request_action"] = action
+    fields["attention"] = Json(
+      match action {
+        "pending" | "await_retry" | "cancellation_requested" => "waiting"
+        "open_report" =>
+          if latest is { "reports": Array(entries), .. } &&
+            entries.any(entry => {
+              entry is { "result_decision": "review" | "blocked", .. }
+            }) {
+            "review"
+          } else {
+            "ready"
+          }
+        "provide_input" | "resolve_prerequisite" => "input"
+        "cancelled" => "closed"
+        _ => "inspect"
+      },
+    )
+  }
+  selected
 }
 
 ///|
@@ -199,17 +293,10 @@ pub async fn SystemStore::read_report(
   }
   guard steps.filter(step => step.step_id == step_id) is [step] &&
     report_reference(step) is Some(reference) &&
-    reports.contains(reference) &&
-    reference
-    is {
-      "artifact_id": String(id),
-      "version": version,
-      "sha256": String(digest),
-      ..
-    } else {
+    reports.contains(reference) else {
     fail("Report is absent or no longer matches the selected step")
   }
-  let content = self.verified_report_content(run, step_id, id, version, digest)
+  let content = self.verified_step_report(run, step)
   { "report": reference, "verified": true, "content": content }
 }
 

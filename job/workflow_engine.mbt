@@ -170,12 +170,14 @@ fn WorkflowEngine::step_run_record(
 }
 
 ///|
-fn WorkflowEngine::control_message(
+async fn WorkflowEngine::control_message(
   control : WorkflowExecutionControl,
+  store : SystemStore,
+  run : JobRun,
 ) -> String? {
   if (control.should_force_stop)() {
     Some("Workflow force-stopped")
-  } else if (control.should_cancel)() {
+  } else if (control.should_cancel)() || store.stop_requested(run) {
     Some("Workflow cancelled")
   } else {
     None
@@ -377,7 +379,7 @@ async fn WorkflowEngine::execute_claimed_run(
         _ => ()
       }
     }
-    match WorkflowEngine::control_message(control) {
+    match WorkflowEngine::control_message(control, store, started_run) {
       Some(message) => {
         self.log_run_event(
           started_run,
@@ -386,7 +388,15 @@ async fn WorkflowEngine::execute_claimed_run(
           message,
           status=Some(Cancelled),
         )
-        ignore(self.runtime.cancel_run(run_id, now(), summary=Some(message)))
+        ignore(
+          self.runtime.finish_run_with_status(
+            run_id,
+            Cancelled,
+            now(),
+            Some(message),
+            None,
+          ),
+        )
         return Err(message)
       }
       None => ()
@@ -421,7 +431,7 @@ async fn WorkflowEngine::execute_claimed_run(
     let mut final_step : JobStepRun? = None
 
     while attempt <= max_attempts {
-      match WorkflowEngine::control_message(control) {
+      match WorkflowEngine::control_message(control, store, started_run) {
         Some(message) => {
           let cancelled_step = WorkflowEngine::step_run_record(
             run_id,
@@ -459,7 +469,15 @@ async fn WorkflowEngine::execute_claimed_run(
             message,
             status=Some(Cancelled),
           )
-          ignore(self.runtime.cancel_run(run_id, now(), summary=Some(message)))
+          ignore(
+            self.runtime.finish_run_with_status(
+              run_id,
+              Cancelled,
+              now(),
+              Some(message),
+              None,
+            ),
+          )
           return Err(message)
         }
         None => ()
@@ -550,6 +568,30 @@ async fn WorkflowEngine::execute_claimed_run(
           break
         }
         Err(error) => {
+          if store.stop_requested(started_run) {
+            ignore(
+              self.runtime.finish_run_with_status(
+                run_id,
+                Cancelled,
+                now(),
+                None,
+                Some(error),
+              ),
+            )
+            self.log_run_event(
+              started_run,
+              "job.cancelled",
+              now(),
+              "Workflow cancelled",
+              status=Some(Cancelled),
+            )
+            complete_controller_run(store, started_run, Cancelled, now())
+            return Err("Workflow cancelled")
+          }
+          let metrics = store
+            .get_step_run(run_id, step.id)
+            .map(r => r.metrics)
+            .unwrap_or({})
           if waiting_for_input_message(error) is Some(message) {
             if workflow_best_effort_on_missing_input(step, definition) {
               let continued_logs = [
@@ -566,6 +608,7 @@ async fn WorkflowEngine::execute_claimed_run(
                 Some(now()),
                 attempt - 1,
                 continued_logs,
+                metrics~,
                 summary=Some(
                   "Best-effort continuation after missing input: \{message}",
                 ),
@@ -613,6 +656,7 @@ async fn WorkflowEngine::execute_claimed_run(
                 Some(now()),
                 attempt - 1,
                 waiting_logs,
+                metrics~,
                 summary=Some(message),
                 error=Some(error),
               )
@@ -685,6 +729,7 @@ async fn WorkflowEngine::execute_claimed_run(
             Some(now()),
             attempt,
             failed_logs,
+            metrics~,
             summary=Some(error),
             error=Some(error),
           )
@@ -760,6 +805,20 @@ async fn WorkflowEngine::execute_claimed_run(
     ) {
     Some(run) => run
     None => return Err("Unable to mark run \{run_id} as succeeded")
+  }
+  if completed_run.status is Cancelled {
+    complete_controller_run(store, completed_run, Cancelled, now())
+    self.log_run_event(
+      completed_run,
+      "job.cancelled",
+      now(),
+      "Workflow cancelled",
+      status=Some(Cancelled),
+    )
+    return Err("Workflow cancelled")
+  }
+  guard completed_run.status is Succeeded else {
+    return Err("Run already settled")
   }
   self.log_run_event(
     completed_run,

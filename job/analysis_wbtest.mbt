@@ -1542,6 +1542,11 @@ async test "analysis_step_handler propagates missing-input policy into adaptive 
             WorkflowStepResult::new(
               output={ "status": "completed", "note": "child complete" },
               summary=Some("child complete"),
+              metrics={
+                "input_tokens": 30,
+                "output_tokens": 10,
+                "total_tokens": 40,
+              },
             ),
           )
         }),
@@ -1564,7 +1569,7 @@ async test "analysis_step_handler propagates missing-input policy into adaptive 
             model_name: "gpt-5.6-sol",
             content,
             conversation_id: None,
-            usage: None,
+            usage: Some(@ai.usage(input_tokens=20, output_tokens=10)),
             metadata: {},
           })
         }),
@@ -1579,20 +1584,22 @@ async test "analysis_step_handler propagates missing-input policy into adaptive 
       Err(error) => fail(error)
     }
     inspect(result.run.status.to_json().stringify(), content="\"Succeeded\"")
+    assert_true(
+      result.steps[0].metrics is { "total_tokens": 100, "calls": 3, .. },
+    )
     let child_proposal = match captured_child_proposal.val {
       Some(proposal) => proposal
       None => fail("missing child proposal")
     }
-    inspect(
-      child_proposal.profile_metadata
-      .stringify()
-      .contains("\"timeout_ms\":600000"),
-      content="true",
+    assert_true(
+      child_proposal.profile_metadata is { "timeout_ms": Number(ms, ..), .. } &&
+      ms > 0 &&
+      ms <= 600000,
     )
     inspect(
       child_proposal.profile_metadata
       .stringify()
-      .contains("\"max_total_tokens\":24000"),
+      .contains("\"max_total_tokens\":23940"),
       content="true",
     )
     inspect(
@@ -1617,16 +1624,15 @@ async test "analysis_step_handler propagates missing-input policy into adaptive 
       child_proposal.profile_metadata.stringify().contains("\"web_fetch\":true"),
       content="true",
     )
-    inspect(
-      child_proposal.steps[0].metadata
-      .stringify()
-      .contains("\"timeout_ms\":600000"),
-      content="true",
+    assert_true(
+      child_proposal.steps[0].metadata is { "timeout_ms": Number(ms, ..), .. } &&
+      ms > 0 &&
+      ms <= 600000,
     )
     inspect(
       child_proposal.steps[0].metadata
       .stringify()
-      .contains("\"max_total_tokens\":24000"),
+      .contains("\"max_total_tokens\":23940"),
       content="true",
     )
     inspect(
@@ -2347,56 +2353,73 @@ test "requested_model_name_or_none treats default as auto-detect" {
 }
 
 ///|
-async test "analysis_step_handler skips when matching artifact already exists" {
-  @fsx.with_temporary_directory("job-analysis-skip-XXXXXX", dir => {
-    let root = @pathx.join(dir, "jobs")
+async test "pure analysis reuses only a verified matching input and preserves the producer" {
+  @fsx.with_temporary_directory("job-analysis-skip-XXXXXX", root => {
     let config = AnalysisStepConfig::new(
-      prompt="Should be skipped.",
+      prompt="Summarize",
+      enable_tools=false,
+      metadata={ "disable_adaptive": true },
       policy=AnalysisPolicy::new(skip_if_artifact_exists=true),
       artifacts=AnalysisArtifactConfig::new(logical_key=Some("paper:1")),
     )
     let engine = analysis_test_engine(root, config)
-    let artifacts = ArtifactStore::new(store=engine.runtime.store())
-    ignore(
-      artifacts.write(
-        ArtifactWriteRequest::new(
-          run_id="run-previous",
-          job_id="job.analysis",
-          artifact_type="analysis.report",
-          logical_key=Some("paper:1"),
-          content="Existing report",
-        ),
-        "artifact-existing",
-        100,
-      ),
-    )
-    let requests : Ref[Int32] = { val: 0, }
+    let store = engine.runtime.store()
+    let calls = Ref(0)
     engine.register_handler(
       analysis_step_handler(
         runtime=engine.runtime,
-        executor=AnalysisExecutor::new(run=fn(_request) {
-          requests.val = requests.val + 1
+        executor=AnalysisExecutor::new(run=fn(_) {
+          calls.val += 1
           Ok({
-            model_name: "default",
-            content: "unexpected",
+            model_name: "fixture",
+            content: "Report \{calls.val}",
             conversation_id: None,
             usage: None,
             metadata: {},
           })
         }),
-        now=fn() { 200 },
+        now=() => 200,
       ),
     )
-
-    let result = match engine.execute_run("run-analysis-1", fn() { 200 }) {
-      Ok(result) => result
-      Err(error) => fail(error)
+    async fn execute(id : String, input : String) -> Json {
+      if id != "run-analysis-1" {
+        guard engine.runtime.create_run(id, "job.analysis", Manual, 190)
+          is Ok(_) else {
+          fail("create run")
+        }
+      }
+      guard engine.execute_run(id, () => 200, initial_input=Some(Json(input)))
+        is Ok(done) else {
+        fail("execute")
+      }
+      store.run_receipt(done.run, done.steps)
     }
-    inspect(requests.val, content="0")
-    inspect(
-      result.steps[0].summary.unwrap_or(""),
-      content="Skipped existing analysis artifact",
+    let original = execute("run-analysis-1", "a")
+    let reused = execute("reuse", "a")
+    assert_eq(calls.val, 1)
+    assert_true(
+      store.read_report(reused, "analyze")
+      is {
+        "content": "Report 1",
+        "report": { "producer_run_id": "run-analysis-1", .. },
+        ..
+      },
     )
+    ignore(execute("changed", "b"))
+    assert_eq(calls.val, 2)
+    guard original is { "reports": [{ "artifact_id": String(id), .. }], .. } else {
+      fail("original")
+    }
+    @fsx.write_to_file(store.get_artifact(id).unwrap().path, "changed")
+    let refused = try {
+      ignore(store.read_report(reused, "analyze"))
+      false
+    } catch {
+      _ => true
+    }
+    assert_true(refused)
+    ignore(execute("changed-bytes", "a"))
+    assert_eq(calls.val, 3)
   })
 }
 
@@ -2478,7 +2501,7 @@ async test "analysis_step_handler bounds adaptive followup after persisted execu
       root,
       AnalysisStepConfig::new(
         prompt="revise durable knowledge surfaces",
-        policy=AnalysisPolicy::new(timeout_ms=Some(10)),
+        policy=AnalysisPolicy::new(timeout_ms=Some(500)),
       ),
     )
     let requests : Ref[Int32] = { val: 0, }
@@ -2496,7 +2519,7 @@ async test "analysis_step_handler bounds adaptive followup after persisted execu
               metadata: {},
             })
           } else {
-            @async.sleep(50)
+            @async.sleep(1000)
             Ok({
               model_name: "default",
               content: "{\"verdict\":\"completed\"}",
@@ -2515,6 +2538,10 @@ async test "analysis_step_handler bounds adaptive followup after persisted execu
       Err(error) => fail(error)
     }
     inspect(requests.val, content="2")
+    assert_true(
+      result.steps[0].metrics
+      is { "budget_stopped": true, "total_tokens": Null, .. },
+    )
     inspect(result.run.status.to_json().stringify(), content="\"Succeeded\"")
     inspect(
       result.steps[0].status.to_json().stringify(),

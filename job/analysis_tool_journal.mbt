@@ -47,10 +47,50 @@ async fn write_analysis_tool_journal(
   @fsx.make_directory(analysis_tool_journal_dir(request), recursive=true) catch {
     _ => ()
   }
-  @fsx.write_to_file(path, Json::array(entries).stringify(indent=2)) catch {
+  write_store_checkpoint(
+    path,
+    @encoding/utf8.encode(Json::array(entries).stringify(indent=2)),
+  ) catch {
     _ => ()
   }
   path
+}
+
+///|
+// The local agent executes tools sequentially. Persist just the last boundary
+// alongside the session header, without copying arguments or result bodies.
+async fn checkpoint_analysis_tool(
+  request : AnalysisRequest,
+  call : @ai.ToolCall,
+  phase : String,
+) -> Unit {
+  ignore(
+    write_analysis_tool_journal(request, [
+      analysis_session_journal_entry(request),
+      { "phase": phase, "tool": call.name, "call_id": call.id },
+    ]),
+  )
+}
+
+///|
+async fn analysis_tool_pending(request : AnalysisRequest) -> Bool {
+  let entries : Json? = try_load_json_file(analysis_tool_journal_path(request))
+  entries
+  is Some(
+    [
+      {
+        "phase": "session",
+        "run_id": String(id),
+        "step_id": String(step),
+        "job_id": String(job),
+        ..
+      },
+      { "phase": "start", .. },
+    ],
+  ) &&
+  id == request.run_id &&
+  step == request.step_id &&
+  job == request.job_id
 }
 
 ///|

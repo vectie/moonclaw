@@ -175,28 +175,6 @@ pub async fn build_analysis_request(
 }
 
 ///|
-fn find_existing_analysis_artifact(
-  artifacts : ArtifactStore,
-  run : JobRun,
-  config : AnalysisStepConfig,
-) -> ArtifactRecord? {
-  let logical_key = config.artifacts.logical_key
-  let matches = artifacts.list(
-    query=ArtifactQuery::new(
-      job_id=Some(run.job_id),
-      artifact_type=Some(config.artifacts.report_artifact_type),
-      logical_key~,
-      status=Some(Active),
-    ),
-  )
-  if matches.is_empty() {
-    None
-  } else {
-    Some(matches[0])
-  }
-}
-
-///|
 fn usage_json(usage : @ai.Usage?) -> Json? {
   usage.map(fn(usage) {
     {
@@ -298,38 +276,53 @@ pub fn analysis_step_handler(
     let config : AnalysisStepConfig = @json.from_json(context.step.config) catch {
       error => return Err("Invalid analysis step config: \{error}")
     }
+    let (request, revision) = prepare_analysis_request(store, context, config)
     if config.policy.skip_if_artifact_exists &&
-      find_existing_analysis_artifact(artifacts, context.run, config)
-      is Some(existing) {
-      return Ok(
-        WorkflowStepResult::new(
-          output={ "status": "skipped", "report_artifact_id": existing.id },
-          summary=Some("Skipped existing analysis artifact"),
-          logs=["existing artifact reused: \{existing.id}"],
+      config.artifacts.logical_key is Some(_) {
+      let candidates = artifacts.list(
+        query=ArtifactQuery::new(
+          job_id=Some(context.run.job_id),
+          artifact_type=Some(config.artifacts.report_artifact_type),
+          logical_key=config.artifacts.logical_key,
+          status=Some(Active),
         ),
       )
+      for candidate in candidates {
+        if candidate.run_id == context.run.id {
+          continue
+        }
+        guard revision is Some(key) else {
+          return Err(RECONCILE_ANALYSIS_EFFECT)
+        }
+        let hit = store.reuse_analysis(context, candidate, key) catch {
+          _ => None
+        }
+        if hit is Some(result) {
+          return Ok(result)
+        }
+      }
     }
-
-    let request = build_analysis_request(store, context, config)
     stamp_running_step_with_analysis_session(store, request)
 
-    let execution = execute_analysis_request(
-      executor,
-      request,
-      config.policy,
-      context.step.id,
-    )
-    let execution = match execution {
-      Ok(execution) => execution
-      Err(error) => return Err(error)
+    let budget = AnalysisBudget::new(executor, config, request)
+    let primary = budget.call(request, "primary")
+    if request.enable_tools && analysis_tool_pending(request) {
+      return budget.finish(store, request, Err(RECONCILE_ANALYSIS_EFFECT))
     }
-
+    let execution = match primary {
+      Ok(execution) => execution
+      Err(error) => return budget.finish(store, request, Err(error))
+    }
     if metadata_with_step_metadata(config.metadata, "patch_receipt_contract")
       is Some(String(required)) {
       guard metadata_with_step_metadata(execution.metadata, "patch_receipt")
         is Some({ "contract": String(actual), .. }) &&
         actual == required else {
-        return Err("analysis output missing " + required + " evidence")
+        return budget.finish(
+          store,
+          request,
+          Err("analysis output missing " + required + " evidence"),
+        )
       }
     }
     let persisted = persist_analysis_execution(
@@ -340,7 +333,7 @@ pub fn analysis_step_handler(
       compiler,
       engine_factory,
       child_executor,
-      executor,
+      budget,
       request,
       context,
       config,
@@ -349,10 +342,22 @@ pub fn analysis_step_handler(
       now,
       next_run_id,
     )
-    match adaptive_result {
-      Some(result) => result
-      None => persisted.completed_result
+    let result = budget.finish(
+      store,
+      request,
+      match adaptive_result {
+        Some(Err("Analysis budget exhausted")) | None =>
+          persisted.completed_result
+        Some(other) => other
+      },
+    )
+    if revision is Some(key) &&
+      result is Ok({ output: Object(fields), .. }) &&
+      fields.get("status") is Some("completed") &&
+      !fields.contains("child_run_id") {
+      fields["input_sha256"] = Json(key)
     }
+    result
   })
 }
 

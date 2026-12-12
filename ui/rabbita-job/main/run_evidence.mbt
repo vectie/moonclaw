@@ -15,6 +15,7 @@ fn report_evidence_label(metadata : Json) -> String? {
   }
   let judgment = match source {
     "default" => "No explicit decision"
+    "budget" => "Budget reached · Review required"
     "missing_decision" => "Review required"
     "execution_metadata" => "Agent decision · " + decision
     "configuration" => "Configured decision · " + decision
@@ -26,6 +27,10 @@ fn report_evidence_label(metadata : Json) -> String? {
 ///|
 fn failure_instruction(failure : Json) -> String {
   match failure {
+    { "failure_code": "reconcile_effect", .. } =>
+      "Check the prior effect with its owner before running again."
+    { "failure_code": "analysis_budget_exhausted", .. } =>
+      "Review usage and the saved output before granting more budget."
     { "failure_code": "acp_grant_required", .. } =>
       "Request a MoonFort sandbox grant before launching ACP."
     { "failure_code": "acp_configuration_required", .. } =>
@@ -48,14 +53,18 @@ fn failure_instruction(failure : Json) -> String {
 }
 
 ///|
-fn render_run_evidence(snapshot : UiSnapshot) -> Html {
+fn render_run_evidence(dispatch : Emit[Msg], snapshot : UiSnapshot) -> Html {
   let reports : Array[String] = []
+  let mut receipt = Json::null()
   let mut failure = Json::null()
   for node in snapshot.nodes {
     if node.run_id == Some(snapshot.run.id) &&
       node.kind == "Workflow" &&
       node.metadata is { "failure": value, .. } {
       failure = value
+      if node.metadata is { "receipt": info, .. } {
+        receipt = info
+      }
     }
     if node.run_id == Some(snapshot.run.id) &&
       node.kind == "Step" &&
@@ -66,7 +75,22 @@ fn render_run_evidence(snapshot : UiSnapshot) -> Html {
     }
   }
   let status = normalize_status(snapshot.run.status)
-  let instruction = if run_status_is_live(status) &&
+  let instruction = if receipt
+    is { "latest": { "run_id": String(id), "status": String(state), .. }, .. } {
+    "Latest retry " + id + " · " + state
+  } else if receipt is { "request_action": "cancellation_requested", .. } {
+    "Cancellation requested. Waiting for the worker to stop."
+  } else if receipt is { "request_action": "await_retry", .. } {
+    "A retry is scheduled. No action needed."
+  } else if receipt
+    is {
+      "request_action": "inspect_claim"
+      | "check_reference"
+      | "inspect_checkpoint",
+      ..
+    } {
+    "Inspect the recorded retry before resubmitting."
+  } else if run_status_is_live(status) &&
     (!snapshot.artifacts.is_empty() || !reports.is_empty()) {
     "Outputs are available. This run has not finished. Inspect progress before retrying."
   } else if status == "WaitingForInput" {
@@ -83,6 +107,15 @@ fn render_run_evidence(snapshot : UiSnapshot) -> Html {
     [
       p(class="kv-label", "Run evidence"),
       p(class="timeline-detail", instruction),
+      match receipt {
+        { "latest": { "run_id": String(id), .. }, .. } =>
+          button(
+            class="focus-event",
+            on_click=dispatch(SelectRun(id)),
+            "Open latest attempt",
+          )
+        _ => nothing
+      },
       ..reports.map(label => p(class="muted", label)),
     ],
   )
