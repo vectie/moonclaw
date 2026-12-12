@@ -34,8 +34,8 @@ The stricter pack/runtime ownership rules are documented in
 [Responsibility and Testability](docs/RESPONSIBILITY_AND_TESTABILITY.md).
 Cross-product execution now uses the
 [generic installed-pack capability seam](docs/CAPABILITY_INVOCATION.md):
-MoonFlow supplies a compiled, versioned capability catalog; MoonClaw verifies
-the active pack, exact schemas, authority and expiring health evidence; and the
+MoonFlow supplies a compiled, versioned capability catalog, MoonClaw verifies
+the active pack, exact schemas, authority, and expiring health evidence, and the
 pack-owned adapter executes and reconciles the effect.
 
 It is designed for:
@@ -69,42 +69,42 @@ MoonClaw is strongest when you want one system to handle:
 
 ## News
 
-- `2026-11-04`: consolidated MoonCode around one primary agent and `finish`.
+- **2026-11-04**: consolidated MoonCode around one primary agent and `finish`.
   Removed Goal state machines, duplicate quality/no-change gates and the
-  nine-step lifecycle report. Progress checkpoints remain advisory; execution
-  intent shares the existing durable checkpoint rather than a second journal
-  write. See [the runtime boundary](docs/executable_book_runtime_boundary.md).
+  nine-step lifecycle report. Progress checkpoints remain advisory, and execution
+  intent shares the existing durable checkpoint instead of writing a second
+  journal entry. See [the runtime boundary](docs/executable_book_runtime_boundary.md).
 
-- `2026-07-31`: exposed the exact installed-pack seam at loopback-only
+- **2026-07-31**: exposed the exact installed-pack seam at loopback-only
   `/v1/capability/submit`, `/reconcile`, and `/status`. The gateway reads
   authority and provider routes from host-owned policy, returns canonical
   receipts directly, and preserves the existing restart-safe idempotency
   record. The HTTP layer is an adapter to the existing runtime, not another
   runtime.
-- `2026-07-31`: added generic `moonflow.adapter.v2` installed-pack capability
+- **2026-07-31**: added generic `moonflow.adapter.v2` installed-pack capability
   invocation. Canonical product/tool and schema identities are rechecked
   against the active receipt-verified pack, health evidence bytes are verified,
   and every idempotency key receives a durable MoonFlow-reconcilable result.
   Uncertain restart state reconciles through the pack adapter and is never
   blindly re-executed. MoonClaw's host description no longer advertises
   hand-written product operations.
-- `2026-07-12`: added `mooncode.quality-trial.v1` to native `run_eval` receipts. MoonCode now diagnoses incomplete inventory, domain assumptions, native tool uncertainty, missing positive/negative cases, exit-code proof, packaging, review, and unsupported claims; it revises general inputs within a bounded budget and turns repeated identical failure into a Bookkeeper execution gap.
-- `2026-07-11`: added workspace-aware evidence-dossier validation. `moonclaw
+- **2026-07-12**: added `mooncode.quality-trial.v1` to native `run_eval` receipts. MoonCode now diagnoses incomplete inventory, domain assumptions, native tool uncertainty, missing positive/negative cases, exit-code proof, packaging, review, and unsupported claims. It revises general inputs within a bounded budget and turns repeated identical failure into a Bookkeeper execution gap.
+- **2026-07-11**: added workspace-aware evidence-dossier validation. `moonclaw
   evidence validate <book-root> <dossier.json> <receipt.json>` now requires
   every declared `artifact_ref` to exist, remain book-relative, and resolve
   inside the canonical MoonBook root. Remote locators remain provenance, but
   cannot substitute for a locally tracked retrieval artifact. See
   [Evidence Quality](docs/evidence_quality.md).
-- `2026-06-15`: added the first native MoonCode daemon endpoint slice for
+- **2026-06-15**: added the first native MoonCode daemon endpoint slice for
   MoonDesk: `/v1/code/capabilities`,
   `/v1/code/sessions/<id>/commands`,
   `/v1/code/sessions/<id>/stream`, and
   `/v1/code/sessions/<id>/eval-report?book_root=<path>`, plus package proof ingestion at
   `/v1/code/sessions/<id>/package-result`. Commands bind a MoonDesk MoonCode
-  session to a durable book-local command queue by default; native
+  session to a durable book-local command queue by default. Native
   `runtime-turn`/`runtime-loop` execute the queued command without spawning a
   generic task. Native command handling now distinguishes
-  `prompt`, `steer`, and `cancel`; runtime-turn now consults the same
+  `prompt`, `steer`, and `cancel`. Runtime-turn now consults the same
   MoonCode runtime control it exposes through `runtime-control`, returns
   the control state/decision in the turn payload, emits `steer_applied` /
   `steer_deferred` / `steer_dropped` settlement events for steering commands,
@@ -136,20 +136,20 @@ MoonClaw is strongest when you want one system to handle:
   synchronization. Newly written `session.json` checkpoints carry
   `mooncode-session-snapshot.v2`. Full diagnostic projections carry
   `mooncode-session-record.v2` and derive a sibling `mooncode_conversation`
-  projection under `moonsuite-conversation.v3`; checkpoints do not embed that
+  projection under `moonsuite-conversation.v3`. Checkpoints do not embed that
   conversation. Only the outer `format=listing` envelope carries
-  `mooncode-session-listing.v2`; individual rows do not. A loaded legacy
+  `mooncode-session-listing.v2`. Individual rows do not. A loaded legacy
   checkpoint may remain legacy until rewritten. Stream projections use
   `mooncode-stream.v2`. Suite-hosted
   `books/<book-id>` roots resolve to
-  the owning suite's MoonClaw product home; standalone book roots use their own
+  the owning suite's MoonClaw product home. Standalone book roots use their own
   local `.moonsuite/products/moonclaw` product home. The daemon can list/show
   those cold sidecars with `GET /v1/code/sessions?book_root=<path>` and
   `GET /v1/code/sessions/<id>?book_root=<path>`, and can lease the next
   unresolved durable command with
   `GET`/`POST /v1/code/sessions/<id>/runtime-claim?book_root=<path>` by
   appending native `runtime-claimed` records to the same journal.
-  Native MoonCode clients execute work through `runtime-turn`/`runtime-loop`;
+  Native MoonCode clients execute work through `runtime-turn`/`runtime-loop`.
   no `/v1/code` endpoint forwards commands into the generic `/v1/task`
   runtime. Durable `cancel` commands are queue controls settled by the native
   runtime.
@@ -184,10 +184,10 @@ MoonClaw is strongest when you want one system to handle:
   command without spawning or messaging the generic MoonClaw task runtime so a
   client can call `runtime-turn` without duplicate execution.
   MoonCode uses one task definition and one completion decision through `finish`.
-  Checkpoints retain advisory progress; the same primary agent repairs missing
+  Checkpoints retain advisory progress. The same primary agent repairs missing
   checks and continues after scheduling or transport interruptions. Separate
   Goal APIs, supervisor state and quality-trial declarations were removed.
-  Journal-backed execution intents and results prevent silent effect replay;
+  Journal-backed execution intents and results prevent silent effect replay.
   scoped input fingerprints invalidate stale verification. Ordinary completion
   needs no extra review agent or human acceptance step. See
   [the runtime boundary](docs/executable_book_runtime_boundary.md).
@@ -222,7 +222,7 @@ MoonClaw is strongest when you want one system to handle:
   When
   a queued command carries an explicit selected model, runtime-turn can also ask
   that model for MoonCode tool-call batches over `read`, `write`, `edit`,
-  `apply_patch`, `revert_patch`, `shell`, `moon_check`, and `finish`; successful
+  `apply_patch`, `revert_patch`, `shell`, `moon_check`, and `finish`. Successful
   tool results are fed back to the model until it calls `finish`, a tool fails,
   or the command is cancelled. `planner_max_steps` is a per-turn execution
   quantum, not an aggregate completion bound. Reaching it persists the complete
@@ -235,12 +235,12 @@ MoonClaw is strongest when you want one system to handle:
   `tool_call` events are recorded so MoonDesk can render a live coding-agent
   transcript from MoonClaw-owned evidence. Unsupported or empty model plans fall
   back to the deterministic planner.
-  Coding-intent prompt completion is now ordered evidence rather than a trusted
-  `finish` assertion. Model-planned and explicit batches require an accepted
-  mutation followed by typed verification; prompts that request tests require
-  a successful `moon_cmd test`, and neither an earlier check nor a later read
-  can hide a subsequent edit or failed tool. The verdict and reason survive the
-  compact runtime response, terminal event, and completed/failed receipt.
+  Coding-intent prompt completion now requires ordered evidence instead of a
+  trusted `finish` assertion. Model-planned and explicit batches require an
+  accepted mutation followed by typed verification. Prompts that request tests
+  require a successful `moon_cmd test`, and neither an earlier check nor a later
+  read can hide a subsequent edit or failed tool. The verdict and reason survive
+  the compact runtime response, terminal event, and completed/failed receipt.
   Native `apply_patch` and `revert_patch` execute bounded reviewed text
   replacements plus single-file or multi-file unified-diff patchsets inside
   the selected MoonBook root, infer target paths from diff headers when needed,
@@ -251,7 +251,7 @@ MoonClaw is strongest when you want one system to handle:
   `available_hunk_count`, and `file_path` metadata. Patch tool packets can
   request post-change
   verification with `verification_command`, `test_command`, `verify_after`, or
-  `moon_check_target`; MoonClaw records the command, status, capped output, and
+  `moon_check_target`. MoonClaw records the command, status, capped output, and
   pass/fail result under the patch proof metadata.
   Successful native turns now also write MoonBook package manifests and an
   index under `portable/app-tool/mooncode/<session-id>/`, append
@@ -261,23 +261,23 @@ MoonClaw is strongest when you want one system to handle:
   remaining MoonCode runtime gap is the full persistent MoonCode agent
   service with long-running live steering/cancel UX, diff-aware edit review, and
   broader model-backed coding eval coverage.
-- `2026-05-22`: hardened dedicated gateway startup for Feishu websocket operation; channel auto-restore now runs as a background gateway lifecycle task instead of blocking HTTP startup, `gateway start` uses the configured gateway auth token consistently with CLI probes, RPC responses encode `null` payload/error fields correctly, and credential-bearing gateway logs are redacted. Runtime artifacts under `.moonsuite/products/...`, disposable traces under `.tmp/products/...`, and `raw/bootstrap/` are ignored so local test state cannot leak into commits.
-- `2026-04-21`: hardened provider-backed bootstrap execution for town/book integrations; provider tasks now run bounded `bootstrap_gather`, `source_materialize`, `knowledge_revise`, and `review_finalize` phases, emit parent `child_run.*` lifecycle events, compact long provider task ids before they reach journals, and refresh catalog surfaces so generated `wiki/index.md` lists durable source/entity/concept pages
-- `2026-04-18`: fixed provider-run closeout so broadcast listeners stop cleanly after `PostConversation`; provider-backed wiki ingest now advances through adaptive child phases like `bootstrap_gather` and `source_materialize` instead of leaving completed child analysis runs stuck in `Running`
-- `2026-04-15`: shortened persisted per-step metadata filenames to a bounded slug-plus-hash form so long delegated requests no longer crash with `File name too long`; logical `step_id` values remain unchanged in run state and UI
-- `2026-04-13`: added external proposal packet import with `moonclaw proposal import <packet.json> [--confirm]`; imported packets are validated, converted into normal stored proposals, mapped onto configured job profiles, and optionally confirmed/executed through the standard workflow engine
-- `2026-04-13`: generalized provider-backed execution into a reusable extension-task boundary; analysis and delegate steps can now target task providers via `execution_mode: "provider"` / `"extension"` plus `execution_target`,
-- `2026-04-05`: added a concrete wiki-maintainer extension pack, a wiki-specific test guide, and automatic workspace detection for `raw/` + `wiki/` layouts so planning/execution can see `wiki/index.md`, `wiki/log.md`, and key wiki directories as part of runtime context
-- `2026-04-04`: added the Rabbita `Cowork` surface with a conversation sidebar, transcript, composer, plan-mode actions, linked proposal/run cards, and a right-side context pane for preview, workspace, artifacts, and run state
-- `2026-04-04`: added thread-local `/plan` mode with `/preview` and `/promote`; made final run `report.md` and `result.json` appear as clickable Rabbita cards; added a full-screen canvas toggle, aggregated starter documents into one operator-facing input card, and upgraded artifact opening from a small popup into a full-screen editor surface
-- `2026-04-01`: clarified the execution layer with uniquely named analysis helpers, `delegate_run`, `patch_edit`, and `resource_providers`; hardened the analysis backbone by separating execution and tool contracts; added a first-class `web_fetch` tool and made analysis distinguish web search from web fetch instead of relying on loose booleans
-- `2026-03-26`: split classic `/plan-job` from the E2E `/e2e` flow; added job-level preprocess and optional postprocess planning, in-place `/resume` from `WaitingForInput`, tighter planner skill enforcement, and assumption-based continuation for blocked analytical runs
-- `2026-03-25`: added adaptive step expansion with `needs_input` / `needs_subplan`, `WaitingForInput` pause-and-resume via `/resume`, run-workspace output materialization, and fixed Feishu channel chat to honor the configured primary model from `/path/to/MoonSuiteRoot/.moonsuite/products/moonclaw/moonclaw.json`
-- `2026-03-24`: merged `opc`, `weixin`, and `canvas`; added Weixin Official Account support; upgraded the controller/company canvas; made the generic fallback a single `execute` step
-- `2026-03-23`: added generic worker routing with `child_profile`, `execution_mode`, and `execution_target`; routed analysis through ACP
-- `2026-03-20`: made job and run ids human-readable; exposed run workspaces through the workflow job store; fixed local time display; improved Feishu progress UX
-- `2026-03-19`: added the research job example and test guide; made controller policy more declarative and JSON-driven
-- `2026-03-17`: added `acp add codex`; fixed early runtime-home defaults and ACP repeated-run handling
+- **2026-05-22**: hardened dedicated gateway startup for Feishu websocket operation. Channel auto-restore now runs as a background gateway lifecycle task instead of blocking HTTP startup, `gateway start` uses the configured gateway auth token consistently with CLI probes, RPC responses encode `null` payload/error fields correctly, and credential-bearing gateway logs are redacted. Runtime artifacts under `.moonsuite/products/...`, disposable traces under `.tmp/products/...`, and `raw/bootstrap/` are ignored so local test state cannot leak into commits.
+- **2026-04-21**: hardened provider-backed bootstrap execution for town/book integrations. Provider tasks now run bounded `bootstrap_gather`, `source_materialize`, `knowledge_revise`, and `review_finalize` phases, emit parent `child_run.*` lifecycle events, compact long provider task ids before they reach journals, and refresh catalog surfaces so generated `wiki/index.md` lists durable source/entity/concept pages.
+- **2026-04-18**: fixed provider-run closeout so broadcast listeners stop cleanly after `PostConversation`. Provider-backed wiki ingest now advances through adaptive child phases like `bootstrap_gather` and `source_materialize` instead of leaving completed child analysis runs stuck in `Running`.
+- **2026-04-15**: shortened persisted per-step metadata filenames to a bounded slug-plus-hash form so long delegated requests no longer crash with `File name too long`. Logical `step_id` values remain unchanged in run state and UI.
+- **2026-04-13**: added external proposal packet import with `moonclaw proposal import <packet.json> [--confirm]`. Imported packets are validated, converted into normal stored proposals, mapped onto configured job profiles, and optionally confirmed/executed through the standard workflow engine.
+- **2026-04-13**: generalized provider-backed execution into a reusable extension-task boundary. Analysis and delegate steps can now target task providers via `execution_mode: "provider"` / `"extension"` plus `execution_target`.
+- **2026-04-05**: added a concrete wiki-maintainer extension pack, a wiki-specific test guide, and automatic workspace detection for `raw/` + `wiki/` layouts so planning/execution can see `wiki/index.md`, `wiki/log.md`, and key wiki directories as part of runtime context.
+- **2026-04-04**: added the Rabbita `Cowork` surface with a conversation sidebar, transcript, composer, plan-mode actions, linked proposal/run cards, and a right-side context pane for preview, workspace, artifacts, and run state.
+- **2026-04-04**: added thread-local `/plan` mode with `/preview` and `/promote`, made final run `report.md` and `result.json` appear as clickable Rabbita cards, added a full-screen canvas toggle, aggregated starter documents into one operator-facing input card, and upgraded artifact opening from a small popup into a full-screen editor surface.
+- **2026-04-01**: clarified the execution layer with uniquely named analysis helpers, `delegate_run`, `patch_edit`, and `resource_providers`. Hardened the analysis backbone by separating execution and tool contracts, added a first-class `web_fetch` tool, and made analysis distinguish web search from web fetch instead of relying on loose booleans.
+- **2026-03-26**: split classic `/plan-job` from the E2E `/e2e` flow, added job-level preprocess and optional postprocess planning, in-place `/resume` from `WaitingForInput`, tighter planner skill enforcement, and assumption-based continuation for blocked analytical runs.
+- **2026-03-25**: added adaptive step expansion with `needs_input` / `needs_subplan`, `WaitingForInput` pause-and-resume via `/resume`, run-workspace output materialization, and fixed Feishu channel chat to honor the configured primary model from `/path/to/MoonSuiteRoot/.moonsuite/products/moonclaw/moonclaw.json`.
+- **2026-03-24**: merged `opc`, `weixin`, and `canvas`, added Weixin Official Account support, upgraded the controller/company canvas, and made the generic fallback a single `execute` step.
+- **2026-03-23**: added generic worker routing with `child_profile`, `execution_mode`, and `execution_target`, and routed analysis through ACP.
+- **2026-03-20**: made job and run ids human-readable, exposed run workspaces through the workflow job store, fixed local time display, and improved Feishu progress UX.
+- **2026-03-19**: added the research job example and test guide, and made controller policy more declarative and JSON-driven.
+- **2026-03-17**: added `acp add codex` and fixed early runtime-home defaults and ACP repeated-run handling.
 
 ## Operator UX
 
@@ -290,11 +290,11 @@ Current job behavior is designed to stay readable from chat and from the workspa
 - child runs are created under the parent run workspace at `moonclaw-subjobs/<run-id>`
 - run workspaces are run-owned and no longer copy workspace markdown like `AGENTS.md`, `USER.md`, `MEMORY.md`, `IDENTITY.md`, or `ROUTINES.md`
 - job timestamps are rendered in local time with an explicit offset
-- if a run reaches `WaitingForInput`, Feishu status replies now tell you to reply in-thread with `/resume` plus the missing text, optionally with attachments
-- normal Feishu chat uses the configured primary model from `/path/to/MoonSuiteRoot/.moonsuite/products/moonclaw/moonclaw.json`; stale thread-local bare model ids no longer override it
+- when a run reaches `WaitingForInput`, Feishu status replies now tell you to reply in-thread with `/resume` plus the missing text, optionally with attachments
+- normal Feishu chat uses the configured primary model from `/path/to/MoonSuiteRoot/.moonsuite/products/moonclaw/moonclaw.json`. Stale thread-local bare model ids no longer override it
 - provider-backed adaptive phases are expected to close their event session after the final assistant turn so parent runs can move on to the next phase instead of remaining `Running`
 - provider-backed child runs emit parent `child_run.started`, `child_run.succeeded`, and `child_run.failed` events so operators can see which bounded child run is currently blocking or closing a provider phase
-- provider-task results use compact stable task ids for long prompt-derived provider tasks before they are persisted through extension providers; runtime step ids remain unique and hash-backed
+- provider-task results use compact stable task ids for long prompt-derived provider tasks before they are persisted through extension providers. Runtime step ids remain unique and hash-backed
 
 ## 🚀 Current Capabilities
 
@@ -408,10 +408,10 @@ moon run cmd/main -- proposal import keeper/jobs/ingest-001.json --home /path/to
 
 Important:
 
-- `--home /path/to/MoonSuiteRoot` uses that folder as the MoonSuite root and stores MoonClaw runtime state under `/path/to/MoonSuiteRoot/.moonsuite/products/moonclaw/`.
+- Passing `--home /path/to/MoonSuiteRoot` uses that folder as the MoonSuite root and stores MoonClaw runtime state under `/path/to/MoonSuiteRoot/.moonsuite/products/moonclaw/`.
 - `gateway start` now falls back to the configured `agents.defaults.cwd` and `gateway.port` from `moonclaw.json`.
-- `acp add codex` now falls back to `agents.defaults.workspace` for the target workspace and `agents.defaults.cwd` for the target cwd.
-- `--cwd` still overrides the writable workspace explicitly when you want to point the gateway somewhere else.
+- Running `acp add codex` now falls back to `agents.defaults.workspace` for the target workspace and `agents.defaults.cwd` for the target cwd.
+- Specifying `--cwd` still overrides the writable workspace explicitly when you want to point the gateway somewhere else.
 - If you point `--cwd` at a git repo, MoonClaw may create or edit files inside that repo.
 - Use a separate workspace if you do not want generated files mixed into your source tree.
 
@@ -495,7 +495,7 @@ Current ACP behavior:
 - if `agents.defaults.workspace` is configured, `acp add codex` uses it as the default ACP workspace
 - if `agents.defaults.cwd` is configured, `acp add codex` uses it as the default ACP cwd
 - the command preserves unrelated config and only writes the target entry it manages
-- if ACP can attach but `codex exec "<prompt>"` fails only from the gateway, pin `acp.targets.<id>.command` to the absolute path from `which codex`
+- whenever ACP can attach but `codex exec "<prompt>"` fails only from the gateway, pin `acp.targets.<id>.command` to the absolute path from `which codex`
 
 Local/controller analysis can also run through ACP when a step carries:
 
@@ -627,7 +627,7 @@ Command roles:
 
 - `/plan` starts thread-local plan mode and replies with a transient plan preview
 - while plan mode is active, plain follow-up messages in the same thread refine that plan instead of going to normal chat
-- `/preview` shows the current plan-mode candidate again; if you add guidance, it refreshes the candidate first without promoting it
+- Calling `/preview` shows the current plan-mode candidate again. If you add guidance, it refreshes the candidate first without promoting it
 - `/promote` turns the current plan-mode candidate into a normal durable proposal
 - `/plan-job` creates a durable draft proposal that can later be revised and confirmed
 - `/e2e` creates the augmented draft flow with preprocess and optional postprocess
@@ -710,7 +710,7 @@ moon fmt
 The native test command runs the full suite while omitting debug symbols from
 test executables. For focused local work, select the relevant package or test
 file with the same `--strip` flag. Omit `--strip` when native stack-symbol
-debugging is needed; the large test drivers can take much longer to compile.
+debugging is needed. The large test drivers can take much longer to compile.
 
 ## 💡 Positioning
 

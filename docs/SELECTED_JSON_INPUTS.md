@@ -3,7 +3,7 @@
 Work → **Choose nested JSON values for a task** prepares focused agent input from
 a local JSON or JSON Lines export. Select complete objects, arrays or individual
 typed values without copying unrelated records or losing large numeric IDs.
-Only a previewed packet enters the ordinary task draft; the existing plan and
+Only a previewed packet enters the ordinary task draft. The existing plan and
 authority controls remain the execution path.
 
 ## Try the complete journey
@@ -17,7 +17,7 @@ authority controls remain the execution path.
 3. Search for `uncertain`, choose document 1 `/items/1/status`, and read the exact
    JSON value. Choose **Add inspected JSON value**. Search for `9007199254740993`,
    choose document 1 `/items/0/id`, inspect it, then add it. Parent objects also
-   match when they contain that text; inspect the path before choosing.
+   match when they contain that text. Inspect the path before choosing.
 4. In the selected list, choose `/items/0/id` and move it up. Add a relevance
    note explaining why the identifier and status matter. Set the selected-text
    byte budget if needed. The owner fields and all other values are omitted.
@@ -39,7 +39,7 @@ For line-oriented runtime exports, choose **JSON Lines** before opening
 [observations.jsonl](examples/json-input/observations.jsonl). Select document 2
 at `(root)` to include its entire second observation, or `/observed/count` to
 include just its exact large integer. Each document has its own path namespace.
-Changing the format control affects the next import; it never silently
+Changing the format control affects the next import. It never silently
 reinterprets the current snapshot.
 
 ## Exact values and paths
@@ -63,7 +63,7 @@ reinterprets the current snapshot.
   equivalents, such as `a` and `\u0061`, count as the same key.
 - Selecting an object or array includes its entire subtree, including fields
   not currently matched by the search. The full inspector and preview show
-  those values. Parent/child and duplicate selections are refused; remove the
+  those values. Parent/child and duplicate selections are refused. Remove the
   existing selection first. Search does not change selection or order.
 - Each selected value carries its original document number, pointer, type,
   physical start/end lines and exact JSON text. Source SHA-256 covers the full
@@ -80,7 +80,7 @@ reinterprets the current snapshot.
 One local file: 256 KiB. Up to 4096 selectable nodes across the file, 32 nesting
 levels, 4096 UTF-8 bytes per pointer and 1000 JSON Lines documents. Select up to
 32 nonoverlapping nodes. Exact selected JSON text uses an explicit 1024–16384
-UTF-8 byte budget, default 8192. Metadata adds overhead; complete packet and
+UTF-8 byte budget, default 8192. Metadata adds overhead. Complete packet and
 combined task limits are 64 KiB and 128 KiB. Oversized inputs are rejected,
 never truncated. These are byte bounds, not token, cost or relevance estimates.
 
@@ -95,7 +95,7 @@ replaces only unsent JSON preparation after parsing completes. Authoring edits,
 composer edits, format changes, cancellation and panel closure invalidate pending
 previews. Late reads cannot overwrite a newer import. Changing Work thread,
 folder or gateway access clears this unsent preparation. Detached controls are
-disposed. Unsent preparation is tab-local and is lost on reload; source-project
+disposed. Unsent preparation is tab-local and is lost on reload. Source-project
 files currently save text-source curation only, not JSON selections.
 
 ## Product and verification boundary
@@ -109,8 +109,8 @@ requirement statuses remain unchanged.
 Focused tests execute the production parser, selection engine, mounted DOM
 controls and ordinary composer events with local synthetic files. The complete
 Node surface aggregate also runs. Pinned-toolchain MoonBit UI checking, main JS
-build, 73 existing compiled UI tests and interface generation pass; no public
-MoonBit interface changed. The formatter ran; unrelated legacy trailing-comma
+build, 73 existing compiled UI tests and interface generation pass. No public
+MoonBit interface changed. The formatter ran. Unrelated legacy trailing-comma
 edits were reverted to avoid expanding the source change. No live graphical
 browser/OS picker, assembled Vite deployment, native runtime/provider execution,
 customer efficacy or release qualification is claimed. The inherited optional

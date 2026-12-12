@@ -51,7 +51,7 @@ On the UI side:
 
 - `MessageAddedEvent` is emitted for each message appended to the
   conversation. The UI currently renders only `role: "user"` entries as chat
-  bubbles; `assistant` and `tool` messages are better represented via
+  bubbles. `assistant` and `tool` messages are better represented via
   `RequestCompletedEvent` and `PostToolCallEvent`.
 - `RequestCompletedEvent.message` represents the final assistant turn for a
   completion, with `content` already flattened to a single string and
@@ -165,9 +165,9 @@ Notes:
 - `content` may be either a plain string or an array of text parts
   (`[{ "type": "text", "text": string }]`). The UI normalizes this into
   `MessageContentPart[] | string`.
-- `tool_calls` only appears on assistant messages; the UI surfaces it on
+- `tool_calls` only appears on assistant messages. The UI surfaces it on
   `AssistantMessage.tool_calls` and in `RequestCompletedEvent.message`.
-- `tool_call_id` only appears on tool messages; the UI maps it to
+- `tool_call_id` only appears on tool messages. The UI maps it to
   `ToolMessage.tool_call_id`.
 
 These message objects are then wrapped by higher-level event envelopes that

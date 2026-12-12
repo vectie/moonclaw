@@ -25,7 +25,7 @@ Use copies from a stopped runtime or a coherent backup when consistency matters.
 The command does not lock a running store or guarantee an atomic snapshot across
 files. Inputs are explicit filenames, not directory roots. It never follows a
 path found inside an event, reads artifact contents, loads `SystemStore`, repairs
-state, fetches a URL, or starts a job. Output goes to stdout; choose a fresh shell
+state, fetches a URL, or starts a job. Output goes to stdout. Choose a fresh shell
 redirection filename to avoid overwriting an input. Failures go to stderr with
 exit status 1 and no partial stdout.
 
@@ -38,9 +38,9 @@ exit status 1 and no partial stdout.
   message only, case-insensitively. Filters combine with AND and run before paging.
 - `--since` and `--until` are inclusive bounds in the producer's stored integer
   timestamp scale. There is no wall-clock conversion or correction of old records.
-- `--offset` defaults to 0; `--limit` defaults to 100 and permits 1 through 1000.
-  `total_events` counts all imported records; `matched_events` counts all records
-  matching the filters; `returned_events` counts only this page. `next_offset`
+- `--offset` defaults to 0. `--limit` defaults to 100 and permits 1 through 1000.
+  `total_events` counts all imported records. `matched_events` counts all records
+  matching the filters. `returned_events` counts only this page. `next_offset`
   is present only when a further matching page exists. Reuse the same files and
   filters for the next page. An exhausted page is empty, never a runtime failure.
 - The JSON schema is `moonclaw.job-journal-page.v1`. Each entry has `source`,
@@ -53,7 +53,7 @@ exit status 1 and no partial stdout.
   and creates no file links. Structured `data` remains in the JSON export.
 
 A historical `Succeeded` event does not certify current completion or owner
-acceptance. Unknown outcomes remain as recorded; the explorer makes no current
+acceptance. Unknown outcomes remain as recorded. The explorer makes no current
 status inference and offers no retry or reconcile controls. No broad PRD recovery,
 redaction, or acceptance requirement is declared complete by this local feature.
 
@@ -64,9 +64,9 @@ combined event records are supported. Files are read into memory before the text
 limit is checked. The event projection follows the current producer's signed
 32-bit `Int` timestamp. Malformed JSON or a malformed required event field anywhere
 in an input fails the entire command, even if that line would be filtered out.
-A partial final line is an error; retry with a stable saved copy. Optional `step_id`
+A partial final line is an error. Retry with a stable saved copy. Optional `step_id`
 and `status` can be absent. The supplied source name and physical line locate parse
-errors; raw event contents are not included in parser diagnostics.
+errors. Raw event contents are not included in parser diagnostics.
 
 This is local inspection, not an automatic secret scrubber. Messages, arbitrary
 `data`, unknown fields, identifiers and source paths may contain private data.
@@ -76,7 +76,7 @@ Review exported files before sharing them. The command does not transmit them.
 
 Use the pinned MoonBit toolchain, the module's exact frozen dependency graph,
 private HOME/XDG directories and an absolute external target directory. In this
-retained task, source `../environment.sh` from the source checkout; it establishes
+retained task, source `../environment.sh` from the source checkout. It establishes
 `R`, `TARGET`, and the shared native lock. Ensure more than 4 GiB free before each
 native phase:
 

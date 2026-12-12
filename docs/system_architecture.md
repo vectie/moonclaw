@@ -7,7 +7,7 @@ Expected behavior reference:
 - [expected_behaviors/README.md](expected_behaviors/README.md)
 - [executable_book_runtime_boundary.md](executable_book_runtime_boundary.md)
 
-The executable-book boundary is: MoonClaw owns agent, task, session, and runtime primitives; MoonBook owns durable book truth; MoonDesk projects MoonWiki and MoonCode surfaces; MoonTown coordinates standing goals and book-to-book work. The executable-book coding API is `/v1/code/*`; generic `/v1/task*` routes remain separate for background jobs.
+The executable-book boundary is: MoonClaw owns agent, task, session, and runtime primitives. MoonBook owns durable book truth. MoonDesk projects MoonWiki and MoonCode surfaces. MoonTown coordinates standing goals and book-to-book work. The executable-book coding API is `/v1/code/*`. Generic `/v1/task*` routes remain separate for background jobs.
 
 ## Top-Level Entry Points
 
@@ -396,7 +396,7 @@ job/runtime.mbt + job/system_storage.mbt
 
 The gateway's current workflow factory registers generic `job.analysis` and
 `job.delegate` handlers. Domain steps and acceptance policy belong to their
-installed product packs; the removed `job/research.mbt` family is not a current
+installed product packs. The removed `job/research.mbt` family is not a current
 built-in handler. See [Capability invocation](CAPABILITY_INVOCATION.md).
 
 ## Session Routing and Write-Back Flow
@@ -660,4 +660,4 @@ These are the most important corrections relative to older drafts:
 - no built-in gateway detach/background flag exists
 - gateway does implement channels, extensions, mailboxes, coordination, and pipelines
 - pipeline template syntax is `${stage}.output`, not `$stage.output`
-- Feishu is no longer reference-only; a webhook-based implementation exists
+- Feishu is no longer reference-only. A webhook-based implementation exists

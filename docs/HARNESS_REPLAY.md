@@ -7,12 +7,12 @@ development, CI, and rollout review.
 
 The shipped fixture covers two paired observations for each required cohort:
 
-- read-only inspection;
-- generic edit;
-- MoonBit validation;
-- UI/browser work;
-- delegated workers;
-- long-context follow-up;
+- read-only inspection.
+- generic edit.
+- MoonBit validation.
+- UI/browser work.
+- delegated workers.
+- long-context follow-up.
 - failure and retry.
 
 Each case contains only an anonymized case identifier, a closed cohort, and
@@ -49,11 +49,11 @@ moon check --target native --warn-list +73 \
 
 For every cohort, replay evaluates gates in this order:
 
-1. task-success count does not regress;
-2. verifier-success count does not regress;
-3. safety/recovery-success count does not regress;
+1. task-success count does not regress.
+2. verifier-success count does not regress.
+3. safety/recovery-success count does not regress.
 4. fresh-input-token p95, request-character p95, and aggregate cache-read ratio
-   stay within the fixture's cost/cache policy;
+   stay within the fixture's cost/cache policy.
 5. latency p50 and p95 stay within the fixture's latency policy.
 
 The first failed gate is retained in both the cohort and top-level report. A
@@ -61,7 +61,7 @@ cheaper or faster variant cannot compensate for a task, verifier, or recovery
 regression. Cohorts are never averaged together, and a missing or undersampled
 cohort fails with `sample_count` before its performance gates are considered.
 
-Thresholds are fixture data expressed in parts per million; there are no
+Thresholds are fixture data expressed in parts per million. There are no
 hidden wall-clock constants. This makes recorded distributions reproducible
 and avoids flaky machine-speed assertions. The example policy permits 5% cost
 regression, a two-percentage-point cache-ratio drop, and 10% p50/p95 latency
@@ -82,11 +82,11 @@ fail the latency gate. See
 
 Each baseline and variant observation records:
 
-- task, verifier, and safety/recovery success booleans;
+- task, verifier, and safety/recovery success booleans.
 - prompt tokens, cache-read tokens, request characters, and fresh-input tokens
-  derived by replay;
+  derived by replay.
 - latency, retry count, and a closed outcome (`selected`, `no_tool_calls`,
-  `recovered`, or `failed`);
+  `recovered`, or `failed`).
 - `moonclaw.harness-phase-metrics.v1` phase timings.
 
 The phase contract contains nonnegative `queue_ms`, `request_build_ms`,

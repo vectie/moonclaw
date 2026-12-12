@@ -519,4 +519,4 @@ gateway/
 
 ---
 
-This architecture provides a robust foundation for building a similar gateway service in MoonBit, with clear separation of concerns and well-defined interfaces between components.
+This architecture gives a solid foundation for building a similar gateway service in MoonBit, with clear separation of concerns and well-defined interfaces between components.

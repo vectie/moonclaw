@@ -40,7 +40,7 @@ moon test --target native --strip -j 2
 ```
 
 The native suite includes command, commit, eval, build, test, task-scope and
-restart fixtures. Temporary MoonBooks use their own MoonFort configuration;
+restart fixtures. Temporary MoonBooks use their own MoonFort configuration.
 they do not inherit a host-shell fallback. Passing these tests establishes
 fixture behavior. Production deployment and live-model delivery quality need
 their own observations, including success, intervention, rework, cost and

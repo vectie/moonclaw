@@ -38,8 +38,8 @@ MOONGATE_CONTROL_TOKEN=<the local MoonGate control token>
 
 MoonDesk forwards only these two allowlisted values into its clean managed
 MoonClaw environment. Never put the lease-scoped `lnx_...` secret in desktop
-configuration; it is obtained once by MoonClaw and sent directly to MoonGate.
-The issuer may be the bare HTTPS origin or the exact `/user` base path; the
+configuration. It is obtained once by MoonClaw and sent directly to MoonGate.
+The issuer may be the bare HTTPS origin or the exact `/user` base path. The
 redeemed API URL must match that base plus `/v1` exactly.
 
 The ordinary MoonCode path uses MoonGate chat completions and needs no optional

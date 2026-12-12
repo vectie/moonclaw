@@ -4,7 +4,7 @@ Reviewers can now edit the existing artifact worksheet in a local CSV editor or
 spreadsheet instead of hand-writing JSON. Export rows, edit `state` and `note`,
 preview the changes, and import them into a new ordinary worksheet. That result
 works with the existing reports, feedback collection and assignment coverage.
-This advances PRD MC-W02 and MOONCLAW-B04/B10's exact-revision inspection;
+This advances PRD MC-W02 and MOONCLAW-B04/B10's exact-revision inspection.
 it does not confer acceptance or execution authority.
 
 ## Review, edit and reopen
@@ -33,10 +33,10 @@ Use `updated-review.json` as the base of the next export/edit cycle.
 Choose UTF-8, comma separator and double-quote delimiter in your editor's import
 dialog. Import **all columns as text**, disable formula evaluation, and retain
 embedded line breaks. Save back to UTF-8 CSV, not XLSX. IDs such as `00123` must
-stay text. CSV output has quoted fields, CRLF record separators and no BOM;
+stay text. CSV output has quoted fields, CRLF record separators and no BOM.
 input also accepts a UTF-8 BOM and reordered columns. Sorting rows is fine.
 A spreadsheet may normalize line breaks, strip apostrophes, shorten cells or
-coerce identifiers. These applications are not qualified here; retain the
+coerce identifiers. These applications are not qualified here. Retain the
 original CSV and inspect the complete preview for any unwanted changes.
 
 ## Which cells to edit
@@ -59,9 +59,9 @@ python3 tools/artifact_review.py export-csv review-folder base-review.json --art
 You can also delete unneeded data rows before importing. Omitted rows retain
 their complete existing annotations, and the resulting worksheet keeps original
 packet order. At least one row must remain. Duplicate IDs, unknown IDs, missing
-columns and malformed rows refuse rather than guessing. Deleting a row never
+columns and malformed rows refuse instead of guessing. Deleting a row never
 clears its note or removes the artifact. Review states remain self-reported
-checklist observations; `inspected` is not approval.
+checklist observations. `inspected` is not approval.
 
 ## Literal text and reversible prefixes
 
@@ -78,8 +78,8 @@ When editing a prefixed note, either retain its one protective leading
 apostrophe or remove `note` from the semicolon list and enter the literal new
 text. To clear such a note, empty its cell and remove `note` from the list.
 Never remove other column names. A listed cell missing its leading apostrophe
-refuses with guidance; the importer does not guess what a spreadsheet changed.
-New unlisted notes import literally; any later CSV export adds protective
+refuses with guidance. The importer does not guess what a spreadsheet changed.
+New unlisted notes import literally. Any later CSV export adds protective
 prefixes when needed. This mitigation is not a universal spreadsheet safety
 guarantee. Use a trusted editor with formula evaluation disabled.
 
@@ -93,24 +93,24 @@ again. Do not manually repair hashes to bypass a mismatch. There is no merge,
 latest-version inference or transfer to different artifact revisions. Use
 [explicit note carry-forward](ARTIFACT_REVIEW_TRANSFER.md) for a new packet.
 
-Move the packet, unchanged base and CSV together to reopen on another machine;
+Move the packet, unchanged base and CSV together to reopen on another machine.
 original absolute runtime paths are not followed or included in this CSV.
 Digests detect inconsistency, not authorship or authorization. A self-entered
 reviewer label is not an authenticated identity. Notes and identifiers may
-contain private information; no automatic redaction or external sharing occurs.
+contain private information. No automatic redaction or external sharing occurs.
 
 The exchange is `moonclaw.artifact-review-csv.v1`. Import returns the unchanged
-`moonclaw.artifact-review-notes.v1` format; preview uses
+`moonclaw.artifact-review-notes.v1` format. Preview uses
 `moonclaw.artifact-review-csv-preview.v1`. Input CSV, worksheet and each output
 are capped at 4 MiB. Existing bounds apply: 1–32 artifacts, notes up to 16,384
 Unicode characters, 16 MiB per content file and 64 MiB total. Overlong notes
-refuse rather than truncate. Work from stable files; sequential verification is
+refuse instead of truncate. Work from stable files. Sequential verification is
 not atomic against concurrent edits. Existing packet verification does not
-check README.txt or SHA256SUMS; use the packet checksum workflow separately.
+check README.txt or SHA256SUMS. Use the packet checksum workflow separately.
 
 Commands write only stdout and never change inputs or runtime state. Redirect
 into new filenames: the shell can truncate files before Python runs. Check exit
-status before using an output; output I/O failure may leave a partial file.
+status before using an output. Output I/O failure may leave a partial file.
 Success exits 0, validation/read failure 1 with no successful stdout, argument
 failure 2.
 
@@ -125,10 +125,10 @@ preview/apply followed by collection and coverage, subsets and row/column
 reordering, BOM, cleared/omitted notes, relocated reopening, stale bases,
 packet drift, changed reference fields, and actionable edit refusals. Every
 invocation checks that existing inputs remain byte-for-byte unchanged. Fixtures
-and CLI stdout/stderr remain in the printed evidence directory; set
+and CLI stdout/stderr remain in the printed evidence directory. Set
 `MOONCLAW_REVIEW_CSV_EVIDENCE` to a fresh directory to choose its location.
 The existing 41 review/collection/progress/coverage/transfer tests are also
 regressed. Synthetic export-format packets qualify only the Python workflow.
 No native export producer, MoonBit compiler, spreadsheet UI, browser, live
 runtime/provider or whole-product release was run. R50 remains the last fully
-verified cumulative checkpoint; R51–55 are separate.
+verified cumulative checkpoint. R51–55 are separate.

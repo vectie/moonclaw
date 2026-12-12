@@ -13,7 +13,7 @@ It does not add an agent runtime or change supervisor selected-Book hydration.
 2. Open **Use what worked** and **Load accepted procedures**. Search all words
    from the intended task. Select an approach, inspect the full original source,
    applicability and invalidation clauses, and any recorded outcome and effort.
-   Text search discovers candidates; it never establishes applicability.
+   Text search discovers candidates. It never establishes applicability.
 3. Explain why the method applies and what delivered result you expect, including
    how to check it. Write the actual work request in the ordinary composer.
    **Use selected approach in draft** rereads the existing capture and requires
@@ -45,14 +45,14 @@ The session's existing saved folder is resolved by the host. The endpoint calls
 It reuses that reader's exact bytes, review-status rules, bounds, cancellation,
 filesystem-race limitations and all-or-none failure behavior. It creates no
 session, job, Book, new acceptance rule, persistent snapshot, or journal event.
-Its internal `workspace_id`/`book_id` labels bind this local session/folder read;
+Its internal `workspace_id`/`book_id` labels bind this local session/folder read.
 they are explicitly not an assertion about a portable Book's canonical ID.
 
 The response is `moonclaw.cowork-procedures.v1`. Full private procedure text is
 returned only by this explicit authenticated operator route. Existing public job
 redaction and durable supervisor worker snapshots are unchanged. The source
 projection is neither a signature nor proof of current applicability. Selection
-checks exact source bytes again; a later Book change does not rewrite already
+checks exact source bytes again. A later Book change does not rewrite already
 reviewed work or silently refresh its retained historical source.
 
 The draft block is `moonclaw.procedure-choice.v1`. It retains the complete source,
@@ -60,14 +60,14 @@ its exact digest, the operator's applicability reason and expected result, and
 `authority_granted: false`. The ordinary plan request/proposal already provides
 persistence, so no second browser history database is added. A new linked proposal
 without the block cannot inherit an old comparison. Changing the session, saved
-folder, access epoch or linked proposal invalidates inventory and comparison;
+folder, access epoch or linked proposal invalidates inventory and comparison.
 interruptions and late replies cannot overwrite a newer draft.
 
 Structured JSON fields `title`, `applicability`, `outcome_summary` (or `outcome` /
 `outcomes`), `effort`, and `verification` are displayed verbatim when present.
 They are optional source-authored evidence, not a new Book schema. Markdown and
 legacy records remain fully readable. Missing structured measurements are
-labelled unknown rather than estimated, ranked or inferred. No claim of improved
+labelled unknown instead of estimated, ranked or inferred. No claim of improved
 quality, lower cost, customer acceptance or Book promotion is generated.
 
 ## Verification and limits
@@ -87,15 +87,15 @@ synthetic. They are not evidence of model quality or a running Claw/Book service
 The tests do not substitute for native admission or compiler tests.
 
 Native capture/projection tests live in
-`gateway/server/cowork_procedures_wbtest.mbt`; the actual rendered Work surface test
+`gateway/server/cowork_procedures_wbtest.mbt`. The actual rendered Work surface test
 is `ui/rabbita-job/main/procedure_surface_wbtest.mbt`. Current qualification is
 blocked because this workspace lacks the declared native and Rabbita dependency
-graphs. Frozen check/info were attempted; no dependency restoration was attempted.
+graphs. Frozen check/info were attempted. No dependency restoration was attempted.
 Moon formatting passed. The existing production `dist` was not rebuilt. Browser
 and live provider/runtime validation remain blocked and are not claimed.
 
 Reload loses unsent selection/reason/expected-result form fields, as the UI says.
 The already sent plan's complete source remains in its ordinary durable proposal.
 Runtime timing is an execution observation, not a comparable labor or quality
-score; missing or nonmonotonic timestamps remain unknown. Final acceptance and
+score. Missing or nonmonotonic timestamps remain unknown. Final acceptance and
 subsequent learning still belong to their existing owner/reviewer workflows.

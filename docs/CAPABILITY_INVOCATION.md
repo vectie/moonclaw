@@ -7,12 +7,12 @@ not recognize product names or invented canvas verbs.
 
 An executable operation must be present in all of the following:
 
-1. an active, receipt-verified installed `pack.json`;
-2. a compiled `moonflow.capability-catalog.v1`;
+1. an active, receipt-verified installed `pack.json`.
+2. a compiled `moonflow.capability-catalog.v1`.
 3. a version-matched `moonflow.adapter-declaration.v1` using
-   `moonflow.adapter.v2`;
+   `moonflow.adapter.v2`.
 4. an unexpired `moonflow.adapter-health.v1` whose evidence bytes still match
-   its SHA-256 digest; and
+   its SHA-256 digest. And
 5. a pack-owned executor with reconciliation support.
 
 Canonical identities have these forms:
@@ -52,7 +52,7 @@ Portable wire examples are available as
 [`moonflow-pack-capability-invocation.v1.json`](examples/moonflow-pack-capability-invocation.v1.json)
 and
 [`moonflow-pack-capability-policy.v1.json`](examples/moonflow-pack-capability-policy.v1.json).
-The zero digests in the invocation example are placeholders; the host must
+The zero digests in the invocation example are placeholders. The host must
 replace them with MoonFlow's verified aggregate input digest.
 
 The pack-owned executor remains an existing `PackToolExecutor`. For this path
@@ -97,14 +97,14 @@ Two transports are available:
   pack-owned submit/reconcile adapter using `PackToolExecutionRequest`,
   `PackToolExecutionResult`, and `PackToolReconciliation`.
 - `moonclaw.agent-goal-http.v1` wraps the existing MoonClaw native goal runtime
-  through `moonclaw_agent_goal_http_transport`; it does not start a second
+  through `moonclaw_agent_goal_http_transport`. It does not start a second
   runtime.
 
 Transport URLs are host policy, are restricted to explicit loopback HTTP
 targets, and cannot contain credentials, query strings, fragments, or traversal
 segments (including percent-encoded traversal). A provider-bearing route
 additionally needs its
-`provider_route_ref` in `approved_provider_route_refs`; an invocation carrying
+`provider_route_ref` in `approved_provider_route_refs`. An invocation carrying
 `provider_calls_forbidden: true` still blocks it. Authority denial, missing
 routes, provider-route denial, and missing catalogs return typed HTTP errors
 with the immutable request/attempt/idempotency identity.
@@ -117,7 +117,7 @@ explicit, decoded adapter `failed` result remains terminal.
 
 Mutation requests require the exact loopback gateway `Host`. Browser requests
 must also have an identical `Origin`, which means a product UI uses its
-same-origin host proxy rather than cross-origin JavaScript. If gateway token
+same-origin host proxy instead of cross-origin JavaScript. If gateway token
 authentication is configured, these endpoints require the matching bearer
 token. Server-to-server loopback requests may omit `Origin`.
 
@@ -138,13 +138,13 @@ The file can therefore be passed directly to `moonflow reconcile-attempt`.
 If MoonClaw restarts after submission but before terminal settlement, repeating
 the invocation does not repeat the effect. It asks the same pack-owned adapter
 to reconcile the idempotency key. Missing reconciliation produces `unknown`,
-which requires investigation rather than an automatic retry.
+which requires investigation instead of an automatic retry.
 
 Successful output artifacts must:
 
-- remain workspace-relative after symlink resolution;
-- exist at settlement time;
-- stay inside a manifest-declared evidence prefix; and
+- remain workspace-relative after symlink resolution.
+- exist at settlement time.
+- stay inside a manifest-declared evidence prefix. And
 - hash to the `output_digest` returned for MoonFlow reconciliation.
 
 Agent success remains review-ready execution evidence, never product
@@ -180,8 +180,8 @@ attempt available for status/reconciliation.
 
 `moonclaw flow-adapter` is retained as historical source and test evidence only.
 Its CLI entry point is fail-closed and cannot execute, attest, or review product
-work. This prevents the former generic external-product request format—and its
-former MoonWiki product alias—from bypassing exact installed-pack, catalog,
+work. This prevents the former generic external-product request format (and its
+former MoonWiki product alias) from bypassing exact installed-pack, catalog,
 authority, health, and reconciliation checks.
 
 Do not add a product branch there. Product integration must publish a pack

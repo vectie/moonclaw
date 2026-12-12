@@ -327,7 +327,7 @@ and may include:
 - `metadata.role_runtime`
 
 The runtime keeps controller behavior generic. The profile provides the policy
-shape; the runtime persists controller state, iterations, lineage, and
+shape. The runtime persists controller state, iterations, lineage, and
 decisions.
 
 ## Board Metadata

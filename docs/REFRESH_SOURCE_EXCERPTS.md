@@ -20,14 +20,14 @@ authority, checkpoint recovery, output acceptance or release gate is promoted.
 3. Keep that local source selected in **Imported source**. Expand **Refresh a
    local source and review its excerpts** and choose the supplied revised
    [`research-note.txt`](examples/source-refresh/research-note.txt). Use this
-   picker, rather than the ordinary import picker: ordinary same-name import
+   picker, instead of the ordinary import picker: ordinary same-name import
    still drops excerpts when source bytes change.
 4. Inspect both full SHA-256 identities and **Inspect every revised line**.
    Every revised line is quoted, exposing whitespace, CRLF and final-newline
    distinctions. The old source and task draft are still untouched.
 5. The first old excerpt has no exact match. Enter revised first/last line **3**,
    relevance **Describe the revised retry behavior.**, then **Use revised line
-   range**. This is an explicit authored replacement; no fuzzy match was chosen.
+   range**. This is an explicit authored replacement. No fuzzy match was chosen.
 6. Choose the second old excerpt. Its exact passage is now at line **4**.
    Choose that range, inspect the surrounding revised text, and **Keep chosen
    exact match**. Its existing relevance note is retained.
@@ -39,7 +39,7 @@ authority, checkpoint recovery, output acceptance or release gate is promoted.
 8. Use ordinary **Preview source brief → Put previewed sources in draft** to
    deliberately update that task's inputs. Then save/download a new source
    project if wanted. The result matches
-   [`after.json`](examples/source-refresh/after.json); reopen it to continue.
+   [`after.json`](examples/source-refresh/after.json). Reopen it to continue.
    [`decisions.json`](examples/source-refresh/decisions.json) records the example
    choices for reproducible tests, not an automatically imported instruction file.
 9. Use the ordinary Plan, Preview, Promote and Confirm flow if you subsequently
@@ -49,7 +49,7 @@ authority, checkpoint recovery, output acceptance or release gate is promoted.
 
 Every old excerpt from the selected local source requires an explicit decision.
 Even one exact match is not automatically chosen. Multiple matches remain
-separate ranges; old offsets, nearby text and matching names do not choose one.
+separate ranges. Old offsets, nearby text and matching names do not choose one.
 Exact selected bytes can have a different meaning in new surrounding context.
 Review the whole revised snapshot before retaining them.
 
@@ -57,14 +57,14 @@ For a changed passage, choose new inclusive line numbers, write/revise its note,
 then **Use revised line range**. The range can also be an exact match if you want
 to change its note. **Drop this excerpt** deliberately omits it from the new
 selection. You can revisit and replace any recorded decision before previewing.
-Editing a range/note field does not record it until its button is clicked; the
+Editing a range/note field does not record it until its button is clicked. The
 decision list shows the choices that will be used.
 
 Unrelated excerpts and sources retain their order, notes and provenance. Drops
-close their position; no new unrelated excerpt is inserted. A source without
+close their position. No new unrelated excerpt is inserted. A source without
 excerpts can also be refreshed after preview. Identical replacement bytes still
 require explicit review of any old excerpts. Refresh the same source again after
-saving/reopening; each refresh starts from the currently curated revision.
+saving/reopening. Each refresh starts from the currently curated revision.
 
 ## Boundaries and interruption behavior
 
@@ -74,7 +74,7 @@ saving/reopening; each refresh starts from the currently curated revision.
   retained source with the same displayed name keep separate identities.
 - Source limits stay at eight sources, 256 KiB per local file and 1 MiB combined.
   Refresh additionally bounds each old/new snapshot to 2,000 LF-delimited lines.
-  Oversized inputs fail without truncation; use ordinary import/manual excerpts.
+  Oversized inputs fail without truncation. Use ordinary import/manual excerpts.
 - Exact matching compares complete lines including endings using a linear KMP
   search per excerpt. BOM, Unicode, CRLF, bare CR, whitespace and final-newline
   distinctions are preserved. All candidates within the bound are offered.
@@ -90,7 +90,7 @@ saving/reopening; each refresh starts from the currently curated revision.
 - No automatic storage or upload is added. Closing/refreshing the tab loses
   unsaved preparation. Explicitly save the old project before replacement if
   you need both revisions. Saved JSON includes full source text and private
-  notes, even omitted/unselected text; inspect it before saving or sharing.
+  notes, even omitted/unselected text. Inspect it before saving or sharing.
 - Local digests identify bytes, not authenticity, correctness or permission.
   Historical/failed/cancelled retained origins are preserved and their selected
   revisions still require the normal gateway rereads before task preview/apply.

@@ -24,7 +24,7 @@ Choose a worktree when separate authored changes or branch trials require it.
 Read-only investigation does not automatically need a checkout. Worktree
 isolation does not replace process sandboxing, authority, or integration checks.
 
-Keep these choices in the current execution path; do not add a parallel
+Keep these choices in the current execution path. Do not add a parallel
 subplan scheduler or an isolation framework. See
 [MoonCode runtime boundary](executable_book_runtime_boundary.md) and
 [execution sandbox](EXECUTION_SANDBOX.md).

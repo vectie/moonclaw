@@ -53,9 +53,9 @@ and MoonLib defines shared paths.
 3. [Executable book runtime boundary](executable_book_runtime_boundary.md):
    agent machine model, shared working method, completion and recovery.
    The optional sibling MoonDesk [design synthesis](../../moondesk/docs/MOONCODE_AGENT_MACHINE_AND_DYNAMIC_GRAPH.md)
-   covers later data-model and dynamic-graph decisions; it is not a runtime
+   covers later data-model and dynamic-graph decisions. It is not a runtime
    dependency. The runtime boundary defines the eight implemented primitive
-   responsibilities and their limits; the synthesis compares the sibling frameworks.
+   responsibilities and their limits. The synthesis compares the sibling frameworks.
 4. [Daemon reference](../cmd/daemon/README.md) and
    [daemon/gateway selection](daemon_vs_gateway.md): service entry points.
 5. [System architecture](system_architecture.md) and
@@ -67,7 +67,7 @@ and MoonLib defines shared paths.
    [canonical watch](MOONCODE_STREAM_RESUME.md): current context/transport contracts.
    The bundled [MoonBit skill](../internal/skills/system/moonbit-agent-guide/SKILL.md)
    and its references are maintained in this repository. Regenerate embedded
-   assets with the existing `scripts/embed-skills.py` after resource edits;
+   assets with the existing `scripts/embed-skills.py` after resource edits.
    do not patch generated prose or restore the former empty submodule.
 8. [Harness regression](HARNESS_REGRESSION_GATES.md) and
    [paired replay](HARNESS_REPLAY.md): fixtures, qualification, and measured comparison.
@@ -85,7 +85,7 @@ maps those findings to the implemented flow and regression checks.
 
 For MoonCode, reuse the current loop, journal, continuation, tool results, and
 `finish`. Keep one primary agent, one task definition, and one completion
-decision. Return repairable errors to that agent; request human input only for
+decision. Return repairable errors to that agent. Request human input only for
 real authority or decision gaps. Remove duplicate mechanisms before adding
 abstractions. The [runtime boundary](executable_book_runtime_boundary.md)
 describes the implemented path and the limits of its verification evidence.
@@ -103,23 +103,23 @@ operation database, or a new runtime framework. Optional generic job and worker
 capabilities remain available without defining the default coding path.
 
 Runtime files use MoonLib-resolved product homes. The journal owns ordered
-facts; the desktop consumes canonical conversation projections rather than
+facts. The desktop consumes canonical conversation projections instead of
 merging raw events or claiming independent completion.
 
 Pure MoonCode tool properties and shell analysis belong to
-`internal/mooncode_tools`; daemon code binds execution and durable IO. Commit
+`internal/mooncode_tools`. Daemon code binds execution and durable IO. Commit
 does not end the authorized repair cycle. The duplicate Guardian shadow trial
 and post-commit command seal were removed.
 
 Initial and follow-up planning now share the default
 [Context projection and Journal recovery](LONG_CONTEXT_COMPACTION.md).
 Transport retries preserve that projection. Recovery decodes the existing loop
-position once and reuses committed results; ordinary cached appends synchronize
+position once and reuses committed results. Ordinary cached appends synchronize
 file bytes without reopening every ancestor directory. Arbitrary historical
 evidence lookup by the model remains unfinished.
 
 The [canonical watch](MOONCODE_STREAM_RESUME.md) now lives in MoonClaw. MoonDesk
-adapts session metadata without replaying raw events; the unused typed-resume
+adapts session metadata without replaying raw events. The unused typed-resume
 experiment and synchronous planner-metrics exporter are removed. Local planner
 observations reuse existing events and conversation usage. Dynamic graph UI
 and production outcome/cost baselines remain unfinished.

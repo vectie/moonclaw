@@ -18,7 +18,7 @@
 
 - **定位**: 阿里云通义千问 API
 - **特点**: 
-  - 阿里云 DashScope 平台提供的模型服务
+  - 基于阿里云 DashScope 平台的模型服务
   - 支持 OpenAI 兼容 API 格式
   - 需要阿里云 API Key
 - **适用场景**: 国内用户，需要使用通义千问系列模型
@@ -36,7 +36,7 @@
 
 - **定位**: 月之暗面 (Moonshot AI) Kimi API
 - **特点**: 
-  - Moonshot AI 提供的模型服务
+  - Moonshot AI 推出的模型服务
   - 支持 OpenAI 兼容 API 格式
   - 需要 Moonshot AI API Key
   - 支持超长上下文 (最高 262K tokens)
@@ -52,7 +52,7 @@
 
 - **定位**: 月之暗面 (Moonshot AI) Kimi Coding API
 - **特点**: 
-  - Moonshot AI 提供的代码专用模型服务
+  - Moonshot AI 面向代码场景的模型服务
   - 支持 OpenAI 兼容 API 格式
   - 需要 Kimi Coding API Key
   - 支持超长上下文 (262K tokens)
@@ -347,10 +347,10 @@ let model = @model.load(name="copilot/claude-sonnet-4.5")
 | **Codex** | ChatGPT 订阅 | OAuth | 默认 gpt-5.6-sol | ❌ 否 |
 | **Copilot** | Copilot 订阅 | OAuth | 较多 (20+ 模型) | ❌ 否 |
 
-- **Qwen**、**Kimi** 和 **KimiCoding** 是国内可用的 API 服务，适合国内用户
-- **KimiCoding** 是专为代码生成优化的 Kimi 版本
-- **OpenRouter** 是独立的付费 API 服务，适合需要灵活切换模型的用户
-- **Codex** 是 ChatGPT 订阅用户的"福利"，适合已有 ChatGPT Plus 订阅的用户
-- **Copilot** 是 GitHub Copilot 订阅用户的"福利"，适合已有 Copilot 订阅的用户
+- Qwen、Kimi 和 KimiCoding 是国内可用的 API 服务，适合国内用户
+- KimiCoding 是专为代码生成优化的 Kimi 版本
+- OpenRouter 是独立的付费 API 服务，适合需要灵活切换模型的用户
+- Codex 面向已有 ChatGPT Plus 订阅的用户，复用 ChatGPT 订阅额度
+- Copilot 面向已有 GitHub Copilot 订阅的用户，复用 Copilot 订阅额度
 
 后两者本质上是通过 OAuth 认证来"借用"已有订阅服务，而前四者是独立的付费 API 服务。

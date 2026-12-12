@@ -86,7 +86,7 @@ The differing layer is:
 - domain prompts
 - evaluator semantics
 
-For wiki maintenance specifically, a separate host workspace can own the wiki
+For wiki maintenance in particular, a separate host workspace can own the wiki
 product shape while MoonClaw owns the runtime:
 
 - host workspace

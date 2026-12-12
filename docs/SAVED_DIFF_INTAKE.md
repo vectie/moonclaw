@@ -39,12 +39,12 @@ oversized selection leaves the prior working set unchanged.
 - Normal `diff --git` unified text hunks are supported, including new/deleted
   files, rename headers with content changes, CRLF and no-final-newline markers.
   Combined merge diffs, binary payloads and metadata-only changes are not
-  selectable. Truncated hunk counts are reported rather than filled in.
+  selectable. Truncated hunk counts are reported instead of filled in.
 - File labels are literal Git header text, including Git-quoted paths. No path
   is resolved or opened. Selected excerpts are partial review material, not an
   assertion that they form a complete or applicable patch.
 - Save the original patch yourself if you need all omitted changes. The existing
-  source-project download saves the staged selected snapshot; it does not save
+  source-project download saves the staged selected snapshot. It does not save
   the un-staged navigator state or omitted original hunks. Changing Work thread
   clears the diff navigator. Reload loses unsaved preparation.
 
@@ -59,6 +59,6 @@ byte preservation, ordinary malformed input, mounted file/hunk selection,
 request/check staging, preview/apply/input events, restaging, budget rollback,
 thread change and production Plan wiring. The DOM tests use the repository's
 lightweight fake-DOM pattern, not a browser visual test. Plan wiring is inspected
-in production MoonBit source; a compiled browser/real gateway/provider roundtrip
+in production MoonBit source. A compiled browser/real gateway/provider roundtrip
 was not run. No MoonBit source or dependency changed. This source delivery does
 not establish those runtime/release gates.

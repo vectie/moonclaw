@@ -115,10 +115,10 @@ Response:
 
   On the TypeScript side, `usePostMessageMutation` issues a `POST` to
   `task/:id/message` with an OpenAI‑style user message and a `web_search` flag.
-  The UI expects an `{ id, queued }` response; if `queued` is `true`, it pushes a
+  The UI expects an `{ id, queued }` response. If `queued` is `true`, it pushes a
   `QueuedMessage` `{ id, content }` into the per‑task `inputQueue` so the pending
   input appears in the timeline. On the daemon side, the `POST /task/:id/message`
-  route is not handled directly; instead, it matches the `(method_, ["", "v1",
+  route is not handled directly. Instead, it matches the `(method_, ["", "v1",
   "task", id, .. paths])` arm in `Daemon::serve` and is passed to
   `Daemon::forward_to_task`. That helper resolves the task by UUID, then proxies
   the request to the per‑task HTTP server at
@@ -137,7 +137,7 @@ Response:
   assigned message `id` and whether it started processing immediately (`queued ==
   false`), and returns `{ "id": id, "queued": queued }`. Downstream, when the
   agent later starts processing a queued message, it emits a `MessageUnqueued`
-  task event over SSE; the UI’s `taskEvents` listener sees this and removes the
+  task event over SSE. The UI’s `taskEvents` listener sees this and removes the
   corresponding `QueuedMessage` entry from `Task.inputQueue`.
 
 ## `POST /task/:id/cancel`
@@ -146,7 +146,7 @@ Response:
 
   The React UI calls `usePostCancelMutation` with a `taskId` when the user hits
   the cancel button. This results in a `POST` to `task/:id/cancel`, but the actual
-  body of the response is ignored; receiving either data or an error is treated as
+  body of the response is ignored. Receiving either data or an error is treated as
   confirmation that the in‑flight generation has stopped, and the task’s `Status`
   is moved back to `"idle"` on the next SSE update.
 
@@ -154,7 +154,7 @@ Response:
   [`cmd/server/server.mbt#L164`](../cmd/server/server.mbt#L164),
   [`cmd/server/server.mbt#L300`](../cmd/server/server.mbt#L300)
 
-  The daemon does not implement this path directly; it is
+  The daemon does not implement this path directly. It is
   matched by the `(method_, ["", "v1", "task", id, .. paths])` arm and forwarded
   by `Daemon::forward_to_task` as a proxied request to `POST /v1/cancel` on the
   per‑task server. Inside the task process, `Server::serve_http` routes
@@ -211,7 +211,7 @@ respectively and used to keep the task list in sync.
   In MoonBit, `Daemon::get_events` sends a `daemon.tasks.synchronized` snapshot
   with all current tasks when a connection is opened, then broadcasts
   `daemon.task.changed` whenever individual tasks are created or updated. This
-  SSE stream is purely about task overviews; per‑task conversation state is
+  SSE stream is purely about task overviews. Per‑task conversation state is
   streamed via `/task/:id/events`.
 
 ## `GET /task/:id/events` (SSE)

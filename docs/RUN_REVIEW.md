@@ -18,7 +18,7 @@ review_run saved/parent.jsonl saved/child.jsonl --artifacts review-folder/manife
 review_run --help
 ```
 
-Choose a new output filename; shell redirection can overwrite a file before
+Choose a new output filename. Shell redirection can overwrite a file before
 MoonClaw starts. Save Markdown beside the manifest, so its relative `files/...`
 and `records/...` links resolve. Open copied content in a trusted appropriate
 viewer. The document never links the original machine's absolute content path.
@@ -44,7 +44,7 @@ not authenticate or verify their checksums, even when they are present.
 The JSON schema is `moonclaw.run-review.v1`. `events[].record` and
 `artifacts[].entry` preserve parsed original JSON, including unknown fields.
 Whitespace, duplicate JSON-key spelling, and original serialization are not
-preserved. Full event `data` and unknown fields stay in JSON; Markdown presents
+preserved. Full event `data` and unknown fields stay in JSON. Markdown presents
 messages, statuses, source locations and output metadata. Every review says
 `content_verification: "not_checked"`.
 
@@ -65,7 +65,7 @@ let markdown = review.to_markdown()
 ## Matching and interpretation
 
 Run IDs match exactly and case-sensitively. All matching events and output
-records must name one consistent, nonblank job ID; disagreement is refused.
+records must name one consistent, nonblank job ID. Disagreement is refused.
 The selected run must occur in at least one input. An empty journal is allowed
 for an artifact-only review. If a journal-only run has no artifacts in the
 supplied export, it remains reviewable with an explicit missing-selection note.
@@ -90,13 +90,13 @@ The CLI accepts 1–32 distinct explicit journal filename arguments, each at mos
 the same 4 Mi-code-unit text limit and supports the producer's 1–32 artifacts,
 16 MiB per declared content file and 64 MiB declared total. Files are loaded
 before text limits are checked. Separate paths to the same file are not detected
-as aliases; avoid supplying both.
+as aliases. Avoid supplying both.
 
 All journal events and all manifest entries are validated, including unselected
 runs. Fractional integer fields, duplicate artifact IDs, unsupported schema,
 invalid declared digests, inconsistent totals, unsafe portable member paths,
 malformed fields and conflicting selected run/job identity fail visibly.
-Member-path validation permits only numbered safe portable filenames for links;
+Member-path validation permits only numbered safe portable filenames for links.
 it does not prove the original record's path or bytes match that filename.
 
 Errors exit 1, write stderr and produce no partial stdout. Success exits 0.
@@ -105,7 +105,7 @@ is not an atomic snapshot of a concurrent runtime or artifact exporter.
 
 Nothing is uploaded, executed, retried, accepted or promoted into MoonBook.
 No secrets are scrubbed. Journals, metadata, original paths and file contents may
-be private; inspect the entire packet before sharing it. Checksums establish
+be private. Inspect the entire packet before sharing it. Checksums establish
 consistency, not authorship or trustworthiness.
 
 ## Focused evidence

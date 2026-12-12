@@ -14,7 +14,7 @@ It creates `APP_DATA/control/execution-sandbox/moonclaw.json`, using secure
 entropy for a 32-character instance identifier and a 64-character token.
 The directory is mode 0700 and the file 0600. It reuses matching existing
 configuration and refuses to overwrite a conflicting workspace binding.
-The workspace must already exist; neither it nor the private control path
+The workspace must already exist. Neither it nor the private control path
 may resolve through a symlink. Run as the account owning both services.
 
 Set these same path-only environment variables on both processes, retaining
@@ -26,7 +26,7 @@ MOONDESK_EXECUTION_SANDBOX_CONFIG=APP_DATA/control/execution-sandbox/moonclaw.js
 ```
 
 Restart both processes after changing their environment. The MoonClaw daemon
-must serve the exact `workspace_root` in the configuration; MoonDesk binds
+must serve the exact `workspace_root` in the configuration. MoonDesk binds
 authenticated requests to its corresponding daemon status path and verifies
 the instance identifier in every control response.
 
@@ -46,7 +46,7 @@ grant users permissions, or provision an inference provider.
 
 Keep the workspace's existing `.moonsuite/suite-status.json` on upgrade.
 MoonClaw discovers MoonGate through its validated status/manifest contracts
-and `manifest.baseUrl`; the live `/openclaw/v1/models` catalog determines
+and `manifest.baseUrl`. The live `/openclaw/v1/models` catalog determines
 available `moongate/` model names. Do not replace that catalog with a static
 claim that an old model remains available. Existing provider secrets and
 MoonGate control tokens stay in their private service configuration.

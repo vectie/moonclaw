@@ -11,7 +11,7 @@ separate from the source binding.
 ## Source contract and capture
 
 `internal/book_learning` consumes `moonbook.accepted-memory.v1`, the existing
-Book JSON/Markdown admission rules. Top-level accepted/promoted status wins;
+Book JSON/Markdown admission rules. Top-level accepted/promoted status wins.
 legacy accepted=true applies only without status. Nested fields, prose, code
 examples, candidate/rejected/invalid decisions do not admit a record. Complete
 valid UTF-8 bytes are retained, including Unicode, BOM, CRLF, provenance,
@@ -52,12 +52,12 @@ or a fabricated Book revision.
 Capture runs inside the existing authorized delegation command, after its
 preflight and before first model dispatch. The first durable definition wins.
 Duplicate calls, definition-before-journal crash recovery, retry and restart
-read and verify it; they never reread today's mutable Book. A genuinely new
+read and verify it. They never reread today's mutable Book. A genuinely new
 durable task/intent payload digest gets a new capture. Changing only command_id
 for an identical payload still addresses the same existing intent and reuses
-its first snapshot; it is not a context-refresh operation. A claimed
+its first snapshot. It is not a context-refresh operation. A claimed
 missing/corrupt snapshot fails that run before message
-dispatch rather than being silently replaced.
+dispatch instead of being silently replaced.
 
 Statuses are `ready`, `empty`, `not_applicable`, `unavailable`, `over_budget` and
 `legacy_not_captured`. Non-Book and legacy prompts retain their prior text.
@@ -65,7 +65,7 @@ Empty/unavailable/over-budget optional learning does not gate ordinary work.
 Old definitions remain legacy even in the definition-before-journal window.
 
 The supervisor lock is acquired before the store lock. Per-canonical-root
-async semaphores serialize same-process coroutines; existing file locks remain
+async semaphores serialize same-process coroutines. Existing file locks remain
 for cross-process exclusion. Independent roots are not serialized globally.
 Definition/workflow writes merge the latest index under its existing lock, so
 stale runtime caches cannot erase a newly captured worker.
@@ -79,7 +79,7 @@ compiler counts system instructions, skills, rules, tools and messages first.
 If the optional input cannot fit intact, the entire block is replaced with an
 explicit over-budget notice and the unchanged ordinary input is recompiled.
 Generic pruning behavior is unchanged. Immutable descriptors and projection
-status survive conversation JSON restart; durable user text remains intact.
+status survive conversation JSON restart. Durable user text remains intact.
 
 Snapshot `ready` means captured, not proof of delivery. Receipt/public summaries
 explicitly say `status_scope: capture_only` and `model_delivery: not_attested`.
@@ -91,7 +91,7 @@ projection.
 
 Public job updates atomically merge the immutable private snapshot back into
 redacted GET/PUT payloads. Ordinary top-level, kind, enable and object-config
-edits stay supported; explicit capture replacement/injection is rejected.
+edits stay supported. Explicit capture replacement/injection is rejected.
 Replacing the object config of a newly captured worker with a scalar is the
 one narrow compatibility restriction because it cannot preserve that private
 input. Legacy/no-capture jobs retain their prior behavior.
@@ -99,7 +99,7 @@ input. Legacy/no-capture jobs retain their prior behavior.
 ## Verification boundary
 
 Book owns shared machine-readable admission vectors and frozen exact
-Desk-produced/imported record bytes. Its actual parser emits parity results;
+Desk-produced/imported record bytes. Its actual parser emits parity results.
 Claw executes the same vectors and compares digests. The integrated native
 fixture exercises authorized durable delegation, saved input, production
 supervisor prompt and JSON ingress, the actual Agent tokenizer/compiler and

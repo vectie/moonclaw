@@ -4,7 +4,7 @@ A useful agent makes its work available for later correction. The Work surface
 now turns operator-selected retained output into MoonBook's existing observed
 teaching-case CSV. This is separate from the existing full Book outcome package:
 case CSV prepares concrete task/output examples and literal checks for the
-contrasting revision rehearsal, rather than a product-outcome assessment.
+contrasting revision rehearsal, instead of a product-outcome assessment.
 
 ## Connected workflow
 
@@ -35,7 +35,7 @@ contrasting revision rehearsal, rather than a product-outcome assessment.
 
 The CSV retains source run status, run ID, artifact ID, revision, exact line range
 and the full source SHA-256 in each case name. Book treats those as operator case
-text, not verified lineage. The original field is the exact chosen passage; the
+text, not verified lineage. The original field is the exact chosen passage. The
 full source remains owned by MoonClaw. A runtime success does not establish
 correctness, capability adoption, customer acceptance or new authority.
 
@@ -49,18 +49,18 @@ as text for Book import: formula-looking evidence is deliberately not rewritten
 or neutralized for use in spreadsheet applications.
 
 - Existing retained-source limit: 32 KiB UTF-8 per inspected artifact.
-- Case name: up to 80 characters before lineage and 256 total; long identities
+- Case name: up to 80 characters before lineage and 256 total. Long identities
   that cannot fit are explicitly rejected, never shortened.
 - Input, selected original passage and revised output: up to 8,192 UTF-16 code
   units each. Name, input and original must be nonblank. Revised may be empty.
-- Required/forbidden fields: up to 5,140 characters; 1–20 literal fragments in
+- Required/forbidden fields: up to 5,140 characters. 1–20 literal fragments in
   total, each at most 256 characters, no blank lines, edge whitespace or
   duplicates. Contradictory required/forbidden fragments are rejected.
 - CSV: 1–6 rows and at most 128 KiB UTF-8. Bare CR, binary controls, unpaired
   surrogates and duplicate trimmed task inputs are rejected. Nothing is truncated.
 - Form edits, source selection, cancellation and case removal invalidate stale
   asynchronous work. Download/inspect are single-flight. Cancel keeps current
-  fields and queued cases; Clear removes only this local set.
+  fields and queued cases. Clear removes only this local set.
 - Work thread, run, folder, gateway or access changes clear the old set.
   Collapsing the panel keeps the page-local draft. Reload discards unexported
   cases. An old detached remove control cannot delete a replacement case.
@@ -82,5 +82,5 @@ queued preview, repeated clicks, cancellation, stale reads, changed ownership,
 version/content drift and unchanged ordinary task composition. The optional
 `MOONCLAW_CASE_FIXTURE` output captures the exact production CSV for a MoonBook
 import replay. Minimal DOM tests do not qualify actual browser downloads,
-layout/accessibility, compiled/native runtime or live providers; those release
+layout/accessibility, compiled/native runtime or live providers. Those release
 gates remain unrun and unqualified.

@@ -51,10 +51,10 @@ record files themselves still contain that provenance and can be private.
 
 Every invocation reads and verifies the supplied packet's manifest, all original
 record copies and all content copies. Each original record must agree with the known typed fields of its manifest
-entry; raw-only unknown fields remain covered by the original-record digest; byte count and exact SHA-256 must agree. The worksheet pins the manifest's
+entry. Raw-only unknown fields remain covered by the original-record digest. Byte count and exact SHA-256 must agree. The worksheet pins the manifest's
 exact bytes and the projected artifact identities/digests. Even reformatting the
 manifest requires a new worksheet. A changed or missing copied artifact refuses
-rather than attaching earlier feedback to a new revision. No feedback is
+instead of attaching earlier feedback to a new revision. No feedback is
 transferred automatically to another packet.
 
 ## Notes and meaning
@@ -77,24 +77,24 @@ artifact/run/job IDs, output keys, revisions, producer state, safe portable
 member paths, record/content digests and content byte lengths. It intentionally
 does not copy arbitrary private record metadata. The Markdown summarizes note
 counts, gives each revision its own section and links only the verified local
-member names. Untrusted text is escaped; it is not a rich-content renderer.
+member names. Untrusted text is escaped. It is not a rich-content renderer.
 
 ## Bounds and limitations
 
 The existing export selection bounds apply: 1–32 artifacts, at most 16 MiB per
-content file and 64 MiB combined; original records at most 256 KiB. Manifest,
+content file and 64 MiB combined. Original records at most 256 KiB. Manifest,
 worksheet, edit input and rendered result are capped at 4 MiB. Reviewer labels
-are at most 256 Unicode characters, notes 16,384; NUL is rejected. Original
+are at most 256 Unicode characters, notes 16,384. NUL is rejected. Original
 record fields unknown to the typed producer are preserved in the copied record
-and covered by its exact digest. Known fields are compared; absent/null optional
+and covered by its exact digest. Known fields are compared. Absent/null optional
 logical keys and archive timestamps normalize to null. A missing logical key
-is labeled explicitly rather than guessed from a filename. Duplicate JSON keys, nonfinite JSON numbers,
+is labeled explicitly instead of guessed from a filename. Duplicate JSON keys, nonfinite JSON numbers,
 unsafe/duplicate portable paths, symlink members/directories, incorrect totals,
 unsupported states and unknown edit IDs refuse. Python 3.9+ is required.
 
 Only numbered `records/N.json` and safe `files/N-name` producer paths are read.
 Nothing is extracted, executed, uploaded, promoted or written to the runtime.
-The tool does not verify README.txt or SHA256SUMS; use the packet's existing
+The tool does not verify README.txt or SHA256SUMS. Use the packet's existing
 `sha256sum -c SHA256SUMS` workflow for its complete packaging checks. Work from
 stable saved packets: sequential reads and final manifest recheck are not an
 atomic snapshot against a concurrent editor. Copies are untrusted inputs, and
@@ -102,7 +102,7 @@ viewer safety remains the chosen viewer's responsibility.
 
 Success is exit 0. A validation/read error exits 1 with stderr and no partial
 successful stdout. Argument errors exit 2. Check exit status and use new output
-paths because shell redirection can truncate a file before the program starts;
+paths because shell redirection can truncate a file before the program starts.
 output I/O failures can leave a partial file. No secrets are scrubbed from notes,
 IDs or original copies. Review any proposed external sharing separately.
 
@@ -113,10 +113,10 @@ Markdown → relocated reopen workflow on real synthetic export-format files.
 It verifies three distinct revisions/outputs including archived and binary
 content, links, note preservation, repeatability, unchanged source hashes and
 visible refusal of changed or malformed evidence. All fixtures and CLI outputs
-are retained in the printed evidence directory; `MOONCLAW_REVIEW_EVIDENCE` can
+are retained in the printed evidence directory. `MOONCLAW_REVIEW_EVIDENCE` can
 select a new directory. This qualifies the Python workflow, not a native export
 producer rerun, browser, live runtime/provider, authenticated reviewer or whole
-product release. R50 remains the last fully verified cumulative checkpoint;
+product release. R50 remains the last fully verified cumulative checkpoint.
 R51–55 are separate.
 
 ## Continue inspection after outputs are revised
@@ -124,5 +124,5 @@ R51–55 are separate.
 [Carry prior notes into a new revision](ARTIFACT_REVIEW_TRANSFER.md) explicitly
 maps selected comments between two verified packets. It retains both revision
 identities and exports a fresh ordinary worksheet with visible prior-note
-provenance. Every target starts unreviewed; matching bytes or a prior inspected
+provenance. Every target starts unreviewed. Matching bytes or a prior inspected
 state never complete the new inspection.

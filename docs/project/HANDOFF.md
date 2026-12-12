@@ -35,7 +35,7 @@ for recovery, compatibility and verification details.
 
 The transport attempt owns the random round key, not the session or message.
 Regenerate it on retries and Responses → Chat fallback. Poll only the existing
-loopback MoonGate endpoint after 1.5 s; a progress error must not retry the
+loopback MoonGate endpoint after 1.5 s. A progress error must not retry the
 model. Project changes via the existing command ID. Queued turns omit work:
 advance to running on a progress event, clear transient state on completion,
 and never infer a missing request from some other turn's latest success.
@@ -47,13 +47,13 @@ MoonFish's Tencent weekly task e34c12b5-25f7-40ae-89c7-5713aa7c0e18 failed
 with a durable HttpRetryError429/AccountQuotaExceeded, not a generic agent
 algorithm error. Task-stream Failed projections now expose safe failure_code,
 retryable and explicit resume_after/retry_after_ms metadata. Quota exhaustion
-is non-transient; its provider-specified reset timestamp can inform the durable
+is non-transient. Its provider-specified reset timestamp can inform the durable
 scheduler. Never return raw provider bodies, request IDs or credentials to
 product task state, and never turn missing quota into an immediate retry loop.
 The existing generic fallback remains for unknown failure shapes.
 
 Source changes are in cmd/daemon/task_stream_failure.mbt and
-task_stream_resume.mbt. Check/info/fmt completed; no automated tests or model
+task_stream_resume.mbt. Check/info/fmt completed. No automated tests or model
 tasks were run for this change. Deployment is coordinated by MoonFish.
 
 ## ACP live text / session reuse — 2026-11-25
@@ -68,7 +68,7 @@ full text after live delivery. No second projection or UI state machine added.
 Clean daemon tests 500/500, focused streaming-before-completion test and existing
 planner duplicate-text regression pass. Release minOS 15.0 and strict installed
 signatures verified. MoonGate's handoff has rollback paths and detailed timing.
-User declined native remote-desktop access; installed resources/backend were
+User declined native remote-desktop access. Installed resources/backend were
 tested UI-to-UI over SSH, not by controlling the remote WKWebView.
 
 Actual Argon session mooncode-1ac4196059a8aff7 wrote/ran latency_hello.py with
@@ -89,16 +89,16 @@ Actual MoonDesk UI session mooncode-533681c58dd271fe (Argon) saved
 acp_smoke.mbtx and verified 42 / exit 0 for ordinary and native runs.
 Final command 9d8e519d9a835ce6 used plain moon_cmd run --target native, with
 no environment overrides. Its UI receipt shows Degraded / cleanup verified.
-No Enforced or VM-grade claim; degraded artifact promotion remains disabled.
+No Enforced or VM-grade claim. Degraded artifact promotion remains disabled.
 
 acp_tools retains real tool schemas/history while omitting unsupported
 generation controls/cache hints. The bridge's MCP relay captures OpenAI tool
 calls, never executes or fabricates results. Normal caller validation/approvals
-remain. There is fresh ACP process startup per tool round; do not promise low
+remain. There is fresh ACP process startup per tool round. Do not promise low
 latency. Model JSON defaults acp_tools=false.
 
 Operator config loading accepts an optional workspace root. MoonCode always
-passes its canonical Book root; it must match the executor-owned workspace
+passes its canonical Book root. It must match the executor-owned workspace
 registry before grant publication. A global workspace_id must not redirect
 another Book's commands into the demo. Existing fixture overrides stay test-only.
 
@@ -112,9 +112,9 @@ Clean validation: 499 daemon tests, 44 strict model/adapter tests, 3 strict
 operator-config tests. Info/fmt and whitespace checks completed. Existing
 daemon warning debt prevents --deny-warn for the broad daemon package.
 @mock.run requires executables physically below the source root in a single
-build-directory component; external --target-dir and symlinks fail its path
+build-directory component. External --target-dir and symlinks fail its path
 guard. Current clean build: /tmp/moonclaw-acp-compat.p0QWSY/_build.
-Source changes for this deployment are uncommitted; earlier text-only changes
+Source changes for this deployment are uncommitted. Earlier text-only changes
 were already pushed. Preserve the user's unrelated MoonFish/Book-runtime work.
 
 ## Explicit MoonGate ACP text-chat transport — 2026-11-24
@@ -123,7 +123,7 @@ were already pushed. Preserve the user's unrelated MoonFish/Book-runtime work.
 flag and carries it into `Model.text_only` (default false, JSON round-trips).
 Only this mode sends minimal text Chat Completions without tools, generation
 controls or cache hints, and uses a text-chat system prompt instead of the
-coding planner prompt. Tool histories fail rather than losing tool results.
+coding planner prompt. Tool histories fail instead of losing tool results.
 The existing assistant-content -> finish completion path is reused. This does
 not implement coding tools or token-budget enforcement, and no API request is
 retried with fields stripped. Normal providers keep their previous behavior.
@@ -134,51 +134,51 @@ bundle). Two Neon turns in the same MoonDesk UI conversation succeeded through
 MoonGate and official Google Antigravity ACP 1.5.16. Google AI Pro remaining
 quota decreased during the first turn + provider-check batch, credits OFF,
 API-key/ADC env unset. MoonGate's handoff has the request IDs and percentages.
-Quota in an already-open CLI was stale; a fresh official CLI showed the debit.
+Quota in an already-open CLI was stale. A fresh official CLI showed the debit.
 Do not claim native remote-window automation, all-model qualification, or zero
 token usage from missing ACP usage metadata.
 
 Daemon/model/MoonGate adapter tests: 541 pass serially. An existing pending
 approval timing test failed under concurrent build/test load but passed alone
 and in the serial rerun. Model JSON snapshots add `text_only: false` by default.
-Generated interfaces add the explicit capability; unrelated dirty runtime and
+Generated interfaces add the explicit capability. Unrelated dirty runtime and
 MCP changes were excluded from the tested clean build. Existing repository
 warnings still prevent broad deny-warn checks.
-The two unused MoonGate adapter test imports were removed; adapter and Model
+The two unused MoonGate adapter test imports were removed. Adapter and Model
 checks now pass deny-warn, and all 13 adapter tests pass strictly. Only existing
 daemon/test warnings remain in the broader focused deny-warn invocation.
 
 ## MoonBook MCP research — 2026-11-11
 
 Changes in `internal/book_runtime` were implemented for the live MoonFish
-NAS-only research workflow, not a synthetic task. No automated tests were run;
+NAS-only research workflow, not a synthetic task. No automated tests were run.
 native builds, interface generation/formatting and deployment readiness are
 separate from MoonFish native desktop business acceptance.
 
 - A request for two saved query rows with full metadata returned about15MB
   because the upstream metadata included the entire snapshot's input rows.
   The owning MoonFish query projection now keeps raw rows behind its explicit
-  source-record flag; do not treat a row limit as a complete response-size bound.
+  source-record flag. Do not treat a row limit as a complete response-size bound.
 - Agent `mcp_list_tools` without a server now returns an integration index.
   Select one server to fetch actual schemas. This avoids injecting every enabled
   integration's full schema catalog into each research context. The lower-level
   `call_mcp` result contract used by MoonCode remains unchanged.
 - Per-server MCP initialization/call now shares a 60 second deadline, returning an
-  explicit failure rather than indefinitely occupying a research task. This is
+  explicit failure instead of indefinitely occupying a research task. This is
   not a successful tool result and must not be converted into fabricated data.
 - Preserve source tokens internally and redact them from returned failures.
   The integration index exposes names/IDs only, never tokens.
 
 Installed deployment receipt in the MoonFish workspace:
 `outputs/real-sources/moonclaw-mcp-bounded-20261111.json`.
-The first readiness observation after restart was too early; deployment now uses
+The first readiness observation after restart was too early. Deployment now uses
 a short bounded retry. Existing conversations and failures remain intact.
 # 2026-11-29: failed task durability before first provider response
 
 First-request HTTP failures used to disappear after daemon restart: Agent::start
 only saved after a successful AssistantMessage, and Server::start_moonclaw put
 Failed directly in its in-memory broadcast without recording history. The daemon
-conversation loader was correct; missing files or terminal events were the cause.
+conversation loader was correct. Missing files or terminal events were the cause.
 
 Agent::start now checkpoints accepted input before its first provider call.
 Agent::persist_failure appends Failed/Cancelled to the same history and saves
@@ -191,4 +191,4 @@ tasks never saved cannot be reconstructed from the conversation directory.
 The November29 actual Tencent weekly run confirms live quota exhaustion, not a
 report algorithm fault: safe event provider_quota_exhausted, retryable=false,
 HTTP429, resume_after=2026-11-30T00:00:00+08:00. Model-route readiness only checks
-configuration; it cannot establish an available account balance.
+configuration. It cannot establish an available account balance.

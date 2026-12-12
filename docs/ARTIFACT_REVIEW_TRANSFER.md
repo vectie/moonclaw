@@ -17,7 +17,7 @@ native/host evidence-export and redaction workflow.
 
 Use Python 3.9+ and its standard library. Start with two existing portable export
 folders, and a worksheet bound to the exact previous packet. The operator must
-inspect the outputs and decide their correspondence; logical keys, filenames,
+inspect the outputs and decide their correspondence. Logical keys, filenames,
 versions and equal content do not make that choice automatically.
 
 Create `mapping.json` using actual exact artifact IDs from each packet:
@@ -44,7 +44,7 @@ identities, digests, byte equality, prior state and complete prior note. It list
 old artifacts not carried and target artifacts starting blank. Byte equality
 means matching supplied content hashes, not semantic equality, identity,
 quality, provenance authenticity or current inspection. One-to-one mappings can
-cross logical keys, because the operator explicitly chooses them; that alone
+cross logical keys, because the operator explicitly chooses them. That alone
 does not prove lineage.
 
 Open and inspect the new copied content. Record your new observation using the
@@ -79,7 +79,7 @@ handoff's projected identities.
 The exported worksheet uses unchanged `moonclaw.artifact-review-notes.v1`, with
 the prior self-entered reviewer label. A carried note is prefixed with a clear
 reinspection warning, previous manifest digest, exact previous artifact ID and
-prior checklist state; the original note then follows without shortening.
+prior checklist state. The original note then follows without shortening.
 Unmapped targets have blank notes. Every annotation is `unreviewed`. This keeps
 carried context visible even in an ordinary worksheet report or feedback
 collection, instead of making an old inspection look current.
@@ -87,30 +87,30 @@ collection, instead of making an old inspection look current.
 The source review is an unsigned local statement. Hashes and labels do not
 authenticate a person, prove authority, establish newest version or prevent a
 person from editing JSON and recomputing digests. There is no automatic secret
-scrubbing. Review any proposed external sharing separately; these commands do
+scrubbing. Review any proposed external sharing separately. These commands do
 not send or upload anything.
 
 ## Bounds and errors
 
-- Explicit 1–32 one-to-one mappings; exact known IDs only. No empty selection,
+- Explicit 1–32 one-to-one mappings. Exact known IDs only. No empty selection,
   repeated source/target, unsupported field or automatic name matching.
 - Both packets must be different exact verified exports. For one packet, use
-  ordinary `annotate`; this is not a feedback editing shortcut.
+  ordinary `annotate`. This is not a feedback editing shortcut.
 - Prior worksheet and mapping input: at most 4 MiB each. Saved carry-forward and
   rendered report: at most 16 MiB. Exported worksheet: at most 4 MiB.
 - A note plus its provenance prefix must fit the existing 16,384-character note
-  limit. Otherwise creation refuses without truncation; explicitly shorten a
+  limit. Otherwise creation refuses without truncation. Explicitly shorten a
   separate prior worksheet if appropriate and retain the original.
 - Existing packet bounds and verification apply to every copied file in both
   packets. Wrong packet, drifted manifest/content/record or altered embedded
   worksheet refuses, even for artifacts outside the chosen mapping.
 
 Inputs and runtime state are never written. Redirect to new filenames: the shell
-can truncate an input before Python runs. Check exit status before using output;
+can truncate an input before Python runs. Check exit status before using output.
 I/O errors can leave a partial redirected file. Success exits 0, validation/read
 failure 1 with no successful stdout, argument errors 2. Work from stable saved
-files; sequential verification is not a concurrent-edit atomic snapshot. The
-existing verifier does not check README.txt or SHA256SUMS; use the export's
+files. Sequential verification is not a concurrent-edit atomic snapshot. The
+existing verifier does not check README.txt or SHA256SUMS. Use the export's
 separate checksum workflow when needed. Markdown includes identity text rather
 than ambiguous relative links across the two packet directories.
 
@@ -128,11 +128,11 @@ Eight new real-file CLI journeys cover selected carry, unchanged/changed bytes,
 blank targets, complete source retention, relocated reopening, ordinary
 annotate/collect continuation, explicit correspondence, incorrect source and
 length refusal. Each CLI invocation verifies input bytes unchanged. Fixtures,
-stdout and stderr are retained in the printed directory; set
+stdout and stderr are retained in the printed directory. Set
 `MOONCLAW_TRANSFER_EVIDENCE` to a fresh directory to choose it. The 33 existing
 review/collection/progress/coverage tests are regressed.
 
 Synthetic export-format packets exercise Python stdlib behavior. Native export,
 MoonBit/runtime, browser/viewer, actual user identity, provider and full product
 were not run. No dependency installation, network or Moon invocation is needed.
-R50 remains the last fully verified cumulative checkpoint; R51–55 are separate.
+R50 remains the last fully verified cumulative checkpoint. R51–55 are separate.

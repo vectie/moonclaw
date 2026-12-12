@@ -12,7 +12,7 @@ agents or a required Router/Worker topology.
 | Gateway HTTP/JSON-RPC, agent events, channels, extensions, mailboxes, coordination, and pipelines | Gateway |
 | Product-owned automation or domain actions | The installed pack/capability boundary, using the appropriate host |
 
-The daemon is not merely an older supervisor. It owns the native coding
+The daemon is more than an older supervisor. It owns the native coding
 session path used by desktop clients. Gateway channel/orchestration facilities
 remain optional and do not become mandatory stages of MoonCode execution.
 

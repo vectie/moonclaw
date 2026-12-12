@@ -21,7 +21,7 @@ journal_csv --help
 ```
 
 Choose a new output filename. Shell redirection can overwrite a file before the
-command starts. Work from stable saved files; the command does not lock or take
+command starts. Work from stable saved files. The command does not lock or take
 an atomic snapshot of a concurrent runtime. Arguments are 1–32 distinct explicit
 filenames. Use `./--name.jsonl` for a filename beginning with `--`. Different
 spellings of the same underlying file are not detected as aliases.
@@ -29,33 +29,33 @@ spellings of the same underlying file are not detected as aliases.
 In a spreadsheet's import dialog, choose UTF-8, comma separator and a double-quote
 text delimiter. Import all columns other than `source_line` and `timestamp` as
 text, with formula evaluation disabled. In particular, keep run/job/step IDs as
-text so `00123` stays `00123`. Use the import dialog rather than blindly opening
+text so `00123` stays `00123`. Use the import dialog instead of blindly opening
 untrusted CSV, and retain the original CSV when making spreadsheet edits. Some
 spreadsheet applications limit cell lengths or change values during import/save.
 No spreadsheet application's UI or formula evaluator was qualified here.
 
 The native executable writes UTF-8 without a BOM, a fixed header and CRLF record
-separators. Every data field is quoted; embedded double quotes are doubled.
+separators. Every data field is quoted. Embedded double quotes are doubled.
 Commas, CR/LF inside fields and Unicode are preserved. A header-only file means
 no matching observations were supplied, not that the runtime did no work.
 
 ## Columns
 
-- `source`, `source_line`: supplied filename and one-based physical journal line;
+- `source`, `source_line`: supplied filename and one-based physical journal line.
   blank input lines still count toward that line number
 - `timestamp`: the producer's stored signed integer, without clock conversion
-- `run_id`, `job_id`, `step_id`, `event_type`: recorded identifiers and event type;
-  missing optional step IDs produce an empty convenience cell; an explicitly
+- `run_id`, `job_id`, `step_id`, `event_type`: recorded identifiers and event type.
+  missing optional step IDs produce an empty convenience cell. An explicitly
   empty step ID also has an empty cell, while a null step ID is invalid input
 - `status_json`: JSON serialization of the recorded status, including future
-  structured values; absent optional status produces an empty cell, while an
+  structured values. Absent optional status produces an empty cell, while an
   explicit JSON null is serialized as `null`
 - `message`: the complete recorded message, including embedded newlines
 - `data_json`: complete parsed event data encoded as JSON
-- `record_json`: the complete original parsed event, including unknown fields;
+- `record_json`: the complete original parsed event, including unknown fields.
   this preserves distinctions such as absent versus explicitly null status
 - `text_prefixed_columns`: semicolon-separated names of columns to which this
-  exporter added one leading apostrophe, in column order; empty when none
+  exporter added one leading apostrophe, in column order. Empty when none
 
 To reduce formula interpretation, text starting with `=`, `+`, `-`, `@` or an
 apostrophe after any leading ordinary spaces receives one leading apostrophe.
@@ -67,13 +67,13 @@ For lossless programmatic reading, use a CSV parser first. For each name in
 `text_prefixed_columns`, remove exactly one leading apostrophe from that cell.
 Then parse the `*_json` cells as JSON as needed. Do not remove apostrophes from
 unlisted columns. This retains even originally apostrophe-prefixed text without
-ambiguity. For example, a message `=1+2` exports as `'=1+2` with `message` listed;
+ambiguity. For example, a message `=1+2` exports as `'=1+2` with `message` listed.
 an original `'note` exports as `''note`, also with `message` listed.
 
 `record_json` preserves parsed semantics, not whitespace, duplicate JSON-key
 spelling or original serialization. CSV is not a SystemStore backup or a runtime
 restore format. A standard CSV reader can extract `record_json` values into a
-new JSONL for the existing journal reader; this preserves event identities, but
+new JSONL for the existing journal reader. This preserves event identities, but
 the new filename and physical line numbers describe that new file. Original
 source provenance remains in the original CSV columns.
 
@@ -90,7 +90,7 @@ Unknown and failed statuses remain recorded data. A historical `Succeeded`
 status is not proof of current completion, artifact acceptance or a safe retry.
 The CSV provides no execution controls, accepts no authority, reads no artifact
 paths from events and makes no network requests. The shared selection code also
-serves the existing explorer; its paging and output contracts are unchanged.
+serves the existing explorer. Its paging and output contracts are unchanged.
 
 ## Host API
 
@@ -114,13 +114,13 @@ streaming or constant-memory exporter.
 
 Malformed input, an invalid range/argument, unreadable file or exceeded bound
 exits 1 with a diagnostic on stderr and no successful-output bytes written to
-stdout. Success exits 0. An OS write failure can still interrupt output; do not
+stdout. Success exits 0. An OS write failure can still interrupt output. Do not
 use a partially written file. Inputs are never modified by the command.
 
 Messages, arbitrary data, unknown fields and filenames may contain private
 information or secrets. The exporter does not redact them. Review the complete
 CSV before sharing it. This feature advances offline inspection under MC-W01
-and MOONCLAW-B10; it does not complete the PRD's broader secret-free evidence,
+and MOONCLAW-B10. It does not complete the PRD's broader secret-free evidence,
 recovery or release-qualification requirements.
 
 ## Focused evidence

@@ -2,12 +2,12 @@
 
 MoonCode is MoonClaw's coding role. The normal direction is one primary agent
 working from the user's goal through implementation, checks, repair, and
-delivery. The runtime owns execution facts; the agent owns reasoning and
+delivery. The runtime owns execution facts. The agent owns reasoning and
 planning. This is a responsibility split, not a permanent Router/Worker team.
 
 ## Agent Machine
 
-These names describe existing runtime responsibilities; they do not add an
+These names describe existing runtime responsibilities. They do not add an
 operating system, agent role or state machine.
 
 | Responsibility | Interface and logic | Owned guarantee and limit |
@@ -40,9 +40,9 @@ Source owners: [service](../cmd/daemon/mooncode_runtime_service.mbt),
 These are responsibility contracts within existing packages, not eight new
 layers. File names are organizational: MoonBit files in one package share
 definitions. The daemon still contains substantial orchestration and Json
-records; it is not a fully typed compiler kernel. Native file synchronization
+records. It is not a fully typed compiler kernel. Native file synchronization
 is cooperative. Fingerprints cover touched/declared check inputs, not all
-semantic dependencies. Journal order is local commit order; remote timeouts
+semantic dependencies. Journal order is local commit order. Remote timeouts
 do not prove non-execution. Snapshot rebuilds/retained-result reads still scan history.
 
 The 2026-11-06 boundary cleanup closes two concrete interfaces without
@@ -50,28 +50,28 @@ splitting eight packages. Continuation decoding returns the tool step/index,
 stored quantum end, in-call distinction and optional validated approval in
 `MoonCodeToolResume`. Turn execution consumes these fields instead of reading
 checkpoint state/approval fields again. A later execution checkpoint supersedes
-an earlier approval wait; service recovery must not resurrect that old wait.
+an earlier approval wait. Service recovery must not resurrect that old wait.
 
 `mooncode_runtime_planner_pause_event` owns transport/empty-follow-up checkpoint
 selection and serialization for both resumed and in-quantum model rounds. It
-retains the previous executable plan, results and pending steering; turn owns
+retains the previous executable plan, results and pending steering. Turn owns
 event commit and execution order. The two separate pause constructors and the
 mutable duplicate paused flag are removed. Normal later rounds skip the initial
 resume check. This adds no journal write, model request, scheduler or approval
-condition. Command/plan/result Json and broad daemon/session composition remain;
+condition. Command/plan/result Json and broad daemon/session composition remain.
 this local closure does not establish complete type or package isolation.
 
 ### Live execution and control ownership
 
 Live session execution has a separate private `MoonCodeSessionRuntime` record:
 service startup reservation, wake flag, task handle and active command ID.
-`MoonCodeSessionBinding` keeps metadata and an in-memory reference to it; cached
+`MoonCodeSessionBinding` keeps metadata and an in-memory reference to it. Cached
 metadata never restores a coroutine or running claim. The running reservation
 is necessary before the spawned task handle is installed. After acquiring the
 execution lease, startup has one owner, so the second running branch is removed.
 
 Controls apply claimed steering and commit the existing applied events in one
-place; turn determines when to claim and request another model round. Follow-up
+place. Turn determines when to claim and request another model round. Follow-up
 requests use one loop body. Planner evidence reads canonical result metadata
 directly, without an intermediate execution/observation JSON protocol. Existing
 compact response projections live together in the receipt file. There is no
@@ -81,28 +81,28 @@ new validator, approval, retry rule, state machine or public protocol change.
 
 `Daemon::serve` runs one background discovery pass after the existing hosted
 model bootstrap. It reads the control configuration's trusted Book roots and
-active session journals; only candidates with unresolved work are admitted
+active session journals. Only candidates with unresolved work are admitted
 and bound in memory. It calls the ordinary runtime service, which acquires the
 same lifecycle gate and execution lease and hydrates the existing continuation.
 There is no recovery registry, new scheduler, model call or approval step.
 
 This covers acceptance before service start, interrupted execution, and the
-normal queue's finish/rearm window. An unresolved approval stays waiting; a
+normal queue's finish/rearm window. An unresolved approval stays waiting. A
 recorded decision can resume. Completed work, user cancellation, inactive
 sessions, failures and finished explicit bounded runs are not restarted just
 because the daemon restarted. A new submission can start the ordinary service.
 Service events retain `auto_drain` to distinguish ordinary queue draining from
 an explicit `max_turns` invocation. Interrupted services keep their service ID,
-consumer and loop options; max_turns bounds each invocation, not a new lifetime
+consumer and loop options. Max_turns bounds each invocation, not a new lifetime
 quota across restarts. Existing operation recovery owns uncertain effects.
 
-Discovery is limited to the current configuration, with per-session diagnostics;
-HTTP listening does not await it. Existing lease owners keep execution authority;
+Discovery is limited to the current configuration, with per-session diagnostics.
+HTTP listening does not await it. Existing lease owners keep execution authority.
 this is startup recovery, not periodic cross-process failover. Cost is linear in
 the active session journals read, including completed history. A temporary local
 fixture with 100 completed small sessions plus one empty session took 23/25 ms
 for two scans and created no session bindings. This excludes model, compilation,
-fixture generation and cold-disk costs; large-log recovery remains unqualified.
+fixture generation and cold-disk costs. Large-log recovery remains unqualified.
 The measurement fixture was removed.
 
 
@@ -110,31 +110,31 @@ The result representation has one owner: completed events retain the
 execution header and canonical result. Checkpoints store event ID/digest
 references, or an inline synthetic execution when no such event exists.
 Both restart paths reconstruct through `mooncode_tool_execution_from_event`.
-The existing ResumePoint drives initial/current/follow-up selection; it
+The existing ResumePoint drives initial/current/follow-up selection. It
 does not create another state machine. Receipt consumers read the same
 nested canonical result the producer writes. The obsolete patch-verification
-metadata branch is removed; explicit task checks and ordinary finish remain.
+metadata branch is removed. Explicit task checks and ordinary finish remain.
 
 ### Catalog ownership
 
 Core capability contracts describe names, aliases and protocol ownership.
-Actual argument schemas live in `mooncode_tool_catalog` and argument validation;
+Actual argument schemas live in `mooncode_tool_catalog` and argument validation.
 execution properties live in the existing `internal/mooncode_tools` policy.
 The duplicated core input-field catalog, action/tool review labels, command tool
 hints, expected-lane tables and completion-proof flags are removed. Those
 descriptions did not own execution and were inconsistent with the current path.
 Core no longer exports their classification helpers or capability spec wrappers.
 
-The desktop serializes validated submissions and acceptance identities directly;
+The desktop serializes validated submissions and acceptance identities directly.
 it does not build the full capability tree to infer packet control or approval.
 Runtime queue/control projection still derives control from the actual action.
-Explicit approval actions retain their approval/command/tool-call identities;
+Explicit approval actions retain their approval/command/tool-call identities.
 real grants, file conditions and current finish evidence remain runtime-owned.
 Capability removal is not a change to those execution guarantees.
 
 Cancellation replay retains current receipt control identities and pinned
 targets. The old untagged-receipt/event matching fallback and its dedicated
-test are removed; startup recovery continues to use the existing active-cancel
+test are removed. Startup recovery continues to use the existing active-cancel
 fact predicate next to its producer. No new recovery state or migration is added.
 
 ## Programming The Agent
@@ -156,21 +156,21 @@ finish with the deliverable and concise verification
 
 Planning and execution alternate inside the existing loop. Simple tasks may
 reach an executable action immediately. Progress is expressed as observable
-results; optional plans do not require user confirmation. There is one initial
+results. Optional plans do not require user confirmation. There is one initial
 message builder for every model, including Kimi. Provider-specific transport
 handling remains separate from the working method. Kimi now receives the same
 installed-skill catalog as other models. This adds no model call or planner
-phase; prompt cleanup alone does not establish token or latency improvements.
+phase. Prompt cleanup alone does not establish token or latency improvements.
 Language details come from project instructions, installed skills and
-compiler/tool feedback, rather than a second keyword-selected language primer.
+compiler/tool feedback, instead of a second keyword-selected language primer.
 The native runtime no longer inserts a MoonBit/MoonTown-specific dynamic skill
-gate. Default requests receive the same tool catalog; only explicit read-only
+gate. Default requests receive the same tool catalog. Only explicit read-only
 mode or caller-selected tools narrow it. Prompt vocabulary does not select
 tools or invent mandatory tests.
 
 Task construction retains the complete user request, including long plans and
 trailing constraints. It does not cut input at prose markers or a fixed 12k
-limit. The initial prompt uses one task representation; a separate original
+limit. The initial prompt uses one task representation. A separate original
 request is included when an explicitly supplied objective differs. Ordered
 corrections retain the same contract and create a new revision without mutating
 the earlier revision's update array. Context-window projection remains a
@@ -190,7 +190,7 @@ lifecycle, and recovery. MoonDesk presents input, progress, results, and
 necessary decisions. MoonBook and Bookkeeper own accepted book truth.
 
 MoonCode should not be implemented as generic task chat. Coding sessions use
-`/v1/code/*`; generic task/job APIs remain separate. Existing job, coordination,
+`/v1/code/*`. Generic task/job APIs remain separate. Existing job, coordination,
 and worker capabilities are optional execution facilities, not mandatory stages
 of every coding task.
 
@@ -209,15 +209,15 @@ turns -> durable command queue -> runtime service
 - Runtime claim, loop, and service execution coordinate through a stable
   per-session execution lease. A competing owner receives HTTP 409.
 - Positive `planner_max_steps` values are resumable scheduling quanta. Exhaustion
-  persists the next position and completed results rather than proving failure
+  persists the next position and completed results instead of proving failure
   or completion. The default value is zero.
 - One command carries the task definition: identity/revision, objective,
   constraints, outputs and required checks. Live user updates revise that task
   and remain in journal-backed context after restart.
 - `finish` is the completion entry point. Repairable missing checks return to
   the same agent. An already-satisfied request uses ordinary `finish` with its
-  findings; it does not require an edit or a separate no-change protocol.
-- Checkpoints save advisory progress. Milestones may be changed or reopened;
+  findings. It does not require an edit or a separate no-change protocol.
+- Checkpoints save advisory progress. Milestones may be changed or reopened.
   counts, all-done checkpoints and consumed mutations do not prove completion.
 - Automatic service execution continues resumable planner quanta and transient
   interruptions. Explicit service limits remain caller-controlled bounds.
@@ -226,11 +226,11 @@ turns -> durable command queue -> runtime service
   does not require a milestone or an all-done checkpoint. The same `finish`
   boundary still checks the current task and necessary verification facts.
 - Completed tool results and the actual model transcript survive milestone
-  checkpoints. Context projection is handled separately; a checkpoint does not
+  checkpoints. Context projection is handled separately. A checkpoint does not
   itself justify discarding source observations.
 
 The API details are in the [daemon reference](../cmd/daemon/README.md).
-Current capabilities and source types, rather than old migration logs, define
+Current capabilities and source types, instead of old migration logs, define
 the available routes and fields.
 
 ## Durable Facts And Recovery
@@ -248,31 +248,31 @@ replaceable projections. Continuations retain the plan, resume position,
 approval binding, and completed-result references.
 
 Session metadata has one restore entry. Command intake and admission reuse
-`restore_session_metadata_parts` with the same loaded snapshot/journal pair;
+`restore_session_metadata_parts` with the same loaded snapshot/journal pair.
 it restores the first user prompt as well as the existing model/workspace/count
-metadata. The cached first prompt seeds the session title; it does not replace
+metadata. The cached first prompt seeds the session title. It does not replace
 the current command, task revision or completion evidence. If the cached prompt
 is absent, recovery uses the first eligible journal command instead of a second
 snapshot/journal read. A warm binding already had the prompt and did not incur
 that second read, so this is not a blanket per-turn performance claim.
 
 Unused test-only request/retry/transport/route/exit-check wrappers were removed.
-Actual provider routing and typed error retrying remain in the model round;
+Actual provider routing and typed error retrying remain in the model round.
 actual process exit expectations remain in the sandbox receipt result path.
 The negative-exit regression now executes an intentionally failing `moon check`
 through the existing tool fixture, then accepts its observed exit only when
 explicitly requested. This is an execution-path check, not a predicate proxy.
 
 Journal sequences are exact canonical decimal strings. Append checks the
-committed prefix, identity conflicts, and exact successor under stable locks;
-only a torn final suffix is repaired. Physical record sequences are positive;
+committed prefix, identity conflicts, and exact successor under stable locks.
+only a torn final suffix is repaired. Physical record sequences are positive.
 derived empty/read cursors may be zero. File data is synchronized, with
 directory synchronization on supported platforms. These are ordinary
 process/crash guarantees, not strongest sudden-power-loss qualification.
 
 Each serial tool position records its checkpoint and execution intent in one
 journal append. Its ordinary tool-result event carries the operation identity
-and compact execution metadata;
+and compact execution metadata.
 the output is stored once. Recovery reuses that committed result. If an effect
 has an intent but no result, the agent receives an unknown-outcome error and
 must inspect the workspace or backend receipt before choosing another action.
@@ -281,11 +281,11 @@ execution can start planning again. This is not universal exactly-once execution
 
 ## Workspace
 
-File tools do not enforce a programming language's manifest grammar; project
+File tools do not enforce a programming language's manifest grammar. Project
 instructions, skills and the actual compiler own those requirements. Shell
 redirection, in-place editing and script generation may execute under the
 configured grant. Shell text path checks and narrow-scope Git restrictions
-remain; removing authoring preferences does not remove those boundaries.
+remain. Removing authoring preferences does not remove those boundaries.
 
 Single-file and multi-file unified diffs use one patchset implementation:
 resolve each file, load its content, validate every selected hunk, then apply.
@@ -293,52 +293,52 @@ Single-file results retain their file/hunk identity and fingerprints while
 also carrying the shared files array. Before/after replacements remain a
 separate edit syntax, not a second unified-diff executor. Shell calls that cannot be classified as
 observations invalidate earlier checks using the existing verification
-boundary; actual receipt `changed_paths` joins subsequent tracked inputs.
+boundary. Actual receipt `changed_paths` joins subsequent tracked inputs.
 This adds no execution gate or model round. The old path collector no longer
 constructs artificial before/after states just to extract their paths.
 
 `mooncode_workspace.mbt` owns physical resource resolution and conditional
-writes. Symlink aliases inside the book share a path identity; escaping or
+writes. Symlink aliases inside the book share a path identity. Escaping or
 dangling links are rejected. New files resolve through the nearest existing
 parent. Scope, read-batch identity, verification inputs and process selectors
 reuse this resolver. Verification binds both the actual path and its content.
 Task scope is decoded once per execution. No scope or `scope=["."]` skips the task-scope
-Git snapshot; an explicit formatter selector retains its own containment.
+Git snapshot. An explicit formatter selector retains its own containment.
 A failed narrow-scope snapshot refuses execution before effects occur.
 
 Narrow process scope and selective `moon fmt` still use working-tree
 snapshots and restore checks. The current grant has no per-task writable-path
-field, so these are retained rather than replaced with an unverified claim
+field, so these are retained instead of replaced with an unverified claim
 of backend isolation. Scope recovery now uses the same conditional writes
-as native tools rather than unchecked Git restore or unconditional overwrite.
+as native tools instead of unchecked Git restore or unconditional overwrite.
 A clean tracked baseline is read from Git, then compared before restoration.
-This protects changes after observation; snapshots cannot attribute every
+This protects changes after observation. Snapshots cannot attribute every
 change made by an external process while the command itself is running.
 
 Native writes take stable OS locks keyed by canonical book/path, then compare
 the observed content before replacing a staged sibling file. Locks survive
 inode replacement and coordinate sessions without serializing unrelated
-files. Read returns a fingerprint; write accepts it optionally. Edit retains
+files. Read returns a fingerprint. Write accepts it optionally. Edit retains
 old-text matching. Patches validate all members before writing and reject
 duplicate aliases. Rollback touches only committed members and refuses to
-overwrite a subsequent edit; unresolved partial recovery stays explicit.
+overwrite a subsequent edit. Unresolved partial recovery stays explicit.
 
 These are per-file conditional updates, not cross-file transactions or
 universal exactly-once effects. The existing Book resource reader caps CAS
-text comparisons at 16 MiB. Writes preserve observed rwx bits; owner, inode
+text comparisons at 16 MiB. Writes preserve observed rwx bits. Owner, inode
 and xattrs are not preserved guarantees. Atomic rename is not an fsync or
-power-loss guarantee. A hard crash can leave an orphan staging sibling;
+power-loss guarantee. A hard crash can leave an orphan staging sibling.
 unknown effects still use existing journal reconciliation, not blind replay. Non-cooperating shell/editor changes can still race the
 final comparison, and hostile parent-directory replacement needs a stronger
 descriptor-relative write boundary. Raw process isolation remains MoonFort's
-configured responsibility; no global workspace mutex was added.
+configured responsibility. No global workspace mutex was added.
 
 ## Tools And Human Decisions
 
 The existing model-facing schemas now live in `mooncode_tool_catalog.mbt`
 and are constructed once. Supported-name lookup, model decoding, pre-approval
 validation and final execution consume that catalog and one pure recursive
-validator. Malformed arguments return errors before scope IO or effects;
+validator. Malformed arguments return errors before scope IO or effects.
 explicit approval cannot turn malformed arguments into executable input.
 Opaque plans/approval annotations remain outside the provider ABI. Exact
 grants are still checked at execution, and provider results use the existing
@@ -354,33 +354,33 @@ Pure tool-call properties, argument validation and shell analysis live in `inter
 The daemon composes them with parameter validation, runtime authorization,
 providers, journal writes and execution. This module performs no IO and does
 not grant permissions. It owns concurrency, skill-consumption order and
-interrupted-call replay; the obsolete local-operation/local-validation
+interrupted-call replay. The obsolete local-operation/local-validation
 approval properties were deleted. Unknown calls remain serial and cannot be
 replayed merely because their parameters match.
 
 File and process tools stay within their declared scope and authorization.
-Process execution requires the configured MoonFort route; missing configuration
+Process execution requires the configured MoonFort route. Missing configuration
 does not select a host-shell fallback. Direct `/tool-exec` currently returns 503.
 See [Execution sandbox](EXECUTION_SANDBOX.md).
 
 Command names, shell mutability, snapshot updates and `planner` labels do not
 create or waive human approval. Only an explicit `requires_approval` or
 `approval=operator` annotation requests it. Otherwise the runtime binds the
-exact call to capabilities from trusted MoonFort configuration; a model's
+exact call to capabilities from trusted MoonFort configuration. A model's
 approval/safety claim cannot supply a grant. Configuration absence or mismatch
 refuses execution. Explicit approval requests bind the exact operation and parameters. Recovery uses the
-stored approved operation; rejection records non-execution and returns feedback
+stored approved operation. Rejection records non-execution and returns feedback
 to the agent. Timeout remains pending. Cancellation targets the active command
 and must reach its process before a cancellation result is claimed.
 
 Ordinary errors should be repaired by the same agent when possible. Human
 intervention is for real authority or decision gaps. Explicit book adoption or
-product acceptance is separate from engineering completion and delivery;
+product acceptance is separate from engineering completion and delivery.
 ordinary tasks do not acquire a mandatory independent reviewer.
 
 The Guardian shadow trial and its duplicate approval observations were removed.
 The actual authorization and sandbox checks remain. Git commit records the
-created revision and paths; it no longer seals the whole command or has to be
+created revision and paths. It no longer seals the whole command or has to be
 the final shell operation. The same agent can repair, format and recheck within
 the current authorized task. Completion still checks current task/input
 versions. Removing the per-call post-commit guard also removes its repeated
@@ -400,13 +400,13 @@ their accumulated output.
 The [Context/Journal contract](LONG_CONTEXT_COMPACTION.md) uses one default
 window-budgeted compiler for initial and follow-up requests. Fixed message
 suffixes, active/shadow experiments and overload-driven transcript rewriting
-were removed. Tool execution owns output limits; Context owns model projection.
+were removed. Tool execution owns output limits. Context owns model projection.
 Canonical task revisions and the newest exchange survive projection. Omitted
-history is lossy; retained result references and compacted first/last ranges
+history is lossy. Retained result references and compacted first/last ranges
 can be read through current-session `read(evidence_ref=...)`, without execution.
 
 Canonical watch now belongs to MoonClaw. The desktop reuses the existing codec
-and metadata adapter; it does not download raw event bodies to advance a cursor
+and metadata adapter. It does not download raw event bodies to advance a cursor
 or construct another watch projection. Exact cursors use journal positions,
 not event counts. The unused typed-resume projection was removed. Existing work
 steps/evidence supply the minimal work graph of batches, calls, file references
@@ -416,11 +416,11 @@ Raw diagnostic streams also share one journal scanner for wait summaries and
 spool output. Immediate replay skips the otherwise discarded summary pass.
 The old test-only in-memory stream builders and positional cursor fallback are
 removed. Production JSONL/SSE still use physical journal positions and release
-locks before network delivery; canonical watch remains the desktop source.
+locks before network delivery. Canonical watch remains the desktop source.
 See [stream reader](MOONCODE_STREAM_RESUME.md#diagnostic-stream-reader).
 
 Planner observations attach bounded metrics to existing events, including empty
-responses. Conversation usage sums those durable facts rather than rereading
+responses. Conversation usage sums those durable facts instead of rereading
 compacted historical plans or overwriting usage from receipts. The synchronous
 exporter and duplicate compression-policy counters were removed. Collection
 adds no network wait, journal round, model role or task acceptance decision.
@@ -428,13 +428,13 @@ adds no network wait, journal round, model role or task acceptance decision.
 Continuation validation is one typed position decoder at the recovery boundary,
 not another state machine. Broken result references raise an explicit journal
 error. Existing append-cache entries retain successful directory sync so cached
-appends sync file bytes only; cache rebuild and real directory mutations retain
+appends sync file bytes only. Cache rebuild and real directory mutations retain
 conservative directory synchronization. The whole-result aggregate digest and
 obsolete Goal journal special cases were removed.
 
 Completion rules and result-evidence helpers live together in
 `mooncode_runtime_completion.mbt`, separate from model transport and schema
-construction. The turn reuses one terminal verdict rather than independently
+construction. The turn reuses one terminal verdict instead of independently
 selecting another completion policy from the request text or planner mode.
 
 An explicit `task_contract.required_checks` entry names `id`, `tool` (`shell`
@@ -442,9 +442,9 @@ or `moon_cmd`), exact `command` and `cwd`. Successful native sandbox receipts
 after the latest mutation, failed check or uncertain effect must match those
 entries. An optional observation failure does not require an unrelated
 successful tool action before finish and does not invalidate checks of unchanged
-inputs; rejected finish or progress metadata is not an execution failure. Optional
+inputs. Rejected finish or progress metadata is not an execution failure. Optional
 `input_paths` identify files relevant to those checks. Typed check/test/build
-results also support normal coding verification; arbitrary successful shell
+results also support normal coding verification. Arbitrary successful shell
 observations do not make a package verified. The runtime does not infer extra
 completion requirements from English keywords, coding-tool categories or
 mutation quotas. The primary agent remains responsible for understanding and
@@ -460,21 +460,21 @@ and whether an uncertain external effect has been reconciled.
 Serial execution combines checkpoint and intent in one synchronized append
 before a tool effect, followed by its ordinary result event. Recovery reuses an
 already committed checkpoint instead of rewriting its stable identity.
-Fingerprint cost scales with touched and declared input files, rather than all
+Fingerprint cost scales with touched and declared input files, instead of all
 workspace files. The regression suite covers execution behavior and observable
-metrics; it does not establish live-provider latency or delivery-quality
+metrics. It does not establish live-provider latency or delivery-quality
 improvements.
 
-Native tools use one catalog for initial and follow-up requests; the
+Native tools use one catalog for initial and follow-up requests. The
 keyword-selected bundle flag, native `tool_search` and receipt-driven schema
 expansion have been removed. Default coding capabilities remain available
 without another discovery turn. Read-only selection, explicit tool lists and
 the existing MCP tool inventory/call path remain. The default planner exposes
 no worker tools. Invalid, unknown and truncated
-tool calls return errors for repair; the runtime does not infer another tool
+tool calls return errors for repair. The runtime does not infer another tool
 name or split concatenated arguments. There is no discovery counter that forces
 a file edit. The agent chooses how to recover from an edit mismatch or failed
-check; the runtime no longer replaces its proposed batch with a forced read.
+check. The runtime no longer replaces its proposed batch with a forced read.
 Repeated safe reads and transient-check retries execute normally. Existing
 evidence remains available as guidance, not a read/retry prohibition. Journal
 operation identities still prevent replaying an already committed invocation,
@@ -482,7 +482,7 @@ and interrupted effects without results remain unknown.
 
 An explicit batch that ends without an accepted finish retains its real
 artifact/result references but does not establish task completion. Primitive
-commands such as run-tests still report a failed operation as failure; an
+commands such as run-tests still report a failed operation as failure. An
 unrelated finish cannot erase that command's failure.
 
 Ordinary completion does not require packaging, an isolated snapshot or human
@@ -493,11 +493,11 @@ The complete discussion and final plan are retained in the optional sibling
 [MoonDesk archive](../../moondesk/docs/mooncode-discussion-2026-11-04/README.md).
 The later [agent machine and dynamic graph synthesis](../../moondesk/docs/MOONCODE_AGENT_MACHINE_AND_DYNAMIC_GRAPH.md)
 records the OS/compiler/database/dataflow analysis and task-driven interpreter
-design. Minimal dynamic graph presentation is implemented; complete dependency
+design. Minimal dynamic graph presentation is implemented. Complete dependency
 analysis, automatic invalidation and recomputation remain outside its guarantees.
 The runtime and the summary above remain usable without that checkout.
 The synthesis includes the concrete simplification checklist and verification
-evidence for this cleanup; it does not turn runtime checks into new user gates.
+evidence for this cleanup. It does not turn runtime checks into new user gates.
 
 ## Validation
 
@@ -508,5 +508,5 @@ approval rejection, cancellation, and crash reconciliation. Compare deliverable
 quality, user intervention, rework, latency, and total cost.
 
 [Harness regression](HARNESS_REGRESSION_GATES.md) describes existing test
-fixtures; [replay](HARNESS_REPLAY.md) compares recorded observations. Fixture
+fixtures. [replay](HARNESS_REPLAY.md) compares recorded observations. Fixture
 success and dated test counts do not establish current live delivery quality.

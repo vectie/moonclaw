@@ -2,7 +2,7 @@
 
 MoonClaw is the shared agent runtime. Its Work table chooser now lets an operator
 prepare a specific cohort of records without selecting each row separately.
-This extends the existing selected-table input path; the normal Plan, Preview,
+This extends the existing selected-table input path. The normal Plan, Preview,
 Promote and Confirm controls still own execution.
 
 ## Worked journey
@@ -13,12 +13,12 @@ Promote and Confirm controls still own execution.
    column filter (AND)**. Add **Column 3: Owner Equals Alex** the same way.
 3. The result is two of four data records: original records 2 and 5. Inspect
    **matching_records**, including their complete literal cells and physical line
-   locations. Record 3 contains the word waiting in its note but has status ready;
+   locations. Record 3 contains the word waiting in its note but has status ready.
    record 4 belongs to Sam. Neither qualifies.
 4. Choose **Add all matching records in source order** once. Choose the ID and
    Note columns using the existing column selector. Set a relevance note and
    byte budget, preview the complete task, then put it in the ordinary draft.
-   Only the selected columns enter that packet; the filter values and omitted
+   Only the selected columns enter that packet. The filter values and omitted
    Owner column do not become a new task input block.
 5. Continue through the ordinary planning and authorization controls when ready.
    No task, provider call, upload, or source change occurs during filtering.
@@ -28,7 +28,7 @@ Promote and Confirm controls still own execution.
 - Up to eight filters combine with AND. The existing any-cell search also must
   match. Equals and Contains are case-sensitive literal comparisons with no
   trimming, numeric/date conversion or regular expressions. Is empty means zero
-  characters; a space is not empty. Its value field is ignored. Empty Contains
+  characters. A space is not empty. Its value field is ignored. Empty Contains
   matches every cell. Any-cell search retains its existing case-insensitive rule.
 - Column positions identify duplicate or blank headers. Original logical record
   numbers and physical line spans remain unchanged, including multiline cells.
@@ -49,7 +49,7 @@ Promote and Confirm controls still own execution.
 ## Efficiency and verification
 
 For N matching records, the bulk action replaces N individual Add record actions
-with one after cohort preparation. This is a deterministic interaction reduction;
+with one after cohort preparation. This is a deterministic interaction reduction.
 it does not establish model quality, token savings, or autonomous performance.
 
 The production controller test opens the worked fixture, adds both predicates,

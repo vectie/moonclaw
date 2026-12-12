@@ -12,7 +12,7 @@ control decisions and memory.
 
 Authorized agent work should progress through execution, checks, repair, and
 delivery without unnecessary human intervention. Actual authority or decision
-gaps may require user input; product-owned acceptance remains separate. The
+gaps may require user input, while product-owned acceptance remains separate. The
 approved MoonCode consolidation and its current implementation boundaries are
 in [Executable book runtime boundary](executable_book_runtime_boundary.md).
 
@@ -30,10 +30,10 @@ MoonCode runtime behavior, runtime memory and ACP remote-agent control.
 
 MoonClaw does not own:
 
-- domain ranking, media-production, robotics or accounting policy;
-- durable dependency orchestration owned by MoonFlow;
-- accepted book truth and Bookkeeper learning owned by MoonBook;
-- provider policy and usage control owned by MoonGate;
+- domain ranking, media-production, robotics or accounting policy.
+- durable dependency orchestration owned by MoonFlow.
+- accepted book truth and Bookkeeper learning owned by MoonBook.
+- provider policy and usage control owned by MoonGate.
 - human acceptance or physical authority.
 
 ## Capability status
@@ -59,7 +59,7 @@ healthy adapter and correlated reconciliation receipt.
 Every consequential operation must carry the requested authority and produce a
 receipt. Unknown outcomes reconcile before retry. Workspace artifacts remain
 contained under the selected product/book roots. A successful runtime turn is
-execution evidence, not acceptance evidence; named review remains outside the
+execution evidence, not acceptance evidence, and named review remains outside the
 runtime.
 
 Domain-specific endpoints must not be added to MoonClaw. A MoonRobo action, for
@@ -124,7 +124,7 @@ Work operators can [export observed teaching cases](OBSERVED_CASE_EXPORT.md) fro
 exact retained terminal-run text passages. They explicitly author useful/adverse
 labels and literal checks, preview a CSV matching MoonBook's existing intake,
 and download only after gateway revision revalidation. Import, comparison and
-named review remain explicit in Book; runtime success does not adopt a lesson.
+named review remain explicit in Book. Runtime success does not adopt a lesson.
 
 ### Resume focused source preparation (bounded development slice)
 
@@ -132,7 +132,7 @@ Operators can [save and reopen source projects](SOURCE_PROJECTS.md) containing
 full imported text snapshots plus curated ranges, relevance notes, order and
 selected-text budget. Explicit file preview and replacement resume authoring
 without changing the task draft or approvals. Reopened snapshots disclose
-unverified freshness; selected retained revisions still require the existing
+unverified freshness. Selected retained revisions still require the existing
 gateway rereads before task preview/application. This is input-authoring
 continuity, not a runtime checkpoint or complete B02/B04 qualification.
 
@@ -143,7 +143,7 @@ using a revised same-name file. Exact line matches are candidates, never an
 automatic selection: each old excerpt is explicitly relocated, replaced with
 an authored range/note, or dropped. A complete preview precedes atomic unsent
 working-set replacement. Kept notes/order and unrelated retained provenance
-survive; task drafts change only through the existing source-brief application.
+survive. Task drafts change only through the existing source-brief application.
 No disk freshness, semantic equivalence, permission or execution is inferred.
 
 ### Selected CSV task input (bounded development slice)
@@ -161,8 +161,9 @@ and all requirement statuses unchanged.
 Operators can [compare two local CSV snapshots](CSV_CHANGES.md) using explicit
 key and column mappings, inspect added/removed/changed records, and curate exact
 selected before/after cells into the ordinary task draft. Reordering alone is
-unchanged; duplicate/blank keys are reported rather than guessed. This reuses the
-existing plan/approval path and leaves runtime authority and PRD statuses intact.
+unchanged, while duplicate and blank keys are reported instead of guessed. This
+reuses the existing plan/approval path and leaves runtime authority and PRD
+statuses intact.
 
 ### Nested JSON observations as task input (bounded development slice)
 

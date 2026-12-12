@@ -7,7 +7,7 @@ size, latency or tool-call counts. See the [runtime boundary](executable_book_ru
 ## Tool selection
 
 Native tools come from one authoritative catalog. Coding requests receive
-the normal coding tools without worker tools; read-only requests keep a
+the normal coding tools without worker tools. Read-only requests keep a
 smaller inspection surface. Explicit `payload.planner_allowed_tools` selects
 from that same catalog, including optional workers when authorized.
 
@@ -26,7 +26,7 @@ The existing MCP inventory/call path remains for external tools.
 | Context projection | enabled | Use the configured model window and reserve output space; preserve durable results. `planner_context_window_tokens` may narrow the window. |
 
 Output truncation respects UTF-8 boundaries. Large complete outputs use
-validated MoonFort artifact references; IDs are not interpreted as host paths.
+validated MoonFort artifact references. IDs are not interpreted as host paths.
 The precise limits and result retrieval behavior remain in the tool contracts.
 
 ## Measurements and checks
@@ -34,7 +34,7 @@ The precise limits and result retrieval behavior remain in the tool contracts.
 `planner_metrics` records compiled request/schema size, tool counts, reported
 provider tokens/cache reads, model-call wall elapsed time and outer transport
 retry count. It is attached to the existing final planner event, including an
-empty response. Conversation usage sums these durable observations once;
+empty response. Conversation usage sums these durable observations once.
 compacted historical plans and repeated receipts cannot overwrite the total.
 The existing daemon UUID source distinguishes responses sharing a timestamp.
 
@@ -46,7 +46,7 @@ provider usage remains unmeasured. The compiled request size is not the final
 provider HTTP body, and the outer retry count excludes internal transport
 fallbacks. There is no price estimate or claim that all billed attempts were
 observed. Existing error/tool/result records and offline replay remain the
-source for failure analysis; no always-on evaluator was added.
+source for failure analysis. No always-on evaluator was added.
 
 The native catalog regression checks required capabilities across task
 languages, stable ordering, explicit tool selection and read-only behavior.

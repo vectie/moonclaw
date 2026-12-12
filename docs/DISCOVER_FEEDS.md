@@ -26,7 +26,7 @@ The command never fetches the page or any candidate, never executes scripts, and
 The output contains:
 
 - `page_url`: the supplied page URL, with its fragment removed
-- `base_url`: the effective first base address; this JSON key is omitted if the first base is unsupported (the host API returns `None`)
+- `base_url`: the effective first base address. This JSON key is omitted if the first base is unsupported (the host API returns `None`)
 - `providers`: entries compatible with the existing resource-provider registry, including endpoint, title, declared MIME type, source-page reference and ready-to-use `read_feed` arguments
 - `duplicate_links`, `rejected_links`, and warnings for unsupported candidate URLs
 
@@ -42,7 +42,7 @@ Then explicitly request a source through the existing reader:
 flock "$NATIVE_LOCK" moon run cmd/read_feed --frozen --target native --strip -j 1 --target-dir "$MOON_TARGET_DIR" -- /path/to/workspace '{"source":"provider://research-1","query":"climate"}' --markdown > climate.md
 ```
 
-Discovery creates no permission or subscription. Existing runtime resource permissions apply when a source is subsequently read. Its format is detected from the fetched content. Private or tokenized URLs can carry secrets in the page URL, accepted endpoint paths or queries; inspect output before sharing. Rejected URLs are omitted from warnings.
+Discovery creates no permission or subscription. Existing runtime resource permissions apply when a source is subsequently read. Its format is detected from the fetched content. Private or tokenized URLs can carry secrets in the page URL, accepted endpoint paths or queries. Inspect output before sharing. Rejected URLs are omitted from warnings.
 
 ## Supported saved HTML
 
@@ -52,9 +52,9 @@ Single-quoted, double-quoted and unquoted attributes are supported. The first du
 
 The first `base href` applies to all candidates, including earlier links. Later base tags are ignored. Relative base addresses resolve against the supplied page URL. If the first base is unsupported, relative candidates are rejected visibly while independently absolute HTTP(S) candidates remain usable.
 
-Absolute, protocol-relative, root-relative, directory-relative, parent-relative and query-only references are supported. Literal dot segments are removed and HTTP(S) scheme case is normalized. Fragments are removed; queries, host case, percent escapes and repeated path slashes are preserved. Empty/fragment-only candidate hrefs, non-HTTP(S) schemes, userinfo, whitespace, controls, backslashes, quotes and angle brackets are rejected. This conservative resolver is not a complete browser/WHATWG URL parser or reachability validator; percent-encoded dot segments, IDNA and default-port equivalence are not normalized. It does not block private or loopback hosts, because discovery performs no network access.
+Absolute, protocol-relative, root-relative, directory-relative, parent-relative and query-only references are supported. Literal dot segments are removed and HTTP(S) scheme case is normalized. Fragments are removed. Queries, host case, percent escapes and repeated path slashes are preserved. Empty/fragment-only candidate hrefs, non-HTTP(S) schemes, userinfo, whitespace, controls, backslashes, quotes and angle brackets are rejected. This conservative resolver is not a complete browser/WHATWG URL parser or reachability validator. Percent-encoded dot segments, IDNA and default-port equivalence are not normalized. It does not block private or loopback hosts, because discovery performs no network access.
 
-Input is limited to 4 Mi UTF-16 code units after a whole-file read. URL references and resolved URLs are limited to 8,192 UTF-16 code units, including the supplied page URL and base href. At most 256 matching candidate links are allowed, including duplicates and rejected URLs; excess candidates fail rather than silently truncate. A valid page with no candidates returns an empty provider array. There is no crawling, authentication, automatic registration, archive merge, background refresh, execution-completion claim or owner acceptance.
+Input is limited to 4 Mi UTF-16 code units after a whole-file read. URL references and resolved URLs are limited to 8,192 UTF-16 code units, including the supplied page URL and base href. At most 256 matching candidate links are allowed, including duplicates and rejected URLs. Excess candidates fail instead of silently truncate. A valid page with no candidates returns an empty provider array. There is no crawling, authentication, automatic registration, archive merge, background refresh, execution-completion claim or owner acceptance.
 
 ## Synthetic verification
 

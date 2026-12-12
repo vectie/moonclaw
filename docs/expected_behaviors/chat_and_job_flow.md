@@ -121,8 +121,8 @@ Expected behavior after confirmation:
   - current step
   - progress
   - elapsed time
-- if the workflow has 3 steps, status should report `0/3`, `1/3`, `2/3`, `3/3` rather than `0/0`
-- new ids should be readable and time-prefixed rather than opaque UUIDs when possible
+- if the workflow has 3 steps, status should report `0/3`, `1/3`, `2/3`, `3/3` instead of `0/0`
+- new ids should be readable and time-prefixed instead of opaque UUIDs when possible
 
 ## Notifications
 
