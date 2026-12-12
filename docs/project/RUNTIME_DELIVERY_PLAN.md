@@ -83,6 +83,25 @@ moon info && moon fmt
 git diff --check
 ```
 
+## Local verification · 12 December 2026
+
+All five phases passed their local checks. On the integrated source at
+`817e2b2e`, the native suite passed 1,861 tests and the Rabbita JavaScript
+suite passed 75. Native type checking, interface generation, formatting and
+`git diff --check` passed. Regenerating the interfaces left no changes.
+
+The built proposal CLI was also exercised with temporary stores and synthetic
+records. Two lookups preserved the metadata file's inode, size and modification
+time. Batch lookup isolated a wrong home and a wrong attempt. Report retrieval
+returned the original bytes, rejected a different revision and detected
+changed content. A quota response omitted the raw body. A legacy retry
+checkpoint surfaced as `inspect_checkpoint`.
+
+These checks used offline fixtures. The opt-in delayed MoonGate integration,
+a live provider batch and long-running deployment tests remain separate
+operational checks. The [product maturity and release gates](../PRODUCT_CONTRACT.md)
+are unchanged.
+
 ## Boundaries
 
 Keep one execution loop, existing stores and journals. Avoid extra model
