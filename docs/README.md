@@ -75,6 +75,10 @@ and MoonLib defines shared paths.
 
 ## Implementation Direction
 
+The [December 2026 MoonClaw runtime review](project/MOONCLAW_RUNTIME_REVIEW_2026-12-12.md)
+records findings and proposed acceptance tests for status queries, recovery,
+retry deadlines and output identity.
+
 For MoonCode, reuse the current loop, journal, continuation, tool results, and
 `finish`. Keep one primary agent, one task definition, and one completion
 decision. Return repairable errors to that agent; request human input only for
