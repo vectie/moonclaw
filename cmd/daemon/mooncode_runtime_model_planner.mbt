@@ -235,6 +235,7 @@ async fn mooncode_runtime_turn_model_chat(
   model : @model.Model,
   request : @openai.Request,
   command : Json,
+  next_round~ : () -> String? = () => None,
   on_text_delta~ : (String) -> Unit = _ => (),
   on_reasoning_delta~ : (String) -> Unit = _ => (),
 ) -> (@openai.ChatCompletion, String, Int32, Int32) {
@@ -251,6 +252,7 @@ async fn mooncode_runtime_turn_model_chat(
         ),
         on_text_delta~,
         on_reasoning_delta~,
+        next_round~,
       ),
     ) catch {
       error => {
@@ -1374,13 +1376,16 @@ async fn Daemon::mooncode_runtime_model_round(
         on_reasoning => {
           with_mooncode_reply_stream(
             on_delta => {
-              mooncode_runtime_turn_model_chat(
-                model,
-                request,
-                command,
-                on_text_delta=on_delta,
-                on_reasoning_delta=on_reasoning,
-              )
+              self.with_gateway_progress(command, model.base_url, next_round => {
+                mooncode_runtime_turn_model_chat(
+                  next_round~,
+                  model,
+                  request,
+                  command,
+                  on_text_delta=on_delta,
+                  on_reasoning_delta=on_reasoning,
+                )
+              })
             },
             chunk => {
               let binding = self.mooncode_binding_for_session(session_id)

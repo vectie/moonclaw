@@ -1,5 +1,15 @@
 # Runtime handoff
 
+## MoonGate waiting feedback — 2026-12-12
+
+The transport attempt owns the random round key, not the session or message.
+Regenerate it on retries and Responses → Chat fallback. Poll only the existing
+loopback MoonGate endpoint after 1.5 s; a progress error must not retry the
+model. Project changes via the existing command ID. Queued turns omit work:
+advance to running on a progress event, clear transient state on completion,
+and never infer a missing request from some other turn's latest success.
+The opt-in daemon test expects MoonGate's isolated UI fixture with Lunar connected.
+
 ## ACP live text / session reuse — 2026-11-25
 
 Cluster runtime is now **0.1.7-acp.5**, not the historical acp.4 below. MoonGate

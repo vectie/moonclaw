@@ -1,4 +1,36 @@
 ///|
+async test "correlation is local to MoonGate, never a model parameter" {
+  for
+    base in [
+      "http://127.0.0.1:15733/openclaw/v1", "https://other.invalid/openclaw/v1",
+    ] {
+    let model = @model.new(
+      api_key="",
+      base_url=base,
+      name="test",
+      safe_zone_tokens=16000,
+    )
+    let _ = chat(
+      model~,
+      chat_completion(model="test", messages=[], stream=false),
+      round_key="fixture-only",
+      transport=(request, _) => {
+        assert_eq(
+          request.headers.get("X-MoonGate-Round"),
+          if base.has_prefix("http:") {
+            Some("fixture-only")
+          } else {
+            None
+          },
+        )
+        assert_false(request.body.contains("fixture-only"))
+        transport_fixture_completion("ok")
+      },
+    )
+  }
+}
+
+///|
 fn transport_fixture_completion(content : String) -> ChatCompletion raise {
   @json.from_json({
     "id": "hermetic-serialized-transport",
