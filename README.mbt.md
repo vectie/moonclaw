@@ -1,5 +1,7 @@
 # MoonClaw
 
+[中文文档](README_CN.md)
+
 > **Platform · advanced local alpha.** Read the
 > [product contract](docs/PRODUCT_CONTRACT.md) for the single-runtime boundary,
 > authority model, capability status and release gates.
