@@ -1,0 +1,43 @@
+///|
+// Characterize a queued gateway launch after a second manager cancelled.
+// The empty workflow has no provider or tools.
+async test "gateway launch observes a stale pending run after peer cancellation" {
+  @fsx.with_temporary_directory("gateway-stale-start-XXXXXX", dir => {
+    let gateway = Gateway::new(port=0, cwd=dir[:], home=dir[:], auth={
+      token: Some("fixture"),
+      _password: None,
+    })
+    defer gateway.httpx.close()
+    let runtime = gateway.job_runtime()
+    runtime.register_definition({
+      id: "example",
+      kind: "generic",
+      enabled: true,
+      config: { "workspace": dir },
+      schedule: None,
+      retry_policy: None,
+      workflow_id: Some("empty"),
+      created_at: 1,
+      updated_at: 1,
+      tags: [],
+    })
+    runtime.register_workflow({
+      id: "empty",
+      kind: "generic",
+      steps: [],
+      output_bindings: [],
+    })
+    guard runtime.create_run("queued", "example", Manual, 100) is Ok(_) else {
+      fail("setup")
+    }
+    let peer = @job.RuntimeManager::new(root=runtime.store().root_dir())
+    peer.load()
+    assert_true(
+      peer.cancel_run("queued", 110) is Some({ status: Cancelled, .. }),
+    )
+    assert_true(runtime.store().inspect_run("queued").0.status is Cancelled)
+    gateway.execute_job_run_async("queued")
+    let (run, _) = peer.store().inspect_run("queued")
+    inspect(run.status.to_json().stringify(), content="\"Succeeded\"")
+  })
+}

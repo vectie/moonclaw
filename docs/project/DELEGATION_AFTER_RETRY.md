@@ -10,6 +10,10 @@ recorded retry and open the selected revision. The caller can do this
 without another model call or a search through unrelated runs. See the
 [CLI walkthrough](../external_proposal_packet.md#reconnect-and-open-an-exact-report).
 
+The [follow-up review of request continuity](REQUEST_CONTINUITY.md)
+reproduces gaps in queued launch, input persistence and replay after a
+successful tool call. It records proposals for the next iteration.
+
 ## What changed for the caller
 
 A researcher submits an analysis, disconnects and returns tomorrow. The

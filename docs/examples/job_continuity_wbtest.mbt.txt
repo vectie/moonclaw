@@ -1,0 +1,281 @@
+///|
+// These tests characterize 2cce61ab. A passing assertion can describe an
+// undesirable observation. All writes, calls and identities are fixtures.
+async test "workspace preparation after a peer cancellation" {
+  @fsx.with_temporary_directory("stale-prepare-XXXXXX", root => {
+    let runtime = RuntimeManager::new(root=root + "/store")
+    let peer = RuntimeManager::new(root=root + "/store")
+    let definition = {
+      ..runtime_definition(schedule=None),
+      config: { "workspace": root },
+    }
+    runtime.register_definition(definition)
+    guard runtime.create_run("r", "job-1", Manual, 100) is Ok(stale) else {
+      fail("setup")
+    }
+    peer.load()
+    assert_true(peer.cancel_run("r", 110) is Some({ status: Cancelled, .. }))
+    assert_true(runtime.store().inspect_run("r").0.status is Cancelled)
+    assert_true(runtime.store().claim_execution(stale) is None)
+    let prepared = prepare_run_workspace(runtime.store(), definition, stale)
+    assert_true(peer.store().inspect_run("r").0.status is Pending)
+    let lease = runtime.store().claim_execution(prepared).unwrap()
+    lease.close()
+  })
+}
+
+///|
+async test "finished local tool followed by a temporary error" {
+  @fsx.with_temporary_directory("tool-retry-XXXXXX", root => {
+    let engine = analysis_test_engine(
+      root + "/store",
+      AnalysisStepConfig::new(
+        prompt="Write once",
+        cwd=Some(root),
+        enable_tools=true,
+        metadata={ "disable_adaptive": true },
+      ),
+    )
+    let runtime = engine.runtime
+    let wf = runtime.store().get_workflow("workflow.analysis").unwrap()
+    runtime.register_workflow({
+      ..wf,
+      steps: [
+        {
+          ..wf.steps[0],
+          retry_policy: Some({ max_attempts: 2, backoff_ms: Some(0), }),
+        },
+      ],
+    })
+    let writes = Ref(0)
+    engine.register_handler(
+      analysis_step_handler(
+        runtime~,
+        executor=AnalysisExecutor::new(run=async fn(request) {
+          let tool = @ai.tool_call(id="write-fixture", name="write")
+          checkpoint_analysis_tool(request, tool, "start")
+          writes.val += 1
+          checkpoint_analysis_tool(request, tool, "finish")
+          if writes.val == 1 {
+            return Err("temporary")
+          }
+          Ok({
+            model_name: "fixture",
+            content: "done",
+            conversation_id: None,
+            usage: Some(@ai.usage(input_tokens=4, output_tokens=2)),
+            metadata: {},
+          })
+        }),
+      ),
+    )
+    guard engine.execute_run("run-analysis-1", () => 1000) is Ok(result) else {
+      fail("execution")
+    }
+    assert_eq(writes.val, 2)
+    assert_true(
+      result.steps[0].metrics is { "calls": 1, "total_tokens": 6, .. },
+    )
+    assert_eq(result.steps[0].retry_count, 1)
+    assert_true(result.run.status is Succeeded)
+  })
+}
+
+///|
+async test "a definition retry re-enters the successful prefix without the original input" {
+  @fsx.with_temporary_directory("prefix-retry-XXXXXX", root => {
+    for change in [false, true] {
+      let root = root + (if change { "/changed" } else { "/same" })
+      let workflow = WorkflowDefinition::{
+        id: "flow",
+        kind: "fixture",
+        steps: [
+          {
+            id: "publish",
+            kind: "test.write",
+            config: { "revision": "A" },
+            retry_policy: None,
+          },
+          {
+            id: "summarize",
+            kind: "test.summarize",
+            config: {},
+            retry_policy: None,
+          },
+        ],
+        output_bindings: ["summarize"],
+      }
+      let engine = workflow_test_engine_with_definition(root, workflow, {
+        ..workflow_test_definition(workflow.id),
+        retry_policy: Some({ max_attempts: 1, backoff_ms: Some(100), }),
+      })
+      let seen : Array[(Json?, Json)] = []
+      engine.register_handler(
+        WorkflowStepHandler::new(kind="test.write", run=fn(ctx) {
+          seen.push((ctx.initial_input, ctx.step.config))
+          Ok(WorkflowStepResult::new(output={ "record": "saved" }))
+        }),
+      )
+      engine.register_handler(
+        WorkflowStepHandler::new(kind="test.summarize", run=fn(ctx) {
+          if ctx.run.attempt == 1 {
+            return Err("temporary")
+          }
+          Ok(WorkflowStepResult::new(output={ "result": "ok" }))
+        }),
+      )
+      let seed : Json = { "source": "original" }
+      assert_true(
+        engine.execute_run(
+          "run-workflow-1",
+          () => 100,
+          initial_input=Some(seed),
+        )
+        is Err(_),
+      )
+      let runtime = engine.runtime
+      assert_true(
+        runtime.store().get_step_run("run-workflow-1", "publish")
+        is Some({ status: Succeeded, .. }),
+      )
+      if change {
+        runtime.register_workflow({
+          ..workflow,
+          steps: [
+            { ..workflow.steps[0], config: { "revision": "B" }, },
+            workflow.steps[1],
+          ],
+        })
+      }
+      guard runtime.trigger_due_definitions(201, () => "retry") is [next] else {
+        fail("missing retry")
+      }
+      assert_true(
+        engine.execute_run(next.id, () => 300)
+        is Ok({ run: { status: Succeeded, .. }, .. }),
+      )
+      assert_true(
+        seen
+        is [
+          (Some({ "source": "original", .. }), { "revision": "A", .. }),
+          (None, { "revision": String(v), .. }),
+        ] &&
+        v == (if change { "B" } else { "A" }),
+      )
+    }
+  })
+}
+
+///|
+async test "a oneoff binds the packet but can read a changed page and holds the home lock" {
+  @fsx.with_temporary_directory("input-revision-XXXXXX", root => {
+    let app = oneoff_test_app(root)
+    let path = oneoff_test_packet(root, "source-a", "Read the captured source")
+    guard app.start_external_oneoff_file(path, execute=false) is Ok(pending) else {
+      fail("setup")
+    }
+    @fsx.write_to_file(root + "/input/source.md", "Changed bytes")
+    let seen = Ref("")
+    let locked = Ref(false)
+    let executor = AnalysisExecutor::new(run=async fn(request) {
+      let other = @fs.open(
+        app.runtime().store().root_dir() + "/oneoff/initialize.lock",
+        mode=ReadWrite,
+      )
+      defer other.close()
+      locked.val = !other.try_lock(Exclusive)
+      seen.val = @fsx.read_file(request.cwd + "/input/source.md")
+      Ok({
+        model_name: "fixture",
+        content: seen.val,
+        conversation_id: None,
+        usage: None,
+        metadata: {},
+      })
+    })
+    guard app.start_external_oneoff_file(path, analysis_executor=Some(executor))
+      is Ok(done) else {
+      fail("execution")
+    }
+    assert_eq(done.run_id, pending.run_id)
+    assert_eq(done.status, "Succeeded")
+    assert_eq(seen.val, "Changed bytes")
+    assert_true(locked.val)
+    let store = app.runtime().store()
+    let (run, steps) = store.inspect_run(done.run_id)
+    let receipt = store.run_receipt(run, steps)
+    guard receipt
+      is {
+        "reports": [{ "artifact_id": String(id), "step_id": String(step), .. }],
+        ..
+      } else {
+      fail("report")
+    }
+    guard store.read_report(receipt, step) is { "content": "Changed bytes", .. } else {
+      fail("first read")
+    }
+    @fsx.remove(store.get_artifact(id).unwrap().path)
+    assert_true(
+      store.inspect_batch([receipt]) is [{ "attention": "ready", .. }],
+    )
+    let refused = try {
+      ignore(store.read_report(receipt, step))
+      false
+    } catch {
+      _ => true
+    }
+    assert_true(refused)
+  })
+}
+
+///|
+async test "detached input failure leaves a claimable pending run and draft proposal" {
+  @fsx.with_temporary_directory("missing-intake-XXXXXX", root => {
+    let app = oneoff_test_app(root)
+    let path = oneoff_test_packet(root, "input", "Analyze the captured source")
+    guard parse_external_proposal_packet_text(@fsx.read_file(path))
+      is Ok(packet) else {
+      fail("packet")
+    }
+    guard app.import_external_proposal_packet(packet, path) is Ok(imported) else {
+      fail("import")
+    }
+    let proposal = {
+      ..imported.proposal,
+      profile_metadata: merge_json_metadata(
+        imported.proposal.profile_metadata,
+        { "job_intake": { "source": "approved" } },
+      ),
+    }
+    let store = app.runtime().store()
+    store.save_job_proposal(proposal)
+    @fsx.write_to_file(
+      detached_run_input_dir(root),
+      "fixture blocks input persistence",
+    )
+    let launched = Ref(false)
+    let result = app.confirm_proposal_and_launch(
+      proposal,
+      proposal.id,
+      detached_exec_path="/bin/true",
+      spawn_runner=fn(_, _) { launched.val = true },
+    )
+    guard result is Err(error) else { fail("expected input persistence error") }
+    assert_true(error.contains("input"))
+    assert_false(launched.val)
+    let peer = RuntimeManager::new(root=store.root_dir())
+    peer.load()
+    assert_true(
+      peer.store().get_job_proposal(proposal.id) is Some({ status: Draft, .. }),
+    )
+    guard peer.store().list_runs() is [run] && run.status is Pending else {
+      fail("pending")
+    }
+    assert_eq(
+      @fsx.read_file(detached_run_input_dir(root)),
+      "fixture blocks input persistence",
+    )
+    let lease = peer.store().claim_execution(run).unwrap()
+    lease.close()
+  })
+}
