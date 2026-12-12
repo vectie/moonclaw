@@ -7,6 +7,13 @@ for read-only inspection. Save the submission response, refresh it with
 `proposal batch` in the same store, then use `proposal report` to verify a
 selected completed report. Existing import and status JSON fields remain.
 
+Refresh the original receipt even if its first attempt failed. Read
+`request_action` and select `latest` when present. Use `proposal batch
+--grouped` to find cases that need intervention. Wait for a requested stop
+to settle and reconcile uncertain tool changes before reissuing work.
+See [delegation after retry](DELEGATION_AFTER_RETRY.md) for the replay and
+accounting limits.
+
 During upgrades, leave old retry checkpoints with ambiguous timestamps on
 hold. Reconcile the original effects and authorize a fresh manual run only
 when safe. It clears the previous retry state. New deadlines survive signed

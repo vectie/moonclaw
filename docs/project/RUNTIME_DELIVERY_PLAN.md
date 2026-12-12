@@ -106,7 +106,9 @@ are unchanged.
 
 The [delegation review at 88d7a600](DELEGATION_AFTER_RETRY.md) records five
 additional probes covering concurrent retries, cancellation, reconnecting,
-artifact reuse and whole-step usage. Their proposed fixes remain open.
+artifact reuse and whole-step usage. The follow-up
+[delivery record](DELEGATION_AFTER_RETRY.md#delivery-record) describes the
+implemented behavior and its replay tests.
 
 ## Boundaries
 

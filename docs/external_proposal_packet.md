@@ -50,7 +50,7 @@ moonclaw proposal import packet.json --home "$ROOT" --confirm --json > launch.js
 
 jq -s '.' launch.json > requests.json
 moonclaw proposal batch requests.json --home "$ROOT" > current.json
-jq '.[] | {run_id, status, terminal, action, failure, retry, reports}' current.json
+jq '.[] | {run_id, status, request_action, attention, latest}' current.json
 ```
 
 For a larger batch, give `jq -s` each saved response in the desired order.
@@ -58,11 +58,18 @@ The batch reader accepts both response objects and bare receipts. A row with
 `action=check_reference` failed lookup or identity validation. The other
 rows still resolve. Repeat the batch command to refresh status. It never
 starts work or searches other homes. If you used `--store-home` with oneoff,
-pass the same store home to each inspection command.
+pass the same store home to each inspection command and to `proposal cancel`.
+
+Add `--grouped` to `proposal batch` for an object keyed by the attention
+needed. Only populated groups appear. `inspect` includes interrupted work
+and unresolved references. `input` needs a prerequisite or answer. `review`
+has a report marked for review or blocked. `ready` has a report to open.
+`waiting` covers pending work, scheduled retries and outstanding stops.
+`closed` contains cancellations. Use the default array for the example below.
 
 ```sh
 # Select a completed row and choose one of its listed step IDs
-jq -e '.[0] | select(.status == "Succeeded" and (.reports | length > 0))' current.json > done.json
+jq -e '.[0] | (.latest // .) | select(.status == "Succeeded" and (.reports | length > 0))' current.json > done.json
 step=$(jq -er '.reports[0].step_id' done.json)
 moonclaw proposal report done.json --step "$step" --home "$ROOT" > report.json
 jq -ej 'select(.verified == true) | .content' report.json > report.md
@@ -81,6 +88,18 @@ the selected store. Use batch with the original receipt to validate scope.
   run ID and attempt. New runs persist the scope beside the metadata. Older
   stores derive it from the resolved store root, so moving a legacy store
   invalidates old references. Possession of a receipt grants no authority.
+- `status`, `action` and `reports` describe the selected attempt. Follow
+  `request_action` to decide what to do now. When a recorded retry exists,
+  `successors` lists the attempt summaries and `latest` holds the exact
+  receipt for the last one. Select that receipt explicitly to open its report.
+  Older unlinked attempts and unrelated manual runs stay separate.
+- `inspect_claim` means a retry was reserved and its run record is missing.
+  Refresh after scheduler recovery. `check_reference` means identity could
+  not be established. Never submit again on either signal alone.
+- `cancellation_requested` means the worker still needs to acknowledge
+  the stop. Refresh the receipt to see the terminal outcome. A cancellation
+  cannot undo a tool change. For `reconcile_effect`, check with the tool
+  or provider owner before repeating work.
 - `terminal` describes this attempt. A failed attempt may have
   `action=await_retry` with a separate `retry.deadline_ms` in decimal Unix
   milliseconds. `inspect_checkpoint` means the saved timing needs attention.
@@ -91,6 +110,12 @@ the selected store. Use batch with the original receipt to validate scope.
   artifact identity, version and SHA-256 before returning verified UTF-8
   content up to 16 MiB. It fails on a missing or changed revision.
   Older steps without a pinned revision remain visible in full status.
+  A reused report carries `producer_run_id`. Opening it rechecks that run,
+  its step and the original bytes.
+- `usage` summarizes executor calls and tokens by analysis step. A null
+  total means some usage is unknown. See step metrics in full status for
+  individual calls and the known subtotal. A budget stop during optional
+  analysis can leave a completed report marked for review.
 - `result_decision` records the analysis label. `decision_source` distinguishes
   execution metadata, configuration, inferred text and the compatibility
   default. Set analysis metadata `require_explicit_decision: true` to send
