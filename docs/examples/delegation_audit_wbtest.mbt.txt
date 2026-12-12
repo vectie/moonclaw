@@ -1,0 +1,210 @@
+///|
+async test "audit one retry obligation seen by two managers" {
+  @fsx.with_temporary_directory("retry-probe-XXXXXX", root => {
+    let first = RuntimeManager::new(root~)
+    first.register_definition(runtime_definition(schedule=None))
+    ignore(first.create_run("original", "job-1", Manual, 100))
+    ignore(first.mark_run_started("original", 110))
+    ignore(first.mark_run_failed("original", 200, "temporary"))
+    let second = RuntimeManager::new(root~)
+    second.load()
+    let a = first.trigger_due_definitions(300, () => "retry-a")
+    let b = second.trigger_due_definitions(301, () => "retry-b")
+    let reopened = RuntimeManager::new(root~)
+    reopened.load()
+    let count = reopened
+      .store()
+      .list_runs()
+      .filter(r => r.retry_of == Some("original") && r.attempt == 2)
+      .length()
+    println(
+      "RETRY first=\{a.length()} second=\{b.length()} durable_attempt_2=\{count}",
+    )
+    assert_eq(count, 1)
+  })
+}
+
+///|
+async test "audit cancellation when a writer owns the lease" {
+  @fsx.with_temporary_directory("cancel-probe-XXXXXX", root => {
+    let owner = RuntimeManager::new(root~)
+    owner.register_definition(runtime_definition(schedule=None))
+    guard owner.create_run("original", "job-1", Manual, 100) is Ok(run) else {
+      fail("setup")
+    }
+    let lease = owner.store().claim_execution(run).unwrap()
+    defer lease.close()
+    ignore(owner.mark_run_started("original", 110))
+    let other = RuntimeManager::new(root~)
+    other.load()
+    ignore(other.cancel_run("original", 120))
+    let before = other.store().inspect_run("original").0
+    ignore(owner.mark_run_succeeded("original", 130))
+    let after = other.store().inspect_run("original").0
+    println(
+      "CANCEL observed=\{before.status.to_json().stringify()} later=\{after.status.to_json().stringify()}",
+    )
+    assert_false(before.status is Cancelled && after.status is Succeeded)
+  })
+}
+
+///|
+async test "audit skipped analysis when the previous artifact is missing" {
+  @fsx.with_temporary_directory("reuse-probe-XXXXXX", root => {
+    let config = AnalysisStepConfig::new(
+      prompt="Analyze changed inputs",
+      policy=AnalysisPolicy::new(skip_if_artifact_exists=true),
+      artifacts=AnalysisArtifactConfig::new(logical_key=Some("sample")),
+      metadata={ "disable_adaptive": true },
+    )
+    let engine = analysis_test_engine(root, config)
+    let store = engine.runtime.store()
+    let artifact = ArtifactStore::new(store~).write(
+      ArtifactWriteRequest::new(
+        run_id="earlier",
+        job_id="job.analysis",
+        artifact_type="analysis.report",
+        logical_key=Some("sample"),
+        content="Old bytes",
+      ),
+      "old",
+      100,
+    )
+    @fsx.remove(artifact.path)
+    let calls = Ref(0)
+    engine.register_handler(
+      analysis_step_handler(
+        runtime=engine.runtime,
+        executor=AnalysisExecutor::new(run=fn(_) {
+          calls.val += 1
+          Err("fixture was invoked")
+        }),
+        now=() => 200,
+      ),
+    )
+    let result = engine.execute_run("run-analysis-1", () => 200)
+    let (run, steps) = store.inspect_run("run-analysis-1")
+    println(
+      "REUSE calls=\{calls.val} receipt=\{store.run_receipt(run,steps).stringify()}",
+    )
+    assert_false(result is Ok(_) && calls.val == 0)
+  })
+}
+
+///|
+async test "audit adaptive calls counted in step usage" {
+  @fsx.with_temporary_directory("usage-probe-XXXXXX", root => {
+    let config = AnalysisStepConfig::new(
+      prompt="Summarize the input",
+      policy=AnalysisPolicy::new(max_total_tokens=Some(50)),
+    )
+    let engine = analysis_test_engine(root, config)
+    let calls = Ref(0)
+    engine.register_handler(
+      analysis_step_handler(
+        runtime=engine.runtime,
+        executor=AnalysisExecutor::new(run=fn(_) {
+          calls.val += 1
+          let content = match calls.val {
+            1 => "A plain answer"
+            2 => "Unparseable judgment"
+            _ => "{\"verdict\":\"completed\"}"
+          }
+          Ok({
+            model_name: "fixture",
+            content,
+            conversation_id: None,
+            usage: Some(@ai.usage(input_tokens=20, output_tokens=10)),
+            metadata: {},
+          })
+        }),
+        now=() => 200,
+      ),
+    )
+    ignore(engine.execute_run("run-analysis-1", () => 200))
+    let (run, steps) = engine.runtime.store().inspect_run("run-analysis-1")
+    println(
+      "USAGE calls=\{calls.val} measured=\{calls.val*30} status=\{run.status.to_json().stringify()} metrics=\{steps[0].metrics.stringify()}",
+    )
+    assert_true(
+      steps[0].metrics is { "total_tokens": Number(n, ..), .. } &&
+      n == (calls.val * 30).to_double(),
+    )
+  })
+}
+
+///|
+async test "audit reconnect with a receipt after retry success" {
+  @fsx.with_temporary_directory("resume-probe-XXXXXX", root => {
+    let manager = RuntimeManager::new(root~)
+    manager.register_definition(runtime_definition(schedule=None))
+    ignore(manager.create_run("original", "job-1", Manual, 100))
+    ignore(manager.mark_run_started("original", 110))
+    let failed = manager.mark_run_failed("original", 200, "temporary").unwrap()
+    let original = manager.store().run_receipt(failed, [])
+    guard manager.trigger_due_definitions(300, () => "recovery") is [_] else {
+      fail("setup")
+    }
+    ignore(manager.mark_run_started("recovery", 310))
+    ignore(manager.mark_run_succeeded("recovery", 340))
+    let reader = SystemStore::new(root~)
+    let updated = reader.inspect_batch([original])[0]
+    println(
+      "RECONNECT initial=\{original.stringify()} refreshed=\{updated.stringify()}",
+    )
+    assert_true(updated.stringify().contains("recovery"))
+  })
+}
+
+///|
+async test "control compare paths to the same plain answer" {
+  @fsx.with_temporary_directory("control-probe-XXXXXX", root => {
+    let counts : Array[Int32] = []
+    for mode in ["direct", "judgment", "repair"] {
+      let engine = analysis_test_engine(
+        @pathx.join(root, mode),
+        AnalysisStepConfig::new(prompt="Summarize the input", metadata={
+          "disable_adaptive": mode == "direct",
+        }),
+      )
+      let calls = Ref(0)
+      engine.register_handler(
+        analysis_step_handler(
+          runtime=engine.runtime,
+          executor=AnalysisExecutor::new(run=fn(_) {
+            calls.val += 1
+            let content = if calls.val == 1 {
+              "A plain answer"
+            } else if mode == "repair" && calls.val == 2 {
+              "Unparseable judgment"
+            } else {
+              "{\"verdict\":\"completed\"}"
+            }
+            Ok({
+              model_name: "fixture",
+              content,
+              conversation_id: None,
+              usage: Some(@ai.usage(input_tokens=20, output_tokens=10)),
+              metadata: {},
+            })
+          }),
+          now=() => 200,
+        ),
+      )
+      guard engine.execute_run("run-analysis-1", () => 200) is Ok(done) else {
+        fail("setup")
+      }
+      let store = engine.runtime.store()
+      let receipt = store.run_receipt(done.run, done.steps)
+      let report = store.read_report(receipt, "analyze")
+      assert_true(
+        report is { "verified": true, "content": "A plain answer", .. },
+      )
+      counts.push(calls.val)
+      println(
+        "CONTROL mode=\{mode} calls=\{calls.val} measured=\{calls.val*30} metrics=\{done.steps[0].metrics.stringify()}",
+      )
+    }
+    assert_eq(counts, [1, 2, 3])
+  })
+}

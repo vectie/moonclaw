@@ -102,6 +102,12 @@ a live provider batch and long-running deployment tests remain separate
 operational checks. The [product maturity and release gates](../PRODUCT_CONTRACT.md)
 are unchanged.
 
+## Follow-up after delivery
+
+The [delegation review at 88d7a600](DELEGATION_AFTER_RETRY.md) records five
+additional probes covering concurrent retries, cancellation, reconnecting,
+artifact reuse and whole-step usage. Their proposed fixes remain open.
+
 ## Boundaries
 
 Keep one execution loop, existing stores and journals. Avoid extra model
