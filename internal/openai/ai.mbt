@@ -56,15 +56,17 @@ pub fn error_retry_after_ms(error : Error) -> Int32? {
 ///|
 pub fn error_is_transient(error : Error) -> Bool {
   match error {
-    HttpError(code~, body~) | HttpRetryError(code~, body~, ..) => {
-      let class = http_error_class(code, body)
-      class == "server_overloaded" ||
-      class == "request_burst" ||
-      class == "rate_limited" ||
-      class == "transient_http"
-    }
+    HttpError(code~, body~) | HttpRetryError(code~, body~, ..) =>
+      transient_class(http_error_class(code, body))
     _ => false
   }
+}
+
+///|
+fn transient_class(value : String) -> Bool {
+  ["server_overloaded", "request_burst", "rate_limited", "transient_http"].contains(
+    value,
+  )
 }
 
 ///|

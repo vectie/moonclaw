@@ -79,3 +79,47 @@ async test "execute_tool preserves unknown tool response in history" (
     )
   })
 }
+
+///|
+async test "failed first turn and cancellation survive conversation reload" (
+  t : @test.Test,
+) {
+  @mock.run(t, mock => {
+    let home = mock.cwd.path()
+    let agent = new(
+      @model.Model::new(
+        api_key="",
+        base_url="https://example.invalid/v1",
+        name="fixture",
+        safe_zone_tokens=4096,
+      ),
+      uuid=mock.uuid,
+      home~,
+      cwd=home,
+      logger=mock.logger,
+      user_message="check",
+    )
+    defer agent.close()
+    let failed = agent.persist_failure(
+      ["HttpError", { "code": 429, "body": "{}" }],
+      cancelled=false,
+    )
+    let manager = @conversation.Manager::new(
+      uuid=mock.uuid,
+      home~,
+      logger=mock.logger,
+    )
+    let first = manager.load(agent.history.id()).unwrap()
+    assert_true(first.events().last().unwrap().to_json() == failed.to_json())
+    let cancelled = agent.persist_failure(Json::null(), cancelled=true)
+    let restarted = @conversation.Manager::new(
+      uuid=mock.uuid,
+      home~,
+      logger=mock.logger,
+    )
+    let second = restarted.load(agent.history.id()).unwrap()
+    assert_true(
+      second.events().last().unwrap().to_json() == cancelled.to_json(),
+    )
+  })
+}

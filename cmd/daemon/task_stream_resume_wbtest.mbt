@@ -72,3 +72,46 @@ test "task stream content cap preserves valid UTF-8" {
   assert_true(capped.contains("answer projection truncated"))
   assert_eq(@encoding/utf8.decode(@encoding/utf8.encode(capped)), capped)
 }
+
+///|
+test "task stream redacts quota details and separates temporary failures" {
+  let body : Json = {
+    "error": {
+      "code": "AccountQuotaExceeded",
+      "message": "private reset at 2026-12-31 00:00:00 +0800",
+      "request_id": "secret",
+    },
+  }
+  let quota = task_stream_project(
+    task_stream_test_event(
+      Failed([
+        "HttpRetryError",
+        { "code": 429, "body": body.stringify(), "retry_after_ms": 100 },
+      ]),
+    ),
+  ).unwrap()
+  assert_true(
+    quota
+    is {
+      "failure_code": "provider_quota_exhausted",
+      "retryable": false,
+      "resume_after": "2026-12-31T00:00:00+08:00",
+      ..
+    },
+  )
+  assert_false(quota.stringify().contains("secret"))
+  assert_false(quota.stringify().contains("private"))
+  let temporary = task_stream_failure_projection(
+    ["HttpRetryError", { "code": 429, "body": "{}", "retry_after_ms": 200 }],
+    0,
+  )
+  assert_true(temporary is { "retryable": true, "retry_after_ms": 200, .. })
+  assert_true(
+    task_stream_failure_projection({ "terminal_not_saved": true }, 0)
+    is { "durable": false, .. },
+  )
+  assert_true(
+    task_stream_project(task_stream_test_event(Cancelled))
+    is Some({ "state": "cancelled", .. }),
+  )
+}

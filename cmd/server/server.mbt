@@ -215,6 +215,26 @@ async fn Server::serve_http(
 }
 
 ///|
+async fn Server::publish_terminal_failure(
+  self : Server,
+  error : Json,
+  cancelled~ : Bool,
+) -> Unit {
+  @async.protect_from_cancel(() => {
+    let terminal = self.moonclaw.agent.persist_failure(error, cancelled~) catch {
+      save_error => {
+        logger.error("Failed to persist terminal task state: \{save_error}")
+        @event.Event::new(
+          id=self.uuid.v4(),
+          Failed({ "terminal_not_saved": true, "cancelled": cancelled }),
+        )
+      }
+    }
+    self.broadcast.put(terminal)
+  })
+}
+
+///|
 /// Background worker that drains the inbound queue, kicks off the moonclaw agent,
 /// and mirrors failures into the broadcast stream.
 async fn Server::start_moonclaw(self : Server) -> Unit {
@@ -237,39 +257,21 @@ async fn Server::start_moonclaw(self : Server) -> Unit {
       let task = group.spawn(
         () => {
           logger.info("Starting moonclaw task...")
-          let outcome = try self.moonclaw.agent.start() catch {
-            error => Err(error)
-          } noraise {
-            _ => Ok(())
-          }
+          let outcome = @async.handle_cancellation(() => {
+            try self.moonclaw.agent.start() catch {
+              error => Err(error)
+            } noraise {
+              _ => Ok(())
+            }
+          })
           match outcome {
-            Ok(_) => ()
-            Err(error) => {
+            Some(Ok(_)) => ()
+            Some(Err(error)) => {
               logger.error("moonclaw task failed: \{error}")
-              let cancelled = @async.is_being_cancelled()
-              let terminal = self.moonclaw.agent.persist_failure(
-                Json(error),
-                cancelled~,
-              ) catch {
-                save_error => {
-                  // Keep the live terminal visible even if the filesystem is
-                  // unavailable, and report the distinct persistence failure.
-                  logger.error(
-                    "Failed to persist terminal task state: \{save_error}",
-                  )
-                  @event.Event::new(
-                    id=self.uuid.v4(),
-                    if cancelled {
-                      Cancelled
-                    } else {
-                      Failed(Json(error))
-                    },
-                  )
-                }
-              }
-              self.broadcast.put(terminal)
+              self.publish_terminal_failure(Json(error), cancelled=false)
               raise error
             }
+            None => self.publish_terminal_failure(Json::null(), cancelled=true)
           }
         },
         allow_failure=true,

@@ -1,5 +1,6 @@
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/x/time",
   "vectie/moonclaw/model",
   "vectie/moonclaw/oauth/codex",
   "vectie/moonclaw/oauth/copilot",
