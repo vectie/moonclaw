@@ -332,7 +332,19 @@ fn step_node(
       node_updated_at(step.started_at, step.finished_at)
     }),
     provisional: step_run is None,
-    metadata: step_definition.config,
+    metadata: match (step_definition.config, step_run.bind(report_reference)) {
+      (Object(config), Some(report)) => {
+        let metadata = config.copy()
+        metadata["committed_report"] = report
+        Json::object(metadata)
+      }
+      (Object(config), None) if config.contains("committed_report") => {
+        let metadata = config.copy()
+        ignore(metadata.remove("committed_report"))
+        Json::object(metadata)
+      }
+      _ => step_definition.config
+    },
   }
 }
 
@@ -839,6 +851,7 @@ pub async fn build_job_ui_snapshot(
     metadata: {
       "job_id": definition.id,
       "workflow_id": definition.workflow_id,
+      "failure": analysis_blocker(run.error).unwrap_or(Json::null()),
       "workspace_dir": run.workspace_dir,
     },
   })

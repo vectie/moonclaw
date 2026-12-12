@@ -1,0 +1,89 @@
+///|
+fn report_evidence_label(metadata : Json) -> String? {
+  guard metadata
+    is {
+      "committed_report": {
+        "step_id": String(step),
+        "version": Number(version, ..),
+        "result_decision": String(decision),
+        "decision_source": String(source),
+        ..
+      },
+      ..
+    } else {
+    return None
+  }
+  let judgment = match source {
+    "default" => "No explicit decision"
+    "missing_decision" => "Review required"
+    "execution_metadata" => "Agent decision · " + decision
+    "configuration" => "Configured decision · " + decision
+    _ => "Inferred from text · " + decision
+  }
+  Some("\{step} · Report v\{version.to_int()} · \{judgment}")
+}
+
+///|
+fn failure_instruction(failure : Json) -> String {
+  match failure {
+    { "failure_code": "acp_grant_required", .. } =>
+      "Request a MoonFort sandbox grant before launching ACP."
+    { "failure_code": "acp_configuration_required", .. } =>
+      "Check the ACP target and its command before retrying."
+    { "failure_code": "model_configuration_required", .. } =>
+      "Check which model is configured for this job."
+    { "failure_code": "provider_auth_required", .. } =>
+      "Check the provider account in MoonGate."
+    {
+      "failure_code": "provider_quota_exhausted",
+      "resume_after": String(time),
+      ..
+    } => "Provider quota exhausted. Check availability after " + time + "."
+    { "failure_code": "provider_quota_exhausted", .. } =>
+      "Provider quota exhausted. Check the account in MoonGate before retrying."
+    { "retryable": true, .. } =>
+      "The provider is temporarily unavailable. Check scheduled retries before resubmitting."
+    _ => "Inspect the failed step and any saved effects before retrying."
+  }
+}
+
+///|
+fn render_run_evidence(snapshot : UiSnapshot) -> Html {
+  let reports : Array[String] = []
+  let mut failure = Json::null()
+  for node in snapshot.nodes {
+    if node.run_id == Some(snapshot.run.id) &&
+      node.kind == "Workflow" &&
+      node.metadata is { "failure": value, .. } {
+      failure = value
+    }
+    if node.run_id == Some(snapshot.run.id) &&
+      node.kind == "Step" &&
+      !node.provisional &&
+      normalize_status(node.status) == "Succeeded" &&
+      report_evidence_label(node.metadata) is Some(label) {
+      reports.push(label)
+    }
+  }
+  let status = normalize_status(snapshot.run.status)
+  let instruction = if run_status_is_live(status) &&
+    (!snapshot.artifacts.is_empty() || !reports.is_empty()) {
+    "Outputs are available. This run has not finished. Inspect progress before retrying."
+  } else if status == "WaitingForInput" {
+    "Provide the requested input to continue this run."
+  } else if status == "Failed" {
+    failure_instruction(failure)
+  } else if !reports.is_empty() {
+    "Review the recorded report revisions before using them."
+  } else {
+    return nothing
+  }
+  div(
+    class="focus-block",
+    [
+      p(class="kv-label", "Run evidence"),
+      p(class="timeline-detail", instruction),
+      ..reports.map(label => p(class="muted", label)),
+    ],
+  )
+}

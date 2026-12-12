@@ -242,76 +242,48 @@ async fn adaptive_missing_inputs_fill_envelope(
 
 ///|
 fn adaptive_subplanned_result(
-  execution : AnalysisExecution,
-  report_artifact_id : String,
-  result_artifact_id : String,
+  completed : Result[WorkflowStepResult, String],
+  provider : AnalysisExecution?,
   child_job_id : String,
   child_run_id : String,
   child_outputs : Json,
 ) -> Result[WorkflowStepResult, String] {
-  Ok(
-    WorkflowStepResult::new(
-      output={
-        "status": "subplanned",
-        "model": execution.model_name,
-        "content": execution.content,
-        "conversation_id": execution.conversation_id,
-        "report_artifact_id": report_artifact_id,
-        "result_artifact_id": result_artifact_id,
-        "usage": usage_json(execution.usage),
-        "child_job_id": child_job_id,
-        "child_run_id": child_run_id,
-        "child_outputs": child_outputs,
-      },
-      summary=Some("Analysis requested and completed a child subplan"),
-      metrics=result_metrics(execution),
-      logs=[
-        "report artifact written: \{report_artifact_id}",
-        "result artifact written: \{result_artifact_id}",
-        "spawned child job: \{child_job_id}",
-        "spawned child run: \{child_run_id}",
-      ],
-    ),
-  )
-}
-
-///|
-fn adaptive_provider_persisted_result(
-  execution : AnalysisExecution,
-  report_artifact_id : String,
-  result_artifact_id : String,
-  child_job_id : String,
-  child_run_id : String,
-  child_outputs : Json,
-) -> Result[WorkflowStepResult, String] {
-  Ok(
-    WorkflowStepResult::new(
-      output={
-        "status": "completed",
-        "model": execution.model_name,
-        "content": execution.content,
-        "conversation_id": execution.conversation_id,
-        "report_artifact_id": report_artifact_id,
-        "result_artifact_id": result_artifact_id,
-        "usage": usage_json(execution.usage),
-        "child_job_id": child_job_id,
-        "child_run_id": child_run_id,
-        "child_outputs": child_outputs,
-        "execution_metadata": compact_analysis_result_metadata(
-          execution.metadata,
-        ),
-      },
-      summary=Some("Provider task completed and persisted after child subplan"),
-      metrics=result_metrics(execution),
-      logs=[
-        "report artifact written: \{report_artifact_id}",
-        "result artifact written: \{result_artifact_id}",
-        "spawned child job: \{child_job_id}",
-        "spawned child run: \{child_run_id}",
-        "provider persist completed after child subplan",
-      ],
-    ),
-  )
+  guard completed is Ok(base) else { return completed }
+  guard base.output is Object(fields) else {
+    return Err("Expected a saved analysis output")
+  }
+  // Keep the original report identity, digest and decision together even
+  // when the provider returns a different final response after the child.
+  let output = fields.copy()
+  output["child_job_id"] = Json(child_job_id)
+  output["child_run_id"] = Json(child_run_id)
+  output["child_outputs"] = child_outputs
+  let logs = [
+    ..base.logs,
+    "spawned child job: \{child_job_id}",
+    "spawned child run: \{child_run_id}",
+  ]
+  let (summary, metrics) = match provider {
+    Some(execution) => {
+      output["model"] = Json(execution.model_name)
+      output["content"] = Json(execution.content)
+      output["conversation_id"] = Json(execution.conversation_id)
+      output["usage"] = Json(usage_json(execution.usage))
+      output["execution_metadata"] = compact_analysis_result_metadata(
+        execution.metadata,
+      )
+      logs.push("provider persist completed after child subplan")
+      (
+        "Provider task completed and persisted after child subplan",
+        result_metrics(execution),
+      )
+    }
+    None => {
+      output["status"] = Json("subplanned")
+      ("Analysis requested and completed a child subplan", base.metrics)
+    }
+  }
+  Ok({ output: Json::object(output), summary: Some(summary), metrics, logs, })
 }
 
 ///|
@@ -355,8 +327,6 @@ async fn resolve_adaptive_analysis_result(
   config : AnalysisStepConfig,
   execution : AnalysisExecution,
   completed_result : Result[WorkflowStepResult, String],
-  report_artifact_id : String,
-  result_artifact_id : String,
   now : () -> Int32,
   next_run_id : () -> String,
 ) -> Result[WorkflowStepResult, String]? {
@@ -441,10 +411,9 @@ async fn resolve_adaptive_analysis_result(
                           ) {
                           Some(Ok(persisted_execution)) =>
                             Some(
-                              adaptive_provider_persisted_result(
-                                persisted_execution,
-                                report_artifact_id,
-                                result_artifact_id,
+                              adaptive_subplanned_result(
+                                completed_result,
+                                Some(persisted_execution),
                                 child_job_id,
                                 child_run_id,
                                 Json(child_outputs),
@@ -454,9 +423,8 @@ async fn resolve_adaptive_analysis_result(
                           None =>
                             Some(
                               adaptive_subplanned_result(
-                                execution,
-                                report_artifact_id,
-                                result_artifact_id,
+                                completed_result,
+                                None,
                                 child_job_id,
                                 child_run_id,
                                 Json(child_outputs),

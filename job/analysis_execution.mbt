@@ -39,11 +39,17 @@ pub async fn execute_analysis_request(
               "\{timeout_error_message(step_id, timeout_ms)} (tool journal: \{analysis_tool_journal_path(request)})",
             )
           }
-        error => return Err("Analysis execution failed: \{error}")
+        error =>
+          return Err(
+            analysis_failure(Json(error), "Analysis execution failed: \{error}"),
+          )
       }
     None =>
       (executor.run)(request) catch {
-        error => return Err("Analysis execution failed: \{error}")
+        error =>
+          return Err(
+            analysis_failure(Json(error), "Analysis execution failed: \{error}"),
+          )
       }
   }
   let execution = match execution {
@@ -164,6 +170,16 @@ pub async fn persist_analysis_execution(
         "conversation_id": execution.conversation_id,
         "report_artifact_id": report_artifact.id,
         "result_artifact_id": result_artifact.id,
+        "report_version": report_artifact.version,
+        "report_sha256": @capability.sha256_digest_ref_v1(
+          @encoding/utf8.encode(execution.content),
+        ).text(),
+        "result_decision": metadata_with_step_metadata(
+          result_payload, "result_decision",
+        ).unwrap_or(Json::null()),
+        "decision_source": metadata_with_step_metadata(
+          result_payload, "decision_source",
+        ).unwrap_or(Json::null()),
         "usage": usage_json(execution.usage),
         "execution_isolation": execution_isolation,
       },

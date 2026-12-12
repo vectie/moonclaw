@@ -157,7 +157,7 @@ async fn run_local_analysis_runner(
         }
         ignore(tool_calls)
       }
-      Failed(error) => failed = Some(error.stringify())
+      Failed(error) => failed = Some(analysis_failure(error, error.stringify()))
       _ => ()
     }
   })
@@ -167,7 +167,7 @@ async fn run_local_analysis_runner(
       @async.with_timeout(timeout_ms, () => agent.start()) catch {
         @async.TimeoutError => {
           if failed is Some(error) {
-            return Err("Analysis agent failed: \{error}")
+            return Err(error)
           }
           let partial = if !final_content.is_blank() {
             final_content
@@ -180,11 +180,17 @@ async fn run_local_analysis_runner(
             )
           }
         }
-        error => return Err("Analysis agent failed: \{error}")
+        error =>
+          return Err(
+            analysis_failure(Json(error), "Analysis agent failed: \{error}"),
+          )
       }
     _ =>
       agent.start() catch {
-        error => return Err("Analysis agent failed: \{error}")
+        error =>
+          return Err(
+            analysis_failure(Json(error), "Analysis agent failed: \{error}"),
+          )
       }
   }
   if failed is Some(error) {

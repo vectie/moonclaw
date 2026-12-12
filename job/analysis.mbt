@@ -324,6 +324,14 @@ pub fn analysis_step_handler(
       Err(error) => return Err(error)
     }
 
+    if metadata_with_step_metadata(config.metadata, "patch_receipt_contract")
+      is Some(String(required)) {
+      guard metadata_with_step_metadata(execution.metadata, "patch_receipt")
+        is Some({ "contract": String(actual), .. }) &&
+        actual == required else {
+        return Err("analysis output missing " + required + " evidence")
+      }
+    }
     let persisted = persist_analysis_execution(
       store, artifacts, context, config, execution, now,
     )
@@ -338,8 +346,6 @@ pub fn analysis_step_handler(
       config,
       persisted.execution,
       persisted.completed_result,
-      persisted.report_artifact_id,
-      persisted.result_artifact_id,
       now,
       next_run_id,
     )

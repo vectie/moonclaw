@@ -146,7 +146,7 @@ async test "artifact comparison refuses missing record content deleted identity 
     @pathx.join(root, "index/deleted-artifacts"),
     recursive=true,
   )
-  write_artifact_checkpoint(store.artifact_deleted_file(right.id), b"{}")
+  write_store_checkpoint(store.artifact_deleted_file(right.id), b"{}")
   assert_true(
     (Ok(compare_retained_artifacts(root, left.id, right.id)) catch {
       error => Err(error)

@@ -83,7 +83,7 @@ fn SystemStore::artifact_deleted_file(
 ///|
 // Call only while holding the existing store lock. A process interruption can
 // leave the temporary file, but cannot truncate the last confirmed checkpoint.
-async fn write_artifact_checkpoint(path : String, content : Bytes) -> Unit {
+async fn write_store_checkpoint(path : String, content : Bytes) -> Unit {
   let temporary = "\{path}.pending"
   @fsx.write_bytes_to_file(temporary, content)
   @fsx.atomic_rename(temporary, path)
@@ -102,7 +102,7 @@ async fn SystemStore::save_artifact_unlocked(
     recursive=true,
     exists_ok=true,
   )
-  write_artifact_checkpoint(
+  write_store_checkpoint(
     self.artifact_record_file(artifact.id),
     @encoding/utf8.encode(artifact.to_json().stringify()),
   )

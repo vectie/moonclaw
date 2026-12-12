@@ -158,6 +158,11 @@ pub async fn execute_run_lifecycle(
       return
     }
   }
+  guard runtime.store().claim_execution(run) is Some(lease) else {
+    (hooks.on_warn)("Skipped active or non-pending run " + run_id)
+    return
+  }
+  defer lease.close()
   let definition = match runtime.store().get_definition(run.job_id) {
     Some(definition) => definition
     None => {
@@ -196,7 +201,12 @@ pub async fn execute_run_lifecycle(
     (hooks.on_started)(definition, prepared_run)
   }
   let engine = engine_factory()
-  let result = engine.execute_run(run_id, now, initial_input~, control~) catch {
+  let result = engine.execute_claimed_run(
+    prepared_run,
+    now,
+    initial_input~,
+    control~,
+  ) catch {
     error => {
       let message = "Job run \{run_id} crashed before completion: \{error}"
       (hooks.on_warn)(message)

@@ -12,6 +12,7 @@ import {
   "vectie/moonclaw/model",
   "vectie/moonclaw/prompt",
   "vectie/moonlib/pathx",
+  "vectie/moonlib/rand",
   "vectie/moonlib/fsx",
   "vectie/moonlib/os",
   "vectie/moonlib/moonsuite",

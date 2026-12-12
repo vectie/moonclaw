@@ -5,6 +5,8 @@ pub async fn start(args : ArrayView[String]) -> Unit {
     ["oneoff", packet_path, ..] => oneoff_packet(arr, packet_path)
     ["import", packet_path, ..] => import_packet(arr, packet_path)
     ["run", run_id, ..] => run_packet_job(arr, run_id)
+    ["batch", path, ..] => inspect_receipt_file(arr, path, false)
+    ["report", path, ..] => inspect_receipt_file(arr, path, true)
     ["status", run_id, ..] => status_packet_job(arr, run_id)
     ["cancel", run_id, ..] => cancel_packet_job(arr, run_id)
     ["help"] | ["--help"] | ["-h"] | [] => print_help()
@@ -25,14 +27,22 @@ fn print_help() -> Unit {
     "  oneoff <packet.json>   Start or reconcile an exact one-off packet once",
   )
   println("  status <run_id>        Load and print a run without executing it")
+  println("  batch <file>           Inspect an array of receipts in this home")
+  println("  report <file> --step ID  Read and verify a completed report")
   println("  cancel <run_id>        Cancel a persisted interrupted run")
   println("  version                Show version")
   println("")
   println("Options:")
   println("  --confirm        Confirm and execute after import")
   println("  --inline         Run confirmed import inline instead of detaching")
+  println(
+    "  --receipt-only   Print a scoped status receipt without the step payloads",
+  )
   println("  --json           Print JSON instead of text")
   println("  --home <dir>     MoonSuite root (default: user home)")
+  println(
+    "  --store-home <dir>  Separate job store root for oneoff, status, batch and report",
+  )
   println("  --cwd <dir>      Working directory (default: current)")
 }
 
@@ -68,17 +78,12 @@ fn resolve_initial_input_file(args : Array[String]) -> String? {
 }
 
 ///|
-fn import_result_json(result : @job.ExternalProposalImportResult) -> Json {
+async fn import_result_json(
+  store : @job.SystemStore,
+  result : @job.ExternalProposalImportResult,
+) -> Json {
   match result.confirm_result {
-    Some(confirm_result) =>
-      (
-        {
-          "proposal_id": result.proposal.id,
-          "job_id": confirm_result.compilation.definition.id,
-          "workflow_id": confirm_result.compilation.workflow.id,
-          "run_id": confirm_result.run.id,
-          "status": confirm_result.run.status.to_json(),
-        } : Json)
+    Some(confirmed) => confirmed_json(store, result.proposal.id, confirmed)
     None =>
       (
         {
@@ -122,14 +127,9 @@ async fn import_packet(args : Array[String], packet_path : String) -> Unit {
       .unwrap_or(imported.proposal)
     if json_mode {
       println(
-        (
-          {
-            "proposal_id": proposal.id,
-            "job_id": confirm_result.compilation.definition.id,
-            "workflow_id": confirm_result.compilation.workflow.id,
-            "run_id": confirm_result.run.id,
-            "status": confirm_result.run.status.to_json(),
-          } : Json).stringify(indent=2),
+        confirmed_json(app.runtime().store(), proposal.id, confirm_result).stringify(
+          indent=2,
+        ),
       )
     } else {
       let profile_label = proposal.suggested_family.unwrap_or("generic")
@@ -144,7 +144,11 @@ async fn import_packet(args : Array[String], packet_path : String) -> Unit {
     match result {
       Ok(result) =>
         if json_mode {
-          println(import_result_json(result).stringify(indent=2))
+          println(
+            import_result_json(app.runtime().store(), result).stringify(
+              indent=2,
+            ),
+          )
         } else {
           let profile_label = result.proposal.suggested_family.unwrap_or(
             "generic",
@@ -203,29 +207,21 @@ async fn run_packet_job(args : Array[String], run_id : String) -> Unit {
 ///|
 async fn status_packet_job(args : Array[String], run_id : String) -> Unit {
   let home = resolve_home(args)
-  let cwd = resolve_cwd(args)
   let json_mode = args.contains("--json")
-  let workspace = @workspace.WorkspaceRuntime::new(home~, cwd~)
-  let app = @job.GatewayJobApp::new(
-    root=@job.moonclaw_jobs_root(home),
-    cwd~,
-    home~,
-    workspace~,
-    next_id=fn() { "\{workspace.root()}-status-\{run_id}" },
-    now=fn() { @clock.epoch.now().ms().to_int() },
+  let store = @job.SystemStore::new(
+    root=@job.moonclaw_jobs_root(
+      parse_string_arg(args, "--store-home").unwrap_or(home),
+    ),
   )
-  app.load()
-  let store = app.runtime().store()
-  let run = match store.get_run(run_id) {
-    Some(run) => run
-    None => fail("Unknown job run: \{run_id}")
-  }
-  let steps = store.list_step_runs(run_id)
-  if json_mode {
+  let (run, steps) = store.inspect_run(run_id)
+  if args.contains("--receipt-only") {
+    println(store.run_receipt(run, steps).stringify(indent=2))
+  } else if json_mode {
     println(
       (
         {
           "run": run.to_json(),
+          "receipt": store.run_receipt(run, steps),
           "steps": steps.map(fn(step) { step.to_json() }),
         } : Json).stringify(indent=2),
     )

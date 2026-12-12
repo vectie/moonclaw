@@ -509,147 +509,113 @@ fn sample_analysis_recovery_workflow(
 }
 
 ///|
-async fn write_materialized_analysis_result(
-  workspace_dir : String,
-  step : WorkflowStepDefinition,
-  payload : Json,
-) -> Unit {
-  let outputs_dir = workspace_dir |> @pathx.join("outputs")
-  @fsx.make_directory(outputs_dir, recursive=true, exists_ok=true)
-  @fsx.write_to_file(
-    workspace_result_file_for_step(workspace_dir, step),
-    payload.stringify(),
-  )
-  @fsx.write_to_file(
-    workspace_report_file_for_step(workspace_dir, step),
-    "repair report",
-  )
-}
-
-///|
-async test "SystemStore reconciles materialized analysis output into terminal run" {
-  @fsx.with_temporary_directory("job-system-reconcile-analysis-XXXXXX", dir => {
+async test "status never reconciles and startup ignores partial or unreviewed analysis output" {
+  @fsx.with_temporary_directory("job-recovery-XXXXXX", dir => {
     let root = @pathx.join(dir, "jobs")
-    let workspace_dir = @pathx.join(dir, "workspace")
+    let ws = @pathx.join(dir, "workspace")
     let store = SystemStore::new(root~)
     let definition = sample_analysis_recovery_definition()
     let step = sample_analysis_recovery_step()
-    let workflow = sample_analysis_recovery_workflow(step)
     let run = JobRun::{
       ..sample_run(),
-      id: "run-analysis",
+      id: "probe",
       job_id: definition.id,
-      workspace_dir: Some(workspace_dir),
-      status: Running,
-    }
-    let step_run = JobStepRun::{
-      ..sample_step_run(),
-      id: "run-analysis:repair_planbook_gap",
-      run_id: "run-analysis",
-      step_id: "repair_planbook_gap",
+      workspace_dir: Some(ws),
       status: Running,
       finished_at: None,
-      output: None,
-      error: None,
     }
-
     store.save_definition(definition)
-    store.save_workflow(workflow)
+    store.save_workflow(sample_analysis_recovery_workflow(step))
     store.save_run(run)
-    store.save_step_run(step_run)
-    write_materialized_analysis_result(workspace_dir, step, {
-      "content": "accepted",
-      "result_decision": "accepted",
-      "metadata": {},
-    })
-
-    let reloaded = SystemStore::new(root~)
-    reloaded.load()
-
-    inspect(
-      reloaded
-      .get_run("run-analysis")
-      .map(fn(run) { run.status.to_json().stringify() })
-      .unwrap_or(""),
-      content="\"Succeeded\"",
+    let outputs = @pathx.join(ws, "outputs")
+    @fsx.make_directory(outputs, recursive=true)
+    let result = @pathx.join(
+      outputs,
+      workspace_result_file_name(step.id, step.id),
     )
-    inspect(
-      reloaded
-      .get_step_run("run-analysis", "repair_planbook_gap")
-      .map(fn(step) { step.status.to_json().stringify() })
-      .unwrap_or(""),
-      content="\"Succeeded\"",
+    @fsx.write_to_file(result, "{}")
+    let app = GatewayJobApp::new(
+      root~,
+      cwd=ws,
+      home=dir,
+      workspace=@workspace.WorkspaceRuntime::new(home=dir, cwd=ws),
+      next_id=() => "unused",
+      now=() => 42,
     )
-  })
-}
-
-///|
-async test "SystemStore fails recovered patch repair output without receipt" {
-  @fsx.with_temporary_directory("job-system-reconcile-patch-receipt-XXXXXX", dir => {
-    let root = @pathx.join(dir, "jobs")
-    let workspace_dir = @pathx.join(dir, "workspace")
-    let store = SystemStore::new(root~)
-    let definition = sample_analysis_recovery_definition()
-    let step = sample_analysis_recovery_step(metadata={
-      "step_metadata": {
-        "execution_mode": "acp",
-        "criterion_id": "live-runtime-recovery",
-        "patch_receipt_contract": "planbook.repair.patch_receipt.v1",
-      },
-    })
-    let workflow = sample_analysis_recovery_workflow(step)
-    let run = JobRun::{
-      ..sample_run(),
-      id: "run-patch",
-      job_id: definition.id,
-      workspace_dir: Some(workspace_dir),
-      status: Running,
-    }
-    let step_run = JobStepRun::{
+    app.load()
+    inspect(
+      app.runtime().store().get_run("probe").unwrap().status
+      .to_json()
+      .stringify(),
+      content="\"Running\"",
+    )
+    @fsx.write_to_file(
+      result,
+      ({ "content": "draft", "result_decision": "accepted" } : Json).stringify(),
+    )
+    @fsx.write_to_file(
+      @pathx.join(outputs, workspace_report_file_name(step.id, step.id)),
+      "draft",
+    )
+    app.load()
+    inspect(
+      app.runtime().store().get_run("probe").unwrap().status
+      .to_json()
+      .stringify(),
+      content="\"Running\"",
+    )
+    let done = JobStepRun::{
       ..sample_step_run(),
-      id: "run-patch:repair_planbook_gap",
-      run_id: "run-patch",
-      step_id: "repair_planbook_gap",
-      status: Running,
-      finished_at: None,
-      output: None,
+      id: "probe:step",
+      run_id: "probe",
+      step_id: step.id,
+      status: Succeeded,
+      finished_at: Some(51),
       error: None,
     }
-
-    store.save_definition(definition)
-    store.save_workflow(workflow)
+    store.save_step_run(done)
+    let original = @fsx.read_file(store.run_meta_file("probe"))
+    let index = @fsx.read_file(store.runs_index_file())
+    let reader = SystemStore::new(root~)
+    for _ in 0..<2 {
+      let (observed, steps) = reader.inspect_run("probe")
+      assert_true(observed.status is Running && steps.length() == 1)
+    }
+    inspect(
+      original == @fsx.read_file(store.run_meta_file("probe")),
+      content="true",
+    )
+    inspect(index == @fsx.read_file(store.runs_index_file()), content="true")
+    @fsx.remove(store.step_meta_file("probe", step.id))
+    reader.load()
+    inspect(reader.get_run("probe").unwrap().status is Running, content="true")
+    store.save_step_run(done)
+    let lease = store.try_execution_lease("probe").unwrap()
+    reader.load()
+    lease.close()
+    inspect(
+      reader.get_run("probe").unwrap().status.to_json().stringify(),
+      content="\"Running\"",
+    )
+    reader.load()
+    reader.load()
+    let recovered = reader.get_run("probe").unwrap()
+    inspect(recovered.status.to_json().stringify(), content="\"Succeeded\"")
+    inspect(recovered.finished_at.unwrap(), content="51")
     store.save_run(run)
-    store.save_step_run(step_run)
-    write_materialized_analysis_result(workspace_dir, step, {
-      "content": "repair_decision: accepted",
-      "result_decision": "accepted",
-      "metadata": {},
-    })
-
-    let reloaded = SystemStore::new(root~)
-    reloaded.load()
-
+    store.save_step_run({ ..done, status: Cancelled, })
+    reader.load()
     inspect(
-      reloaded
-      .get_run("run-patch")
-      .map(fn(run) { run.status.to_json().stringify() })
-      .unwrap_or(""),
-      content="\"Failed\"",
+      reader.get_run("probe").unwrap().status.to_json().stringify(),
+      content="\"Cancelled\"",
     )
-    inspect(
-      reloaded
-      .get_run("run-patch")
-      .map(fn(run) { run.error.unwrap_or("") })
-      .unwrap_or(""),
-      content="materialized analysis output failed receipt validation",
-    )
-    inspect(
-      reloaded
-      .get_step_run("run-patch", "repair_planbook_gap")
-      .bind(fn(step) { step.error })
-      .unwrap_or(""),
-      content="analysis output missing planbook.repair.patch_receipt.v1 evidence",
-    )
+    @fsx.write_to_file(store.run_meta_file("probe"), "{")
+    let unreadable = try reader.inspect_run("probe") catch {
+      _ => true
+    } noraise {
+      _ => false
+    }
+    inspect(unreadable, content="true")
   })
 }
 
@@ -728,8 +694,17 @@ async test "SystemStore merges run index across concurrent store instances" {
 
     store_a.save_run(run_a)
     store_a.save_step_run(step_a)
+    store_b.load()
+    store_a.save_run({ ..run_a, status: Cancelled, })
     store_b.save_run(run_b)
     store_b.save_step_run(step_b)
+    let index = try_load_runs_index_file(store_b.runs_index_file()).unwrap()
+    inspect(
+      index.runs
+      .filter(run => run.id == "run-a" && run.status is Cancelled)
+      .length(),
+      content="1",
+    )
 
     let reloaded = SystemStore::new(root~)
     reloaded.load()

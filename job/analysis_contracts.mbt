@@ -355,23 +355,33 @@ fn normalize_analysis_result_decision(value : String) -> String? {
 fn analysis_result_decision(
   config : AnalysisStepConfig,
   execution : AnalysisExecution,
-) -> String {
-  match metadata_with_step_metadata(execution.metadata, "result_decision") {
-    Some(String(value)) =>
-      match normalize_analysis_result_decision(value) {
-        Some(decision) => return decision
-        None => ()
-      }
-    _ => ()
+) -> (String, String) {
+  if metadata_with_step_metadata(execution.metadata, "result_decision")
+    is Some(String(value)) &&
+    normalize_analysis_result_decision(value) is Some(decision) {
+    return (decision, "execution_metadata")
   }
-  match metadata_string(config.metadata, "result_decision") {
-    Some(value) =>
-      match normalize_analysis_result_decision(value) {
-        Some(decision) => decision
-        None => analysis_result_decision_from_text(execution.content)
-      }
-    None => analysis_result_decision_from_text(execution.content)
+  if metadata_string(config.metadata, "result_decision") is Some(value) &&
+    normalize_analysis_result_decision(value) is Some(decision) {
+    return (decision, "configuration")
   }
+  let inferred = analysis_result_decision_from_text(execution.content)
+  if inferred != "accepted" {
+    return (inferred, "text")
+  }
+  if metadata_bool_with_step_metadata(
+      config.metadata,
+      "require_explicit_decision",
+      false,
+    ) ||
+    metadata_bool_with_step_metadata(
+      execution.metadata,
+      "best_effort_on_timeout",
+      false,
+    ) {
+    return ("review", "missing_decision")
+  }
+  ("accepted", "default")
 }
 
 ///|
@@ -380,10 +390,11 @@ pub fn structured_analysis_result_payload(
   config : AnalysisStepConfig,
   execution : AnalysisExecution,
 ) -> Json {
-  let decision = analysis_result_decision(config, execution)
+  let (decision, source) = analysis_result_decision(config, execution)
   let payload : Map[String, Json] = {
     "step_id": Json(step_id),
     "result_decision": Json(decision),
+    "decision_source": Json(source),
     "requires_review": Json(decision == "review" || decision == "blocked"),
     "notify_town": Json(decision != "no_change"),
     "model": Json(execution.model_name),

@@ -336,7 +336,10 @@ async fn try_load_runs_index_file(path : String) -> RunsIndexFile? {
 }
 
 ///|
-async fn SystemStore::runs_index_from_disk(self : SystemStore) -> RunsIndexFile {
+async fn SystemStore::runs_index_from_disk(
+  self : SystemStore,
+  authoritative~ : Map[String, Bool] = Map([]),
+) -> RunsIndexFile {
   let runs : Array[JobRun] = []
   let steps : Array[JobStepRun] = []
   let runs_root = self.root |> @pathx.join("runs")
@@ -349,12 +352,16 @@ async fn SystemStore::runs_index_from_disk(self : SystemStore) -> RunsIndexFile 
       _ => continue
     }
     let meta_path = entry.path |> @pathx.join("meta.json")
-    if @fsx.exists(meta_path) {
-      match try_load_json_file(meta_path) {
-        Some(run) => runs.push(run)
-        None => ()
+    if !@fsx.exists(meta_path) {
+      if @fsx.exists(@pathx.join(entry.path, "scope")) {
+        authoritative[entry.name] = true
       }
+      continue
     }
+    authoritative[entry.name] = true
+    let record : JobRun? = try_load_json_file(meta_path)
+    guard record is Some(run) && run.id == entry.name else { continue }
+    runs.push(run)
     let steps_dir = entry.path |> @pathx.join("steps")
     if !@fsx.exists(steps_dir) {
       continue
@@ -367,9 +374,9 @@ async fn SystemStore::runs_index_from_disk(self : SystemStore) -> RunsIndexFile 
       if !step_entry.name.has_suffix(".json") {
         continue
       }
-      match try_load_json_file(step_entry.path) {
-        Some(step) => steps.push(step)
-        None => ()
+      let record : JobStepRun? = try_load_json_file(step_entry.path)
+      if record is Some(step) && step.run_id == run.id {
+        steps.push(step)
       }
     }
   }
@@ -380,35 +387,26 @@ async fn SystemStore::runs_index_from_disk(self : SystemStore) -> RunsIndexFile 
 async fn SystemStore::load_runs_index_best_effort(
   self : SystemStore,
 ) -> RunsIndexFile {
-  let disk = self.runs_index_from_disk()
+  let authoritative : Map[String, Bool] = Map([])
+  let disk = self.runs_index_from_disk(authoritative~)
   if !@fsx.exists(self.runs_index_file()) {
     return disk
   }
-  let existing = try_load_runs_index_file(self.runs_index_file())
-  match existing {
-    Some(file) => {
-      let merged_runs : Map[String, JobRun] = Map([])
-      let merged_steps : Map[String, JobStepRun] = Map([])
-      for run in file.runs {
-        merged_runs.set(run.id, run)
-      }
-      for step in file.steps {
-        merged_steps.set("\{step.run_id}:\{step.step_id}", step)
-      }
-      // Per-run metadata is authoritative; the shared index is only a cache.
-      for run in disk.runs {
-        merged_runs.set(run.id, run)
-      }
-      for step in disk.steps {
-        merged_steps.set("\{step.run_id}:\{step.step_id}", step)
-      }
-      {
-        runs: merged_runs.values().to_array(),
-        steps: merged_steps.values().to_array(),
+  // Only index-only stores rely on these rows. Missing or unreadable
+  // checkpoints in newer stores must never reappear from the cache.
+  if try_load_runs_index_file(self.runs_index_file()) is Some(file) {
+    for run in file.runs {
+      if !authoritative.contains(run.id) {
+        disk.runs.push(run)
       }
     }
-    None => disk
+    for step in file.steps {
+      if !authoritative.contains(step.run_id) {
+        disk.steps.push(step)
+      }
+    }
   }
+  disk
 }
 
 ///|
@@ -416,7 +414,10 @@ async fn SystemStore::write_runs_index_cache_unlocked(
   self : SystemStore,
   file : RunsIndexFile,
 ) -> Unit {
-  @fsx.write_to_file(self.runs_index_file(), file.to_json().stringify())
+  write_store_checkpoint(
+    self.runs_index_file(),
+    @encoding/utf8.encode(file.to_json().stringify()),
+  )
 }
 
 ///|
@@ -455,7 +456,7 @@ fn reconciled_delegate_step_run(
   existing : JobStepRun?,
   child : JobRun,
 ) -> JobStepRun {
-  let finished_at = child.finished_at.unwrap_or(child.started_at.unwrap_or(0))
+  let finished_at = child.finished_at
   let summary = match child.status {
     Succeeded =>
       Some("Recovered delegate completion from child run \{child.id}")
@@ -503,7 +504,7 @@ fn reconciled_delegate_step_run(
       {
         ..existing,
         status: child.status,
-        finished_at: Some(finished_at),
+        finished_at,
         logs,
         summary: resolved_summary,
         output,
@@ -517,7 +518,7 @@ fn reconciled_delegate_step_run(
         step_id: step.id,
         status: child.status,
         started_at: child.started_at,
-        finished_at: Some(finished_at),
+        finished_at,
         metrics: {},
         logs,
         retry_count: 0,
@@ -529,290 +530,38 @@ fn reconciled_delegate_step_run(
 }
 
 ///|
-async fn SystemStore::save_reconciled_step_run_unlocked(
+async fn SystemStore::save_step_unlocked(
   self : SystemStore,
   step : JobStepRun,
 ) -> Unit {
-  self.steps.set("\{step.run_id}:\{step.step_id}", step)
-  @fsx.make_directory(self.step_dir(step.run_id), recursive=true) catch {
-    _ => ()
-  }
-  @fsx.write_to_file(
+  @fsx.make_directory(
+    self.step_dir(step.run_id),
+    recursive=true,
+    exists_ok=true,
+  )
+  write_store_checkpoint(
     self.step_meta_file(step.run_id, step.step_id),
-    step.to_json().stringify(),
+    @encoding/utf8.encode(step.to_json().stringify()),
   )
+  self.steps.set("\{step.run_id}:\{step.step_id}", step)
 }
 
 ///|
-async fn SystemStore::save_reconciled_run_unlocked(
+async fn SystemStore::save_run_unlocked(
   self : SystemStore,
   run : JobRun,
 ) -> Unit {
+  @fsx.make_directory(self.step_dir(run.id), recursive=true, exists_ok=true)
+  self.ensure_run_scope(run.id)
+  write_store_checkpoint(
+    self.run_meta_file(run.id),
+    @encoding/utf8.encode(run.to_json().stringify()),
+  )
   self.runs.set(run.id, run)
-  @fsx.make_directory(self.run_dir(run.id), recursive=true) catch {
-    _ => ()
-  }
-  @fsx.write_to_file(self.run_meta_file(run.id), run.to_json().stringify())
 }
 
 ///|
-fn workspace_result_file_for_step(
-  workspace_dir : String,
-  step : WorkflowStepDefinition,
-) -> String {
-  let config : AnalysisStepConfig = @json.from_json(step.config) catch {
-    _ =>
-      return workspace_dir
-        |> @pathx.join("outputs")
-        |> @pathx.join(workspace_result_file_name(step.id, step.id))
-  }
-  workspace_dir
-  |> @pathx.join("outputs")
-  |> @pathx.join(
-    config.artifacts.result_file_name.unwrap_or(
-      workspace_result_file_name(step.id, step.id),
-    ),
-  )
-}
-
-///|
-fn workspace_report_file_for_step(
-  workspace_dir : String,
-  step : WorkflowStepDefinition,
-) -> String {
-  let config : AnalysisStepConfig = @json.from_json(step.config) catch {
-    _ =>
-      return workspace_dir
-        |> @pathx.join("outputs")
-        |> @pathx.join(workspace_report_file_name(step.id, step.id))
-  }
-  workspace_dir
-  |> @pathx.join("outputs")
-  |> @pathx.join(
-    config.artifacts.report_file_name.unwrap_or(
-      workspace_report_file_name(step.id, step.id),
-    ),
-  )
-}
-
-///|
-fn json_nested_field(value : Json, key : String) -> Json? {
-  match value {
-    Object(object) =>
-      match object.get(key) {
-        Some(value) => Some(value)
-        None =>
-          match object.get("metadata") {
-            Some(metadata) => json_nested_field(metadata, key)
-            None => None
-          }
-      }
-    _ => None
-  }
-}
-
-///|
-fn json_nested_patch_receipt_contract(value : Json) -> String? {
-  match json_nested_field(value, "patch_receipt") {
-    Some(Object(receipt)) =>
-      match receipt.get("contract") {
-        Some(String(contract)) => Some(contract)
-        _ => None
-      }
-    _ => None
-  }
-}
-
-///|
-fn analysis_step_requires_patch_receipt(step : WorkflowStepDefinition) -> Bool {
-  let config : AnalysisStepConfig = @json.from_json(step.config) catch {
-    _ => return false
-  }
-  match metadata_with_step_metadata(config.metadata, "patch_receipt_contract") {
-    Some(String(contract)) if contract == "planbook.repair.patch_receipt.v1" =>
-      true
-    _ => false
-  }
-}
-
-///|
-fn materialized_analysis_result_satisfies_patch_receipt(payload : Json) -> Bool {
-  json_nested_patch_receipt_contract(payload) ==
-  Some("planbook.repair.patch_receipt.v1")
-}
-
-///|
-fn reconciled_materialized_analysis_step_run(
-  run : JobRun,
-  step : WorkflowStepDefinition,
-  existing : JobStepRun?,
-  payload : Json,
-  report_path : String,
-  result_path : String,
-) -> JobStepRun {
-  let requires_receipt = analysis_step_requires_patch_receipt(step)
-  let has_receipt = materialized_analysis_result_satisfies_patch_receipt(
-    payload,
-  )
-  let status = if requires_receipt && !has_receipt {
-    RunStatus::Failed
-  } else {
-    Succeeded
-  }
-  let summary = if status is Failed {
-    "Recovered materialized analysis output without required patch receipt"
-  } else {
-    "Recovered materialized analysis output from run workspace"
-  }
-  let error = if status is Failed {
-    Some("analysis output missing planbook.repair.patch_receipt.v1 evidence")
-  } else {
-    None
-  }
-  let logs = match existing {
-    Some(existing) => existing.logs
-    None => []
-  }
-  logs.push(
-    "reconciled materialized analysis output report=\{report_path} result=\{result_path}",
-  )
-  match existing {
-    Some(existing) =>
-      {
-        ..existing,
-        status,
-        finished_at: Some(run.started_at.unwrap_or(0)),
-        logs,
-        summary: Some(summary),
-        output: Some(payload),
-        error,
-      }
-    None =>
-      {
-        id: "\{run.id}:\{step.id}",
-        run_id: run.id,
-        step_id: step.id,
-        status,
-        started_at: run.started_at,
-        finished_at: Some(run.started_at.unwrap_or(0)),
-        metrics: {},
-        logs,
-        retry_count: 0,
-        summary: Some(summary),
-        output: Some(payload),
-        error,
-      }
-  }
-}
-
-///|
-async fn SystemStore::reconcile_materialized_analysis_outputs_unlocked(
-  self : SystemStore,
-) -> Unit {
-  let runs = self.runs.values().to_array()
-  for run in runs {
-    match run.status {
-      Pending | Running => ()
-      _ => continue
-    }
-    let workspace_dir = match run.workspace_dir {
-      Some(workspace_dir) if !workspace_dir.trim().to_owned().is_blank() =>
-        workspace_dir
-      _ => continue
-    }
-    let definition = match self.definitions.get(run.job_id) {
-      Some(definition) => definition
-      None => continue
-    }
-    let workflow_id = match definition.workflow_id {
-      Some(workflow_id) => workflow_id
-      None => continue
-    }
-    let workflow = match self.workflows.get(workflow_id) {
-      Some(workflow) => workflow
-      None => continue
-    }
-    let mut saw_materialized = false
-    let mut saw_failed = false
-    let mut all_steps_terminal = true
-    let mut latest_finished_at = run.started_at.unwrap_or(0)
-    for step in workflow.steps {
-      let key = "\{run.id}:\{step.id}"
-      let existing = self.steps.get(key)
-      let step_run = match existing {
-        Some(step_run) if run_status_is_terminal(step_run.status) =>
-          Some(step_run)
-        _ =>
-          if step.kind == "job.analysis" {
-            let result_path = workspace_result_file_for_step(
-              workspace_dir, step,
-            )
-            if @fsx.exists(result_path) {
-              let payload = @json.parse(@fsx.read_file(result_path)) catch {
-                _ => {
-                  all_steps_terminal = false
-                  continue
-                }
-              }
-              let report_path = workspace_report_file_for_step(
-                workspace_dir, step,
-              )
-              let reconciled = reconciled_materialized_analysis_step_run(
-                run, step, existing, payload, report_path, result_path,
-              )
-              self.save_reconciled_step_run_unlocked(reconciled)
-              saw_materialized = true
-              Some(reconciled)
-            } else {
-              existing
-            }
-          } else {
-            existing
-          }
-      }
-      match step_run {
-        Some(step_run) =>
-          if run_status_is_terminal(step_run.status) {
-            let finished_at = step_run.finished_at.unwrap_or(
-              step_run.started_at.unwrap_or(latest_finished_at),
-            )
-            if finished_at > latest_finished_at {
-              latest_finished_at = finished_at
-            }
-            if step_run.status is Failed {
-              saw_failed = true
-            }
-          } else {
-            all_steps_terminal = false
-          }
-        None => all_steps_terminal = false
-      }
-    }
-    if saw_materialized && all_steps_terminal {
-      let status = if saw_failed { RunStatus::Failed } else { Succeeded }
-      let summary = if saw_failed {
-        "Recovered workflow failure from materialized analysis outputs"
-      } else {
-        "Recovered workflow completion from materialized analysis outputs"
-      }
-      let error = if saw_failed {
-        Some("materialized analysis output failed receipt validation")
-      } else {
-        None
-      }
-      self.save_reconciled_run_unlocked({
-        ..run,
-        status,
-        finished_at: Some(latest_finished_at),
-        summary: Some(summary),
-        error,
-      })
-    }
-  }
-}
-
-///|
-async fn SystemStore::reconcile_delegate_parent_runs_unlocked(
+async fn SystemStore::reconcile_terminal_steps_unlocked(
   self : SystemStore,
 ) -> Unit {
   let runs = self.runs.values().to_array()
@@ -833,8 +582,14 @@ async fn SystemStore::reconcile_delegate_parent_runs_unlocked(
       Some(workflow) => workflow
       None => continue
     }
+    // Only the step handler knows when adaptive review and the output
+    // contract have finished. Workspace files can predate both.
+    guard !workflow.steps.is_empty() else { continue }
+    let lease = self.try_execution_lease(run.id)
+    guard lease is Some(lease) else { continue }
+    defer lease.close()
     let mut all_terminal = true
-    let mut saw_failed = false
+    let mut failure = None
     let mut saw_cancelled = false
     for step in workflow.steps {
       let key = "\{run.id}:\{step.id}"
@@ -844,7 +599,14 @@ async fn SystemStore::reconcile_delegate_parent_runs_unlocked(
         let mut latest_terminal : JobRun? = None
         for child in children {
           if run_status_is_terminal(child.status) {
-            latest_terminal = Some(child)
+            if latest_terminal is None {
+              latest_terminal = Some(child)
+            }
+          } else {
+            // Never turn an older child's success into completion while a
+            // newer child is pending, running or waiting for input.
+            latest_terminal = None
+            all_terminal = false
             break
           }
         }
@@ -859,7 +621,7 @@ async fn SystemStore::reconcile_delegate_parent_runs_unlocked(
                 Some(step_run),
                 child,
               )
-              self.save_reconciled_step_run_unlocked(reconciled)
+              self.save_step_unlocked(reconciled)
               Some(reconciled)
             }
           (None, Some(child)) => {
@@ -869,7 +631,7 @@ async fn SystemStore::reconcile_delegate_parent_runs_unlocked(
               None,
               child,
             )
-            self.save_reconciled_step_run_unlocked(reconciled)
+            self.save_step_unlocked(reconciled)
             Some(reconciled)
           }
           (Some(step_run), _) => Some(step_run)
@@ -883,8 +645,29 @@ async fn SystemStore::reconcile_delegate_parent_runs_unlocked(
           if !run_status_is_terminal(step_run.status) {
             all_terminal = false
           } else {
+            if report_reference(step_run)
+              is Some(
+                {
+                  "artifact_id": String(id),
+                  "version": version,
+                  "sha256": String(digest),
+                  ..
+                },
+              ) {
+              // During crash recovery a missing or changed committed revision
+              // leaves the outcome uncertain. Never rerun the producing step.
+              ignore(
+                self.verified_report_content(run, step.id, id, version, digest) catch {
+                  _ => {
+                    all_terminal = false
+                    continue
+                  }
+                },
+              )
+            }
             match step_run.status {
-              Failed => saw_failed = true
+              Failed =>
+                failure = Some(step_run.error.unwrap_or("workflow step failed"))
               Cancelled => saw_cancelled = true
               _ => ()
             }
@@ -895,35 +678,31 @@ async fn SystemStore::reconcile_delegate_parent_runs_unlocked(
     if !all_terminal {
       continue
     }
-    let finished_at = workflow.steps.fold(init=0, fn(max_time, step) {
+    let finished_at = workflow.steps.fold(init=None, fn(max_time, step) {
       let step_time = self.steps
         .get("\{run.id}:\{step.id}")
         .bind(fn(step_run) { step_run.finished_at })
-        .unwrap_or(0)
-      if step_time > max_time {
-        step_time
-      } else {
-        max_time
+      match (max_time, step_time) {
+        (Some(a), Some(b)) => if b - a > 0 { Some(b) } else { Some(a) }
+        (None, value) | (value, None) => value
       }
     })
-    let (status, summary, error) = if saw_failed {
+    let (status, summary, error) = if failure is Some(message) {
       (
         RunStatus::Failed,
-        Some("Recovered workflow failure from terminal delegate child runs"),
-        Some("delegate child run failed"),
+        Some("Recovered workflow failure from terminal steps"),
+        Some(message),
       )
     } else if saw_cancelled {
       (
         Cancelled,
-        Some(
-          "Recovered workflow cancellation from terminal delegate child runs",
-        ),
-        Some("delegate child run cancelled"),
+        Some("Recovered workflow cancellation from terminal steps"),
+        Some("workflow step cancelled"),
       )
     } else {
       (
         Succeeded,
-        Some("Recovered workflow completion from terminal delegate child runs"),
+        Some("Recovered workflow completion from terminal steps"),
         None,
       )
     }
@@ -931,10 +710,10 @@ async fn SystemStore::reconcile_delegate_parent_runs_unlocked(
       Some(summary) => Some(summary)
       None => run.summary
     }
-    self.save_reconciled_run_unlocked({
+    self.save_run_unlocked({
       ..run,
       status,
-      finished_at: Some(finished_at),
+      finished_at,
       summary: resolved_summary,
       error,
     })
@@ -972,7 +751,6 @@ pub async fn SystemStore::load(self : SystemStore) -> Unit {
     }
 
     let file = self.load_runs_index_best_effort()
-    self.write_runs_index_cache_unlocked(file)
     for run in file.runs {
       self.runs.set(run.id, run)
     }
@@ -1067,9 +845,11 @@ pub async fn SystemStore::load(self : SystemStore) -> Unit {
         self.controller_decisions.set(decision.id, decision)
       }
     }
-    self.reconcile_delegate_parent_runs_unlocked()
-    self.reconcile_materialized_analysis_outputs_unlocked()
-    self.save_runs_index_unlocked()
+    self.reconcile_terminal_steps_unlocked()
+    self.write_runs_index_cache_unlocked({
+      runs: self.runs.values().to_array(),
+      steps: self.steps.values().to_array(),
+    })
   })
 }
 
@@ -1085,27 +865,37 @@ async fn SystemStore::save_definitions_index_unlocked(
 }
 
 ///|
-async fn SystemStore::save_runs_index_unlocked(self : SystemStore) -> Unit {
-  let merged_runs : Map[String, JobRun] = Map([])
-  let merged_steps : Map[String, JobStepRun] = Map([])
-  let existing = self.runs_index_from_disk()
-  for run in existing.runs {
-    merged_runs.set(run.id, run)
+// Update only the row just committed under the lock. Another process may
+// have finished unrelated runs since this instance loaded its in-memory map.
+// A missing or damaged cache is rebuilt from the authoritative checkpoints.
+async fn SystemStore::update_runs_index_unlocked(
+  self : SystemStore,
+  change : RunsIndexChange,
+) -> Unit {
+  guard try_load_runs_index_file(self.runs_index_file()) is Some(index) else {
+    self.write_runs_index_cache_unlocked(self.runs_index_from_disk())
+    return
   }
-  for step in existing.steps {
-    merged_steps.set("\{step.run_id}:\{step.step_id}", step)
+  match change {
+    Run(run) => {
+      let runs = index.runs.filter(entry => entry.id != run.id)
+      runs.push(run)
+      self.write_runs_index_cache_unlocked({ ..index, runs, })
+    }
+    Step(step) => {
+      let steps = index.steps.filter(entry => {
+        entry.run_id != step.run_id || entry.step_id != step.step_id
+      })
+      steps.push(step)
+      self.write_runs_index_cache_unlocked({ ..index, steps, })
+    }
   }
-  for run in self.runs.values() {
-    merged_runs.set(run.id, run)
-  }
-  for step in self.steps.values() {
-    merged_steps.set("\{step.run_id}:\{step.step_id}", step)
-  }
-  let file = RunsIndexFile::{
-    runs: merged_runs.values().to_array(),
-    steps: merged_steps.values().to_array(),
-  }
-  self.write_runs_index_cache_unlocked(file)
+}
+
+///|
+priv enum RunsIndexChange {
+  Run(JobRun)
+  Step(JobStepRun)
 }
 
 ///|
@@ -1113,7 +903,7 @@ async fn SystemStore::save_artifacts_index_unlocked(self : SystemStore) -> Unit 
   let file = ArtifactsIndexFile::{
     artifacts: self.artifacts.values().to_array(),
   }
-  write_artifact_checkpoint(
+  write_store_checkpoint(
     self.artifacts_index_file(),
     @encoding/utf8.encode(file.to_json().stringify()),
   )
@@ -1238,16 +1028,9 @@ pub async fn SystemStore::save_workflow(
 
 ///|
 pub async fn SystemStore::save_run(self : SystemStore, run : JobRun) -> Unit {
-  self.runs.set(run.id, run)
   self.with_store_lock(async fn() {
-    @fsx.make_directory(self.run_dir(run.id), recursive=true) catch {
-      _ => ()
-    }
-    @fsx.make_directory(self.step_dir(run.id), recursive=true) catch {
-      _ => ()
-    }
-    @fsx.write_to_file(self.run_meta_file(run.id), run.to_json().stringify())
-    self.save_runs_index_unlocked()
+    self.save_run_unlocked(run)
+    self.update_runs_index_unlocked(Run(run))
   })
 }
 
@@ -1256,16 +1039,9 @@ pub async fn SystemStore::save_step_run(
   self : SystemStore,
   step : JobStepRun,
 ) -> Unit {
-  self.steps.set("\{step.run_id}:\{step.step_id}", step)
   self.with_store_lock(async fn() {
-    @fsx.make_directory(self.step_dir(step.run_id), recursive=true) catch {
-      _ => ()
-    }
-    @fsx.write_to_file(
-      self.step_meta_file(step.run_id, step.step_id),
-      step.to_json().stringify(),
-    )
-    self.save_runs_index_unlocked()
+    self.save_step_unlocked(step)
+    self.update_runs_index_unlocked(Step(step))
   })
 }
 
@@ -1368,7 +1144,7 @@ pub async fn SystemStore::delete_artifact(
       recursive=true,
       exists_ok=true,
     )
-    write_artifact_checkpoint(self.artifact_deleted_file(artifact_id), b"{}")
+    write_store_checkpoint(self.artifact_deleted_file(artifact_id), b"{}")
     self.artifacts.remove(artifact_id) |> ignore()
     if @fsx.exists(self.artifact_record_file(artifact_id)) {
       @fsx.remove(self.artifact_record_file(artifact_id))

@@ -296,6 +296,23 @@ pub async fn WorkflowEngine::execute_run(
     Some(run) => run
     None => return Err("Unknown job run: \{run_id}")
   }
+  guard store.claim_execution(initial_run) is Some(lease) else {
+    return Err("Run is active, terminal or no longer pending")
+  }
+  defer lease.close()
+  self.execute_claimed_run(initial_run, now, initial_input~, control~)
+}
+
+///|
+async fn WorkflowEngine::execute_claimed_run(
+  self : WorkflowEngine,
+  initial_run : JobRun,
+  now : () -> Int32,
+  initial_input~ : Json?,
+  control~ : WorkflowExecutionControl,
+) -> Result[WorkflowExecutionResult, String] {
+  let store = self.runtime.store()
+  let run_id = initial_run.id
   let definition = match store.get_definition(initial_run.job_id) {
     Some(definition) => definition
     None => return Err("Unknown job definition: \{initial_run.job_id}")
@@ -690,7 +707,7 @@ pub async fn WorkflowEngine::execute_run(
           )
           step_logs = failed_logs
           final_step = Some(failed_step)
-          if attempt >= max_attempts {
+          if attempt >= max_attempts || !retry_allowed(Some(error)) {
             complete_controller_iteration_for_step(
               store,
               started_run,
@@ -717,7 +734,10 @@ pub async fn WorkflowEngine::execute_run(
             complete_controller_run(store, started_run, Failed, now())
             return Err(error)
           }
-          let backoff_ms = retry_policy.backoff_ms.unwrap_or(0)
+          let backoff_ms = retry_delay_ms(
+            retry_policy.backoff_ms.unwrap_or(0),
+            Some(error),
+          )
           if backoff_ms > 0 {
             @async.sleep(backoff_ms)
           }

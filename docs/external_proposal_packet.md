@@ -29,7 +29,74 @@ Import, confirm, and execute immediately:
 moon run cmd/main -- proposal import keeper/jobs/ingest-001.json --home /path/to/MoonSuiteRoot --confirm
 ```
 
-Use `--json` when another tool needs structured output.
+A confirmed import launches in the background by default. Add `--inline` to
+wait for execution. Ordinary imports are independent requests, so repeating
+one can repeat work. For a replayable submission use `proposal oneoff` with
+a stable `packet_id` (1–96 ASCII letters, digits, hyphens or underscores).
+This checks the exact packet, profile and workspace binding. A changed binding
+is an error. Only a pending run can start through this path. An interrupted
+running attempt needs inspection.
+
+## Reconnect and open an exact report
+
+These examples use the installed CLI, a configured profile and `jq`. Choose
+one submission command per request. Save its JSON response outside the
+workspace if the job edits the workspace.
+
+```sh
+moonclaw proposal import packet.json --home "$ROOT" --confirm --json > launch.json
+# For a one-off request with a stable packet ID, use this submission instead
+# moonclaw proposal oneoff packet.json --home "$ROOT" > launch.json
+
+jq -s '.' launch.json > requests.json
+moonclaw proposal batch requests.json --home "$ROOT" > current.json
+jq '.[] | {run_id, status, terminal, action, failure, retry, reports}' current.json
+```
+
+For a larger batch, give `jq -s` each saved response in the desired order.
+The batch reader accepts both response objects and bare receipts. A row with
+`action=check_reference` failed lookup or identity validation. The other
+rows still resolve. Repeat the batch command to refresh status. It never
+starts work or searches other homes. If you used `--store-home` with oneoff,
+pass the same store home to each inspection command.
+
+```sh
+# Select a completed row and choose one of its listed step IDs
+jq -e '.[0] | select(.status == "Succeeded" and (.reports | length > 0))' current.json > done.json
+step=$(jq -er '.reports[0].step_id' done.json)
+moonclaw proposal report done.json --step "$step" --home "$ROOT" > report.json
+jq -ej 'select(.verified == true) | .content' report.json > report.md
+```
+
+For local discovery, `moonclaw proposal status RUN --home "$ROOT" --receipt-only`
+returns a bare receipt. `--json` also includes the full run and steps, which
+can contain private input and output. A bare run ID only has meaning in
+the selected store. Use batch with the original receipt to validate scope.
+
+### Reading a receipt
+
+- Confirmed import and oneoff retain their original response fields and add
+  `receipt`. Draft import has no run. A launch may still be pending.
+- A `moonclaw.proposal-receipt.v1` reference binds an opaque scope, job ID,
+  run ID and attempt. New runs persist the scope beside the metadata. Older
+  stores derive it from the resolved store root, so moving a legacy store
+  invalidates old references. Possession of a receipt grants no authority.
+- `terminal` describes this attempt. A failed attempt may have
+  `action=await_retry` with a separate `retry.deadline_ms` in decimal Unix
+  milliseconds. `inspect_checkpoint` means the saved timing needs attention.
+  `resolve_prerequisite` indicates a configuration, grant or provider issue.
+  A reset time is advisory. The dispatcher controls cross-job pauses.
+- `reports` holds producer claims for revision-bound analysis outputs.
+  The report command checks the completed run, selected step, retained
+  artifact identity, version and SHA-256 before returning verified UTF-8
+  content up to 16 MiB. It fails on a missing or changed revision.
+  Older steps without a pinned revision remain visible in full status.
+- `result_decision` records the analysis label. `decision_source` distinguishes
+  execution metadata, configuration, inferred text and the compatibility
+  default. Set analysis metadata `require_explicit_decision: true` to send
+  unmarked output to review. The receiving product decides what to accept.
+- Inspect unfinished work and its effects before retrying. Workspace copies,
+  progress events and an `accepted` label cannot settle a running attempt.
 
 ## Packet Contract
 

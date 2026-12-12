@@ -13,7 +13,15 @@ async fn oneoff_packet(args : Array[String], packet_path : String) -> Unit {
     now=() => @clock.epoch.now().ms().to_int(),
   )
   match app.start_external_oneoff_file(packet_path) {
-    Ok(receipt) => println(receipt.to_json().stringify(indent=2))
+    Ok(receipt) => {
+      let store = app.runtime().store()
+      let (run, steps) = store.inspect_run(receipt.run_id)
+      guard receipt.to_json() is Object(fields) else {
+        fail("Invalid one-off receipt")
+      }
+      fields["receipt"] = store.run_receipt(run, steps)
+      println(Json::object(fields).stringify(indent=2))
+    }
     Err(error) => fail(error)
   }
 }

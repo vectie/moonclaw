@@ -770,6 +770,7 @@ pub(all) struct CheckpointRecord {
   last_run_id : String?
   retry_attempts : Int32
   next_retry_at : Int32?
+  next_retry_epoch_ms_v2 : Int64?
   retry_source_run_id : String?
 }
 pub fn CheckpointRecord::from_json(@json.Json, @json.DecodeContext) -> Self raise @json.JsonDecodeError
@@ -2847,6 +2848,8 @@ pub fn SystemStore::get_notification_preference(Self, String) -> JobNotification
 pub fn SystemStore::get_run(Self, String) -> JobRun?
 pub fn SystemStore::get_step_run(Self, String, String) -> JobStepRun?
 pub fn SystemStore::get_workflow(Self, String) -> WorkflowDefinition?
+pub async fn SystemStore::inspect_batch(Self, Array[@json.Json]) -> Array[@json.Json]
+pub async fn SystemStore::inspect_run(Self, String) -> (JobRun, Array[JobStepRun])
 pub fn SystemStore::list_artifact_recovery_issues(Self) -> Array[String]
 pub fn SystemStore::list_artifacts(Self, run_id? : String) -> Array[ArtifactRecord]
 pub fn SystemStore::list_chat_bindings(Self) -> Array[ChatBinding]
@@ -2864,8 +2867,10 @@ pub fn SystemStore::list_step_runs(Self, String) -> Array[JobStepRun]
 pub fn SystemStore::list_workflows(Self) -> Array[WorkflowDefinition]
 pub async fn SystemStore::load(Self) -> Unit
 pub fn SystemStore::new(root~ : String) -> Self
+pub async fn SystemStore::read_report(Self, @json.Json, String) -> @json.Json
 pub fn SystemStore::root_dir(Self) -> String
 pub fn SystemStore::run_events_file(Self, String) -> String
+pub async fn SystemStore::run_receipt(Self, JobRun, Array[JobStepRun]) -> @json.Json
 pub async fn SystemStore::save_artifact(Self, ArtifactRecord) -> Unit
 pub async fn SystemStore::save_chat_binding(Self, ChatBinding) -> Unit
 pub async fn SystemStore::save_controller_decision(Self, JobControllerDecision) -> Unit

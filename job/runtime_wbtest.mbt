@@ -248,3 +248,99 @@ async test "RuntimeManager initializes controller state for controller jobs" {
     inspect(iteration.hypothesis, content="Research VLA papers.")
   })
 }
+
+///|
+async test "retry deadline crosses signed boundary and survives restart" {
+  @fsx.with_temporary_directory("job-retry-rollover-XXXXXX", dir => {
+    let root = @pathx.join(dir, "jobs")
+    let manager = RuntimeManager::new(root~)
+    manager.register_definition(runtime_definition(schedule=None))
+    ignore(manager.create_run("first", "job-1", Manual, 2147483590))
+    ignore(manager.mark_run_started("first", 2147483595))
+    ignore(manager.mark_run_failed("first", 2147483600, "test"))
+    let retry = RuntimeManager::new(root~)
+    retry.load()
+    inspect(
+      retry.trigger_due_definitions(2147483601, () => "early").length(),
+      content="0",
+    )
+    inspect(
+      retry.trigger_due_definitions(-2147483597, () => "early").length(),
+      content="0",
+    )
+    inspect(
+      retry.trigger_due_definitions(-2147483596, () => "due").length(),
+      content="1",
+    )
+    inspect(
+      retry.trigger_due_definitions(-2147483595, () => "duplicate").length(),
+      content="0",
+    )
+  })
+}
+
+///|
+test "legacy retry residues have no reliable epoch" {
+  let checkpoint : CheckpointRecord = @json.from_json({
+    "job_id": "old",
+    "last_completed_at": 200,
+    "retry_attempts": 1,
+    "next_retry_at": 300,
+    "retry_source_run_id": "old-r1",
+  })
+  inspect(checkpoint.retry_due(301), content="false")
+}
+
+///|
+async test "quota exhaustion does not enqueue a retry and transient retries respect the provider delay" {
+  @fsx.with_temporary_directory("job-retry-quota-XXXXXX", dir => {
+    let manager = RuntimeManager::new(root=dir)
+    manager.register_definition(runtime_definition(schedule=None))
+    let quota = analysis_failure(
+      ["HttpError", { "code": 429, "body": "quota exhausted" }],
+      "unexpected",
+    )
+    ignore(manager.create_run("first", "job-1", Manual, 10))
+    ignore(manager.mark_run_failed("first", 20, quota))
+    inspect(
+      manager.trigger_due_definitions(1000, () => "bad").length(),
+      content="0",
+    )
+    let transient = analysis_failure(
+      ["HttpRetryError", { "code": 429, "body": "{}", "retry_after_ms": 200 }],
+      "unexpected",
+    )
+    ignore(manager.create_run("second", "job-1", Manual, 1100))
+    ignore(manager.mark_run_failed("second", 1200, transient))
+    inspect(
+      manager.trigger_due_definitions(1399, () => "early").length(),
+      content="0",
+    )
+    inspect(
+      manager.trigger_due_definitions(1400, () => "due").length(),
+      content="1",
+    )
+  })
+}
+
+///|
+test "launch prerequisites stop retries without publishing private details" {
+  let grant = Some(
+    "ACP backend execution is disabled for target private: a MoonFort ExecutionSandbox grant is required",
+  )
+  assert_false(retry_allowed(grant))
+  assert_false(analysis_blocker(grant).unwrap().stringify().contains("private"))
+  assert_false(retry_allowed(Some("Unknown ACP target: private")))
+  let error : Json = {
+    "failure_code": "provider_auth_required",
+    "retryable": false,
+    "http_status": 401,
+    "body": "private",
+  }
+  assert_false(
+    analysis_blocker(Some(error.stringify()))
+    .unwrap()
+    .stringify()
+    .contains("private"),
+  )
+}

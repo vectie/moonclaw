@@ -240,7 +240,7 @@ async fn ArtifactStore::write_bytes_unlocked(
     recursive=true,
     exists_ok=true,
   )
-  write_artifact_checkpoint(path, request.content)
+  write_store_checkpoint(path, request.content)
   let record = ArtifactRecord::{
     id,
     run_id: request.run_id,
