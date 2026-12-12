@@ -63,6 +63,7 @@ async fn mooncode_runtime_send_model_request(
   request : @openai.Request,
   command : Json,
   timeout_ms~ : Int32?,
+  next_round~ : () -> String? = () => None,
   on_text_delta~ : (String) -> Unit = _ => (),
   on_reasoning_delta~ : (String) -> Unit = _ => (),
 ) -> (@openai.ChatCompletion, String) {
@@ -71,6 +72,7 @@ async fn mooncode_runtime_send_model_request(
     !mooncode_runtime_responses_transport_enabled(command) {
     return (
       @openai.chat_with_text_deltas(
+        round_key?=next_round(),
         model~,
         request,
         extra_body=mooncode_runtime_turn_model_extra_body(model, command),
@@ -82,7 +84,8 @@ async fn mooncode_runtime_send_model_request(
     )
   }
   let result = Some(
-    @openai.responses_chat(
+    @openai.responses_chat_with_text_deltas(
+      round_key?=next_round(),
       model~,
       request,
       prompt_cache_key?=mooncode_runtime_responses_prompt_cache_key(command),
@@ -104,6 +107,7 @@ async fn mooncode_runtime_send_model_request(
     None =>
       (
         @openai.chat(
+          round_key?=next_round(),
           model~,
           request,
           extra_body=mooncode_runtime_turn_model_extra_body(model, command),

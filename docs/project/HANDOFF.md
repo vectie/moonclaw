@@ -14,6 +14,16 @@ clock rollover. A missing terminal step still needs investigation, even
 when the workspace contains a report. See the [phase record](RUNTIME_DELIVERY_PLAN.md)
 for recovery, compatibility and verification details.
 
+## MoonGate waiting feedback — 2026-12-12
+
+The transport attempt owns the random round key, not the session or message.
+Regenerate it on retries and Responses → Chat fallback. Poll only the existing
+loopback MoonGate endpoint after 1.5 s; a progress error must not retry the
+model. Project changes via the existing command ID. Queued turns omit work:
+advance to running on a progress event, clear transient state on completion,
+and never infer a missing request from some other turn's latest success.
+The opt-in daemon test expects MoonGate's isolated UI fixture with Lunar connected.
+
 ## General research failure classes — 2026-11-29
 
 MoonFish's Tencent weekly task e34c12b5-25f7-40ae-89c7-5713aa7c0e18 failed

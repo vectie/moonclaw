@@ -129,6 +129,7 @@ fn response_retry_after_ms(headers : Map[String, String]) -> Int32? {
 ///
 /// Raises HttpError if the API returns a non-2xx status code.
 pub async fn chat(
+  round_key? : String,
   model~ : @model.Model,
   request : Request,
   logger~ : @pino.Logger = @pino.logger("openai", @pino.Transport::sink()),
@@ -137,6 +138,7 @@ pub async fn chat(
   transport? : ChatTransport,
 ) -> ChatCompletion {
   chat_with_text_deltas(
+    round_key?,
     model~,
     request,
     logger~,
@@ -148,6 +150,7 @@ pub async fn chat(
 
 ///|
 pub async fn chat_with_text_deltas(
+  round_key? : String,
   model~ : @model.Model,
   request : Request,
   logger~ : @pino.Logger = @pino.logger("openai", @pino.Transport::sink()),
@@ -174,6 +177,7 @@ pub async fn chat_with_text_deltas(
         chat_anthropic(model~, request, logger~, on_text_delta~)
       _ =>
         chat_openai(
+          round_key?,
           model~,
           request,
           logger~,
@@ -225,6 +229,7 @@ pub async fn responses_chat(
 
 ///|
 pub async fn responses_chat_with_text_deltas(
+  round_key? : String,
   model~ : @model.Model,
   request : Request,
   prompt_cache_key? : String,
@@ -244,6 +249,7 @@ pub async fn responses_chat_with_text_deltas(
       reasoning_context~,
     )
     let result = do_openai_responses_stream_request(
+      round_key?,
       model,
       responses_request,
       on_text_delta~,
@@ -295,6 +301,7 @@ fn openai_responses_request(
 ///|
 /// Execute a chat completion request using the standard OpenAI API.
 async fn chat_openai(
+  round_key? : String,
   model~ : @model.Model,
   request : Request,
   logger~ : @pino.Logger,
@@ -304,6 +311,10 @@ async fn chat_openai(
   transport? : ChatTransport,
 ) -> ChatCompletion {
   let route = openai_chat_route_for_model(model)
+  if round_key is Some(key) &&
+    moongate_responses_route_for_model(model) is Some(_) {
+    route.headers["X-MoonGate-Round"] = key
+  }
   @async.retry(
     ExponentialDelay(initial=1000, factor=2.0, maximum=16000),
     // MoonCode owns durable retries for MoonGate requests. Retrying here as
@@ -859,7 +870,7 @@ fn moongate_responses_route_for_model(
 /// Accept the narrow URL grammar emitted by local MoonGate discovery. String
 /// prefix checks alone are insufficient because an authority such as
 /// `127.0.0.1:123@remote.example` also begins with a loopback-looking prefix.
-fn moongate_responses_loopback_base_url(base_url : String) -> Bool {
+pub fn moongate_responses_loopback_base_url(base_url : String) -> Bool {
   let prefixes = ["http://127.0.0.1:", "http://localhost:", "http://[::1]:"]
   let mut remainder = ""
   for prefix in prefixes {
@@ -882,6 +893,7 @@ fn moongate_responses_loopback_base_url(base_url : String) -> Bool {
 
 ///|
 async fn do_openai_responses_stream_request(
+  round_key? : String,
   model : @model.Model,
   request : @responses.ResponsesRequest,
   on_text_delta~ : (String) -> Unit,
@@ -891,6 +903,9 @@ async fn do_openai_responses_stream_request(
       code=400,
       body="Responses transport requires a loopback MoonGate /openclaw/v1 endpoint",
     )
+  }
+  if round_key is Some(key) {
+    route.headers["X-MoonGate-Round"] = key
   }
   let uri = Uri::parse(route.url)
   let client = @http.Client(

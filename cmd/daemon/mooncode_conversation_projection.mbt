@@ -6,6 +6,7 @@ priv struct MoonCodeConversationTurnDraft {
   mut user : Json
   work_steps : Array[Json]
   mut work_live : Json
+  mut gateway : Json
   mut reasoning_text : String
   mut assistant : Json
   mut assistant_delta : String
@@ -189,6 +190,22 @@ fn mooncode_conversation_apply_event(
     return
   }
   let turn = turns[index]
+  if event is { "kind": "runtime.gateway_progress", "gateway": gateway, .. } {
+    if turn.status == "queued" {
+      turn.status = "running"
+    }
+    turn.gateway = if gateway is { "phase": "finished", .. } {
+      Json::null()
+    } else {
+      gateway
+    }
+    turn.updated_at = mooncode_json_string(
+      event,
+      "created_at",
+      default=turn.updated_at,
+    )
+    return
+  }
   turn.usage = mooncode_conversation_observed_usage(
     turn.usage,
     mooncode_json_object_field_or_empty(event, "planner_metrics"),
@@ -350,6 +367,7 @@ fn mooncode_conversation_turn_draft(
     user: Json::object({}),
     work_steps: [],
     work_live: Json::object({}),
+    gateway: Json::null(),
     reasoning_text: "",
     assistant: Json::object({}),
     assistant_delta: "",
@@ -390,7 +408,7 @@ fn mooncode_conversation_turn_json(
   } else {
     Json::object({})
   }
-  {
+  let result : Json = {
     "kind": @mooncode_core.conversation_turn_kind(),
     "turn_id": turn.turn_id,
     "client_turn_id": turn.client_turn_id,
@@ -409,6 +427,10 @@ fn mooncode_conversation_turn_json(
     "assistant": assistant,
     "usage": turn.usage,
   }
+  if turn.gateway is Object(_) && result is Object(obj) {
+    obj["gateway"] = turn.gateway
+  }
+  result
 }
 
 ///|
