@@ -82,6 +82,23 @@ async fn SystemStore::verified_step_report(
     ) else {
     fail("Missing committed report")
   }
+  if step.metrics
+    is { "resumed_from": String(parent), "source_scope": String(scope), .. } {
+    guard run.retry_of == Some(parent) && self.run_scope(parent) == scope else {
+      fail("Retry scope mismatch")
+    }
+    let (source, steps) = self.inspect_run(parent)
+    guard self.retry_claim(source) is Some(claim) &&
+      claim.matches(run) &&
+      steps.filter(s => s.step_id == step.step_id) is [saved] &&
+      saved.status is Succeeded &&
+      saved.output == step.output &&
+      self.request_for(source) is Some({ completed: Some(committed), .. }) &&
+      committed.get(step.step_id) == Some(completed_step_digest(saved)) else {
+      fail("Recovered report has changed")
+    }
+    return self.verified_step_report(source, saved)
+  }
   let producer = if step.output is Some({ "status": "skipped", .. }) {
     guard step.output
       is Some(

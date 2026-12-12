@@ -596,23 +596,10 @@ async fn materialize_starter_attachments_for_workspace(
 ///|
 async fn Gateway::materialize_starter_attachments_for_run(
   self : Gateway,
-  run_id : String,
+  run : @job.JobRun,
   initial_input : Json?,
 ) -> Json? {
-  let run = match self.job_runtime().store().get_run(run_id) {
-    Some(run) => run
-    None => return initial_input
-  }
-  let definition = match self.job_runtime().store().get_definition(run.job_id) {
-    Some(definition) => definition
-    None => return initial_input
-  }
-  let prepared_run = @job.prepare_run_workspace(
-    self.job_runtime().store(),
-    definition,
-    run,
-  )
-  let workspace_dir = prepared_run.workspace_dir.unwrap_or(self.cwd)
+  let workspace_dir = run.workspace_dir.unwrap()
   let materialized = materialize_starter_attachments_for_workspace(
     workspace_dir,
     initial_input,
@@ -622,7 +609,7 @@ async fn Gateway::materialize_starter_attachments_for_run(
   )
   persist_starter_attachment_artifacts(
     self.job_runtime().store(),
-    definition.id,
+    run.job_id,
     run.id,
     workspace_dir,
     materialized,

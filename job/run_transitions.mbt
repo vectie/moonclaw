@@ -210,6 +210,9 @@ async fn RuntimeManager::claim_retry_unlocked(
       error: None,
     }
   }
+  if store.request_for(source) is Some(bound) {
+    store.save_request(run, { ..bound, scope: claim.scope, completed: None, })
+  }
   store.commit_run_unlocked(run)
   self.checkpoints.save_checkpoint({
     ..checkpoint,

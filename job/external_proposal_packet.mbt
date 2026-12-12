@@ -831,7 +831,13 @@ pub async fn GatewayJobApp::execute_definition(
   let run = match
     self
     .runtime()
-    .trigger_definition(self.next_run_id(), job_id, Manual, self.now()) {
+    .trigger_definition(
+      self.next_run_id(),
+      job_id,
+      Manual,
+      self.now(),
+      initial_input~,
+    ) {
     Ok(run) => run
     Err(error) => return Err(error)
   }
@@ -940,33 +946,66 @@ pub async fn GatewayJobApp::launch_definition_detached(
   spawn_runner? : async (String, Array[String]) -> Unit,
   detached_exec_path? : String,
 ) -> Result[JobRun, String] {
-  let run = match
-    self
-    .runtime()
-    .trigger_definition(self.next_run_id(), job_id, Manual, self.now()) {
-    Ok(run) => run
-    Err(error) => return Err(error)
+  match self.prepare_detached(job_id, initial_input) {
+    Err(error) => Err(error)
+    Ok(run) =>
+      Ok(self.dispatch_detached(run, spawn_runner?, detached_exec_path?))
   }
-  let initial_input_path = match initial_input {
-    Some(input) => {
-      let dir = detached_run_input_dir(self.home)
-      @fsx.make_directory(dir, recursive=true, exists_ok=true) catch {
-        error =>
-          return Err(
-            "Failed to create detached input directory \{dir}: \{error}",
-          )
-      }
-      let path = detached_run_input_path(self.home, run.id)
-      @fsx.write_to_file(path, input.stringify()) catch {
-        error =>
-          return Err(
-            "Failed to persist detached initial input for run \{run.id}: \{error}",
-          )
-      }
-      Some(path)
-    }
-    None => None
+}
+
+///|
+async fn GatewayJobApp::prepare_detached(
+  self : GatewayJobApp,
+  job_id : String,
+  initial_input : Json?,
+) -> Result[JobRun, String] {
+  self
+  .runtime()
+  .create_prepared_run(
+    self.next_run_id(),
+    job_id,
+    Manual,
+    self.now(),
+    initial_input~,
+    detached_home=Some(self.home),
+  ) catch {
+    error => Err("Failed to prepare detached input and run: \{error}")
   }
+}
+
+///|
+// Once published the caller must retain the scoped reference even if the
+// handoff fails. A later worker can claim this very same pending attempt.
+async fn GatewayJobApp::dispatch_detached(
+  self : GatewayJobApp,
+  run : JobRun,
+  spawn_runner? : async (String, Array[String]) -> Unit,
+  detached_exec_path? : String,
+) -> JobRun {
+  let store = self.runtime().store()
+  let result = self.spawn_pending(run.id, spawn_runner?, detached_exec_path?) catch {
+    _ => Err("Launch failed")
+  }
+  if result is Err(_) {
+    write_store_checkpoint(store.handoff_marker(run.id), b"pending")
+  }
+  store.inspect_run(run.id).0
+}
+
+///|
+fn SystemStore::handoff_marker(self : SystemStore, id : String) -> String {
+  @pathx.join(self.run_dir(id), "launch-needed")
+}
+
+///|
+async fn GatewayJobApp::spawn_pending(
+  self : GatewayJobApp,
+  id : String,
+  spawn_runner? : async (String, Array[String]) -> Unit,
+  detached_exec_path? : String,
+) -> Result[Unit, String] {
+  let path = detached_run_input_path(self.home, id)
+  let initial_input_path = if @fsx.exists(path) { Some(path) } else { None }
   match spawn_runner {
     Some(spawn_runner) => {
       let process_executable = match detached_exec_path {
@@ -988,13 +1027,13 @@ pub async fn GatewayJobApp::launch_definition_detached(
       }
       spawn_runner(
         exec_path,
-        detached_run_args(run.id, self.home, self.cwd, initial_input_path~),
+        detached_run_args(id, self.home, self.cwd, initial_input_path~),
       )
     }
     None =>
       ignore(
         @trusted_host_process.spawn_detached_proposal_run(
-          run_id=run.id,
+          run_id=id,
           home=self.home,
           cwd=self.cwd,
           initial_input_path?,
@@ -1006,7 +1045,7 @@ pub async fn GatewayJobApp::launch_definition_detached(
         },
       )
   }
-  Ok(self.runtime().store().get_run(run.id).unwrap_or(run))
+  Ok(())
 }
 
 ///|
@@ -1035,19 +1074,21 @@ pub async fn GatewayJobApp::confirm_proposal_and_launch(
   spawn_runner? : async (String, Array[String]) -> Unit,
   detached_exec_path? : String,
 ) -> Result[ConfirmProposalResult, String] {
-  self.confirm_proposal(proposal, proposal_id, async fn(job_id, initial_input) {
-    match detached_exec_path {
-      Some(path) =>
-        self.launch_definition_detached(
-          job_id,
-          initial_input~,
+  match
+    self.confirm_proposal(proposal, proposal_id, (job_id, input) => {
+      self.prepare_detached(job_id, input)
+    }) {
+    Err(error) => Err(error)
+    Ok(confirmed) =>
+      Ok({
+        ..confirmed,
+        run: self.dispatch_detached(
+          confirmed.run,
           spawn_runner?,
-          detached_exec_path=path,
-        )
-      None =>
-        self.launch_definition_detached(job_id, initial_input~, spawn_runner?)
-    }
-  })
+          detached_exec_path?,
+        ),
+      })
+  }
 }
 
 ///|

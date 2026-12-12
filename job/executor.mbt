@@ -148,6 +148,7 @@ pub async fn execute_run_lifecycle(
   now : () -> Int32,
   engine_factory : () -> WorkflowEngine,
   initial_input~ : Json? = None,
+  prepare_input~ : async (JobRun, Json?) -> Json? = (_, input) => input,
   control~ : WorkflowExecutionControl = WorkflowExecutionControl::new(),
   hooks~ : RunExecutionHooks = RunExecutionHooks::new(),
 ) -> Unit {
@@ -163,6 +164,30 @@ pub async fn execute_run_lifecycle(
     return
   }
   defer lease.close()
+  execute_owned_run(
+    runtime,
+    run,
+    now,
+    engine_factory,
+    initial_input~,
+    prepare_input~,
+    control~,
+    hooks~,
+  )
+}
+
+///|
+async fn execute_owned_run(
+  runtime : RuntimeManager,
+  run : JobRun,
+  now : () -> Int32,
+  engine_factory : () -> WorkflowEngine,
+  initial_input~ : Json?,
+  prepare_input~ : async (JobRun, Json?) -> Json? = (_, input) => input,
+  control~ : WorkflowExecutionControl = WorkflowExecutionControl::new(),
+  hooks~ : RunExecutionHooks = RunExecutionHooks::new(),
+) -> Unit {
+  let run_id = run.id
   defer (if @async.is_being_cancelled() {
     @async.protect_from_cancel(() => {
       if runtime.store().stop_requested(run) {
@@ -178,9 +203,16 @@ pub async fn execute_run_lifecycle(
       }
     })
   })
-  let definition = match runtime.store().get_definition(run.job_id) {
-    Some(definition) => definition
-    None => {
+  let bound = runtime.store().request_for(run) catch {
+      _ => {
+        ignore(runtime.mark_run_failed(run_id, now(), REQUEST_UNAVAILABLE))
+        return
+      }
+    }
+  let definition = match (bound, runtime.store().get_definition(run.job_id)) {
+    (Some(saved), _) => saved.definition
+    (_, Some(definition)) => definition
+    _ => {
       let message = "Skipping job run \{run_id}; missing definition \{run.job_id}"
       (hooks.on_warn)(message)
       ignore(
@@ -194,7 +226,19 @@ pub async fn execute_run_lifecycle(
       return
     }
   }
-  let prepared_run = prepare_run_workspace(runtime.store(), definition, run)
+  let prepared_run = prepare_run_workspace(runtime.store(), definition, run) catch {
+    _ => {
+      ignore(runtime.mark_run_failed(run_id, now(), REQUEST_UNAVAILABLE))
+      return
+    }
+  }
+  if run_status_is_terminal(prepared_run.status) {
+    return
+  }
+  if runtime.store().stop_requested(prepared_run) {
+    ignore(runtime.finish_run_with_status(run_id, Cancelled, now(), None, None))
+    return
+  }
   let workspace_dir = prepared_run.workspace_dir.unwrap_or(".")
   if definition.workflow_id is None {
     let message = "Skipping job run \{run_id}; no workflow configured"
@@ -209,6 +253,11 @@ pub async fn execute_run_lifecycle(
     )
     return
   }
+  let initial_input = match bound {
+    Some(request) => request.execution_input(run, initial_input)
+    None => initial_input
+  }
+  let initial_input = prepare_input(prepared_run, initial_input)
   (hooks.on_info)(
     "Starting job run \{definition.id} -> \{run_id} in \{workspace_dir}",
   )
@@ -220,6 +269,7 @@ pub async fn execute_run_lifecycle(
     prepared_run,
     now,
     initial_input~,
+    prepared_input=true,
     control~,
   ) catch {
     error => {

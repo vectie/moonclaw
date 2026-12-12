@@ -61,6 +61,11 @@ fn report_reference(step : JobStepRun) -> Json? {
     output is { "status": "skipped", "producer_run_id": String(producer), .. } {
     fields["producer_run_id"] = Json(producer)
   }
+  if reference is Object(fields) &&
+    step.metrics is { "resumed_from": String(source), .. } &&
+    !fields.contains("producer_run_id") {
+    fields["resumed_from"] = Json(source)
+  }
   Some(reference)
 }
 
@@ -111,6 +116,10 @@ async fn SystemStore::attempt_receipt(
         "step_id": step.step_id,
         "calls": calls.to_int(),
         "total_tokens": total,
+        "known_tokens": metadata_with_step_metadata(
+          step.metrics,
+          "known_tokens",
+        ).unwrap_or(total),
       })
     }
     if report_reference(step) is Some(report) {
@@ -124,7 +133,9 @@ async fn SystemStore::attempt_receipt(
   } else {
     match run.status {
       Succeeded => if reports.is_empty() { "inspect" } else { "open_report" }
+      Pending if @fsx.exists(self.handoff_marker(run.id)) => "resume_launch"
       Pending => "pending"
+      Running if self.worker_present(run.id) => "in_progress"
       Running => "inspect_before_retry"
       WaitingForInput => "provide_input"
       Failed if retry is { "state": "scheduled", .. } => "await_retry"
@@ -141,7 +152,7 @@ async fn SystemStore::attempt_receipt(
       Cancelled => "cancelled"
     }
   }
-  {
+  let receipt : Json = {
     "schema": "moonclaw.proposal-receipt.v1",
     "scope": self.run_scope(run.id),
     "job_id": run.job_id,
@@ -160,6 +171,20 @@ async fn SystemStore::attempt_receipt(
     "retry": retry,
     "failure": analysis_blocker(run.error).unwrap_or(Json::null()),
   }
+  if receipt is Object(fields) {
+    if !reports.is_empty() {
+      fields["report_state"] = "recorded"
+    }
+    if run.status is WaitingForInput &&
+      steps.filter(s => s.status is WaitingForInput) is [waiting] {
+      fields["question"] = {
+        "step_id": waiting.step_id,
+        "text": waiting.summary.unwrap_or("Provide the missing input"),
+        "checkpoint": completed_step_digest(waiting),
+      }
+    }
+  }
+  receipt
 }
 
 ///|
@@ -209,7 +234,8 @@ pub async fn SystemStore::run_receipt(
     fields["request_action"] = action
     fields["attention"] = Json(
       match action {
-        "pending" | "await_retry" | "cancellation_requested" => "waiting"
+        "pending" | "in_progress" | "await_retry" | "cancellation_requested" =>
+          "waiting"
         "open_report" =>
           if latest is { "reports": Array(entries), .. } &&
             entries.any(entry => {
@@ -217,7 +243,7 @@ pub async fn SystemStore::run_receipt(
             }) {
             "review"
           } else {
-            "ready"
+            "recorded"
           }
         "provide_input" | "resolve_prerequisite" => "input"
         "cancelled" => "closed"

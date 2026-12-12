@@ -2,6 +2,9 @@
 const RECONCILE_ANALYSIS_EFFECT = "Reconcile the prior tool or provider execution before repeating it"
 
 ///|
+const REQUEST_UNAVAILABLE = "The approved request or source revision is unavailable"
+
+///|
 // The legacy executor returns a string. Encode only our allowlisted public
 // projection for HTTP failures; keep other executor errors unchanged.
 fn analysis_failure(error : Json, fallback : String) -> String {
@@ -15,6 +18,9 @@ fn analysis_failure(error : Json, fallback : String) -> String {
 ///|
 fn analysis_blocker(error : String?) -> Json? {
   guard error is Some(text) else { return None }
+  if text == REQUEST_UNAVAILABLE {
+    return Some({ "failure_code": "request_unavailable", "retryable": false })
+  }
   if text == "Analysis budget exhausted" ||
     text.has_prefix("Analysis exceeded token budget: ") {
     return Some({

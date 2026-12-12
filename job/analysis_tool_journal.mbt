@@ -57,23 +57,48 @@ async fn write_analysis_tool_journal(
 }
 
 ///|
-// The local agent executes tools sequentially. Persist just the last boundary
-// alongside the session header, without copying arguments or result bodies.
+// A later read must not erase an earlier possible mutation. Only retain the
+// boundary and a sticky effect flag, never arguments or result bodies.
+fn analysis_tool_is_read(name : String) -> Bool {
+  match name {
+    "read_file"
+    | "list_files"
+    | "glob_files"
+    | "search_files"
+    | "list_resources"
+    | "read_resource"
+    | "runtime_context"
+    | "list_worktrees"
+    | "web_fetch"
+    | "web_search" => true
+    _ => false
+  }
+}
+
+///|
 async fn checkpoint_analysis_tool(
   request : AnalysisRequest,
   call : @ai.ToolCall,
   phase : String,
 ) -> Unit {
-  ignore(
-    write_analysis_tool_journal(request, [
-      analysis_session_journal_entry(request),
-      { "phase": phase, "tool": call.name, "call_id": call.id },
-    ]),
+  let effect = !analysis_tool_is_read(call.name) ||
+    analysis_tool_effect(request)
+  let entries : Json = [
+    analysis_session_journal_entry(request),
+    { "phase": phase, "tool": call.name, "call_id": call.id, "effect": effect },
+  ]
+  // Do not issue a write if its start cannot be recorded.
+  write_store_checkpoint(
+    analysis_tool_journal_path(request),
+    @encoding/utf8.encode(entries.stringify()),
   )
 }
 
 ///|
-async fn analysis_tool_pending(request : AnalysisRequest) -> Bool {
+async fn analysis_tool_effect(
+  request : AnalysisRequest,
+  pending_only~ : Bool = false,
+) -> Bool {
   let entries : Json? = try_load_json_file(analysis_tool_journal_path(request))
   entries
   is Some(
@@ -85,12 +110,18 @@ async fn analysis_tool_pending(request : AnalysisRequest) -> Bool {
         "job_id": String(job),
         ..
       },
-      { "phase": "start", .. },
+      { "phase": String(phase), "effect": true, .. },
     ],
   ) &&
   id == request.run_id &&
   step == request.step_id &&
-  job == request.job_id
+  job == request.job_id &&
+  (!pending_only || phase == "start")
+}
+
+///|
+async fn analysis_tool_pending(request : AnalysisRequest) -> Bool {
+  analysis_tool_effect(request, pending_only=true)
 }
 
 ///|

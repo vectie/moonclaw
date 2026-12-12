@@ -11,14 +11,14 @@ test "proposal recovery only cancels non-terminal run states" {
 ///|
 test "batch groups preserve row order and keep lookup errors visible" {
   let rows = group_receipts([
-    { "attention": "ready", "n": 2 },
+    { "attention": "recorded", "n": 2 },
     { "action": "check_reference", "index": 1 },
-    { "attention": "ready", "n": 1 },
+    { "attention": "recorded", "n": 1 },
   ])
   assert_true(
     rows
     is {
-      "ready": [{ "n": 2, .. }, { "n": 1, .. }],
+      "recorded": [{ "n": 2, .. }, { "n": 1, .. }],
       "inspect": [{ "index": 1, .. }],
       ..
     },

@@ -1,7 +1,7 @@
 ///|
-// Characterize a queued gateway launch after a second manager cancelled.
+// A queued gateway launch must respect a peer cancellation.
 // The empty workflow has no provider or tools.
-async test "gateway launch observes a stale pending run after peer cancellation" {
+async test "gateway skips preparation after peer cancellation" {
   @fsx.with_temporary_directory("gateway-stale-start-XXXXXX", dir => {
     let gateway = Gateway::new(port=0, cwd=dir[:], home=dir[:], auth={
       token: Some("fixture"),
@@ -38,6 +38,8 @@ async test "gateway launch observes a stale pending run after peer cancellation"
     assert_true(runtime.store().inspect_run("queued").0.status is Cancelled)
     gateway.execute_job_run_async("queued")
     let (run, _) = peer.store().inspect_run("queued")
-    inspect(run.status.to_json().stringify(), content="\"Succeeded\"")
+    assert_true(run.status is Cancelled && run.workspace_dir is None)
+    assert_false(@fsx.exists(@job.moonclaw_jobs_root(dir) + "/queued"))
+    assert_true(runtime.store().list_run_events(run.id).is_empty())
   })
 }

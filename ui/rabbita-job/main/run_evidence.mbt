@@ -27,6 +27,8 @@ fn report_evidence_label(metadata : Json) -> String? {
 ///|
 fn failure_instruction(failure : Json) -> String {
   match failure {
+    { "failure_code": "request_unavailable", .. } =>
+      "Restore the approved request and source revision before continuing."
     { "failure_code": "reconcile_effect", .. } =>
       "Check the prior effect with its owner before running again."
     { "failure_code": "analysis_budget_exhausted", .. } =>
@@ -58,10 +60,10 @@ fn render_run_evidence(dispatch : Emit[Msg], snapshot : UiSnapshot) -> Html {
   let mut receipt = Json::null()
   let mut failure = Json::null()
   for node in snapshot.nodes {
-    if node.run_id == Some(snapshot.run.id) &&
-      node.kind == "Workflow" &&
-      node.metadata is { "failure": value, .. } {
-      failure = value
+    if node.run_id == Some(snapshot.run.id) && node.kind == "Workflow" {
+      if node.metadata is { "failure": value, .. } {
+        failure = value
+      }
       if node.metadata is { "receipt": info, .. } {
         receipt = info
       }
@@ -80,6 +82,12 @@ fn render_run_evidence(dispatch : Emit[Msg], snapshot : UiSnapshot) -> Html {
     "Latest retry " + id + " · " + state
   } else if receipt is { "request_action": "cancellation_requested", .. } {
     "Cancellation requested. Waiting for the worker to stop."
+  } else if receipt is { "request_action": "resume_launch", .. } {
+    "Launch interrupted. Resume this attempt without submitting again."
+  } else if receipt is { "request_action": "in_progress", .. } {
+    "Worker active. No action needed."
+  } else if receipt is { "question": { "text": String(question), .. }, .. } {
+    "Input needed · " + question
   } else if receipt is { "request_action": "await_retry", .. } {
     "A retry is scheduled. No action needed."
   } else if receipt
@@ -98,7 +106,7 @@ fn render_run_evidence(dispatch : Emit[Msg], snapshot : UiSnapshot) -> Html {
   } else if status == "Failed" {
     failure_instruction(failure)
   } else if !reports.is_empty() {
-    "Review the recorded report revisions before using them."
+    "Report recorded. Verify the selected revision before use."
   } else {
     return nothing
   }

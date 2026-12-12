@@ -13,7 +13,10 @@ async fn prepare_analysis_request(
   context : WorkflowStepContext,
   config : AnalysisStepConfig,
 ) -> (AnalysisRequest, String?) {
-  let definition = store.get_definition(context.run.job_id)
+  let definition = match store.request_for(context.run) {
+    Some(saved) => Some(saved.definition)
+    None => store.get_definition(context.run.job_id)
+  }
   let profile_role = definition.bind(fn(definition) {
     match definition.config {
       { "role": String(role), .. } => Some(role)

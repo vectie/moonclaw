@@ -44,7 +44,7 @@ async fn main {
         !relative.contains("..") else {
         return Err("Unexpected fixture input reference")
       }
-      let content = @fsx.read_file(cwd + "/" + relative)
+      let content = @fsx.read_file(request.cwd + "/" + relative)
       if content.contains("SLOW_PARTICIPANT_FIXTURE") {
         @async.sleep(300)
       }

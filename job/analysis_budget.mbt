@@ -203,7 +203,11 @@ async fn AnalysisBudget::finish(
       if store.get_step_run(request.run_id, request.step_id) is Some(step) {
         store.save_step_run({ ..step, metrics, })
       }
-      Err(error)
+      if request.enable_tools && analysis_tool_effect(request) {
+        Err(RECONCILE_ANALYSIS_EFFECT)
+      } else {
+        Err(error)
+      }
     }
     Ok(done) => {
       if done.output is Object(fields) {

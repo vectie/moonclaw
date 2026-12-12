@@ -167,6 +167,31 @@ pub async fn RuntimeManager::create_run(
   parent_step_id~ : String? = None,
   depth~ : Int32 = 0,
 ) -> Result[JobRun, String] {
+  self.create_prepared_run(
+    run_id,
+    job_id,
+    trigger,
+    now_ms,
+    parent_run_id~,
+    parent_step_id~,
+    depth~,
+  )
+}
+
+///|
+async fn RuntimeManager::create_prepared_run(
+  self : RuntimeManager,
+  run_id : String,
+  job_id : String,
+  trigger : TriggerSource,
+  now_ms : Int32,
+  parent_run_id~ : String? = None,
+  parent_step_id~ : String? = None,
+  depth~ : Int32 = 0,
+  initial_input~ : Json? = None,
+  sources~ : Map[String, String]? = None,
+  detached_home~ : String? = None,
+) -> Result[JobRun, String] {
   if self.is_job_active(job_id) {
     return Err("Job \{job_id} already has an active run")
   }
@@ -198,6 +223,18 @@ pub async fn RuntimeManager::create_run(
       return false
     }
     let checkpoint = self.refresh_checkpoint(job_id)
+    if detached_home is Some(home) && initial_input is Some(input) {
+      @fsx.make_directory(
+        detached_run_input_dir(home),
+        recursive=true,
+        exists_ok=true,
+      )
+      write_store_checkpoint(
+        detached_run_input_path(home, run_id),
+        @encoding/utf8.encode(input.stringify()),
+      )
+    }
+    ignore(self.store.bind_request(run, definition, initial_input, sources~))
     self.store.commit_run_unlocked(run)
     self.checkpoints.save_checkpoint({
       ..RuntimeManager::clear_retry_state(checkpoint),
@@ -364,6 +401,17 @@ async fn RuntimeManager::finish_run_with_status(
         None => run.error
       },
     }
+    if status is Failed &&
+      error != Some(REQUEST_UNAVAILABLE) &&
+      self.store.request_for(run) is Some(request) {
+      let completed : Map[String, String] = Map([])
+      for step in self.store.inspect_run(run.id).1 {
+        if step.status is Succeeded {
+          completed[step.step_id] = completed_step_digest(step)
+        }
+      }
+      self.store.save_request(run, { ..request, completed: Some(completed), })
+    }
     self.store.commit_run_unlocked(updated)
     if self.active_runs.get(updated.job_id) == Some(updated.id) {
       ignore(self.active_runs.remove(updated.job_id))
@@ -467,12 +515,14 @@ pub async fn RuntimeManager::trigger_definition(
   parent_run_id~ : String? = None,
   parent_step_id~ : String? = None,
   depth~ : Int32 = 0,
+  initial_input~ : Json? = None,
 ) -> Result[JobRun, String] {
-  self.create_run(
+  self.create_prepared_run(
     run_id,
     job_id,
     trigger,
     now_ms,
+    initial_input~,
     parent_run_id~,
     parent_step_id~,
     depth~,

@@ -5,8 +5,9 @@ pub async fn start(args : ArrayView[String]) -> Unit {
     ["oneoff", packet_path, ..] => oneoff_packet(arr, packet_path)
     ["import", packet_path, ..] => import_packet(arr, packet_path)
     ["run", run_id, ..] => run_packet_job(arr, run_id)
-    ["batch", path, ..] => inspect_receipt_file(arr, path, false)
-    ["report", path, ..] => inspect_receipt_file(arr, path, true)
+    ["batch" | "deliver" | "report", path, ..] =>
+      inspect_receipt_file(arr, path)
+    ["resume", path, ..] => resume_receipt_file(arr, path)
     ["status", run_id, ..] => status_packet_job(arr, run_id)
     ["cancel", run_id, ..] => cancel_packet_job(arr, run_id)
     ["help"] | ["--help"] | ["-h"] | [] => print_help()
@@ -30,7 +31,13 @@ fn print_help() -> Unit {
   println(
     "  batch <file> [--grouped]  Inspect receipts by input order or attention needed",
   )
-  println("  report <file> --step ID  Read and verify a completed report")
+  println(
+    "  deliver <file> [--step ID]  Follow the request and verify one report",
+  )
+  println("  report <file> --step ID  Verify a pinned report")
+  println(
+    "  resume <file> [--answer-file FILE]  Resume a failed launch or answer a waiting step",
+  )
   println("  cancel <run_id>        Cancel a persisted interrupted run")
   println("  version                Show version")
   println("")
@@ -43,7 +50,7 @@ fn print_help() -> Unit {
   println("  --json           Print JSON instead of text")
   println("  --home <dir>     MoonSuite root (default: user home)")
   println(
-    "  --store-home <dir>  Separate job store root for oneoff, status, batch, report and cancel",
+    "  --store-home <dir>  Separate job store for oneoff, inspection, resume and cancel",
   )
   println("  --cwd <dir>      Working directory (default: current)")
 }
@@ -140,6 +147,12 @@ async fn import_packet(args : Array[String], packet_path : String) -> Unit {
       println("Job: \{confirm_result.compilation.definition.id}")
       println("Run: \{confirm_result.run.id}")
       println("Run status: \{confirm_result.run.status.to_json().stringify()}")
+      if app.runtime().store().run_receipt(confirm_result.run, [])
+        is { "action": "resume_launch", .. } {
+        println(
+          "Launch pending. Save a status receipt and use proposal resume.",
+        )
+      }
     }
   } else {
     let result = app.import_external_proposal_packet_file(packet_path, confirm~)

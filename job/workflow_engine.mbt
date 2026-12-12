@@ -311,21 +311,46 @@ async fn WorkflowEngine::execute_claimed_run(
   initial_run : JobRun,
   now : () -> Int32,
   initial_input~ : Json?,
+  prepared_input~ : Bool = false,
   control~ : WorkflowExecutionControl,
 ) -> Result[WorkflowExecutionResult, String] {
   let store = self.runtime.store()
   let run_id = initial_run.id
-  let definition = match store.get_definition(initial_run.job_id) {
-    Some(definition) => definition
-    None => return Err("Unknown job definition: \{initial_run.job_id}")
+  let bound = store.request_for(initial_run) catch {
+    _ => {
+      ignore(self.runtime.mark_run_failed(run_id, now(), REQUEST_UNAVAILABLE))
+      return Err(REQUEST_UNAVAILABLE)
+    }
+  }
+  let definition = match (bound, store.get_definition(initial_run.job_id)) {
+    (Some(saved), _) => saved.definition
+    (_, Some(definition)) => definition
+    _ => return Err("Unknown job definition: \{initial_run.job_id}")
   }
   let workflow_id = match definition.workflow_id {
     Some(workflow_id) => workflow_id
     None => return Err("Job \{definition.id} has no workflow_id")
   }
-  let workflow = match store.get_workflow(workflow_id) {
-    Some(workflow) => workflow
-    None => return Err("Unknown workflow definition: \{workflow_id}")
+  let workflow = match
+    (bound.bind(b => b.workflow), store.get_workflow(workflow_id)) {
+    (Some(workflow), _) | (_, Some(workflow)) => workflow
+    _ => return Err("Unknown workflow definition: \{workflow_id}")
+  }
+  let request = match bound {
+    Some(saved) => saved
+    None => store.bind_request(initial_run, definition, initial_input)
+  }
+  let initial_input = if prepared_input {
+    initial_input
+  } else {
+    request.execution_input(initial_run, initial_input)
+  }
+  if initial_input != request.input || request.workflow is None {
+    store.save_request(initial_run, {
+      ..request,
+      input: initial_input,
+      workflow: Some(workflow),
+    })
   }
   let resuming_from_waiting = initial_run.status is WaitingForInput
   let started_run = if resuming_from_waiting {
@@ -359,8 +384,28 @@ async fn WorkflowEngine::execute_claimed_run(
   let outputs : Map[String, Json] = Map([])
   let steps : Array[JobStepRun] = []
   let prior_steps : Map[String, JobStepRun] = Map([])
-  if resuming_from_waiting {
-    for prior_step in store.list_step_runs(run_id) {
+  if resuming_from_waiting || initial_run.retry_of is Some(_) {
+    let prior = if resuming_from_waiting {
+      store.list_step_runs(run_id)
+    } else {
+      let restored = store.retry_steps(started_run, workflow) catch {
+        _ => {
+          ignore(
+            self.runtime.mark_run_failed(
+              run_id,
+              now(),
+              RECONCILE_ANALYSIS_EFFECT,
+            ),
+          )
+          return Err(RECONCILE_ANALYSIS_EFFECT)
+        }
+      }
+      for step in restored {
+        store.save_step_run(step)
+      }
+      restored
+    }
+    for prior_step in prior {
       prior_steps.set(prior_step.step_id, prior_step)
       if prior_step.status is Succeeded {
         steps.push(prior_step)
@@ -373,11 +418,8 @@ async fn WorkflowEngine::execute_claimed_run(
   }
 
   for step in workflow.steps {
-    if resuming_from_waiting {
-      match prior_steps.get(step.id) {
-        Some(previous) if previous.status is Succeeded => continue
-        _ => ()
-      }
+    if prior_steps.get(step.id) is Some({ status: Succeeded, .. }) {
+      continue
     }
     match WorkflowEngine::control_message(control, store, started_run) {
       Some(message) => {
@@ -492,6 +534,7 @@ async fn WorkflowEngine::execute_claimed_run(
         None,
         attempt - 1,
         [..step_logs, "attempt \{attempt} started"],
+        metrics=final_step.map(step => step.metrics).unwrap_or({}),
       )
       store.save_step_run(running_step)
       self.log_run_event(

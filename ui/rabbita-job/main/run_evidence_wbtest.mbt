@@ -71,3 +71,45 @@ test "a failed attempt links to its successful retry" {
   )
   assert_true(view.contains("retry-2") && view.contains("Open latest attempt"))
 }
+
+///|
+test "the operator sees the blocking question or a quiet progress message" {
+  for
+    pair in [
+      (
+        (
+          {
+            "request_action": "provide_input",
+            "question": { "text": "Which source?" },
+          } : Json),
+        "Which source?",
+      ),
+      (({ "request_action": "in_progress" } : Json), "Worker active"),
+      (({ "request_action": "resume_launch" } : Json), "Resume this attempt"),
+    ] {
+    let (receipt, label) = pair
+    let snapshot = test_canvas_snapshot([
+      UiNode::{
+        id: "workflow:run-1",
+        parent_id: None,
+        kind: "Workflow",
+        title: "work",
+        status: "Running",
+        summary: None,
+        detail: None,
+        run_id: Some("run-1"),
+        step_id: None,
+        artifact_id: None,
+        memory_id: None,
+        metadata: { "receipt": receipt },
+        provisional: false,
+      },
+    ])
+    let view = render_test_dom(
+      component_of_html(
+        render_run_evidence(@cmd.Emit(_ => @rabbita.none), snapshot),
+      ),
+    )
+    assert_true(view.contains(label))
+  }
+}

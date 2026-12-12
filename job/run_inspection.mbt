@@ -87,3 +87,18 @@ pub async fn SystemStore::inspect_run(
   steps.sort_by((a, b) => a.step_id.compare(b.step_id))
   (run, steps)
 }
+
+///|
+// Observe an existing lease without creating a lock file during inspection.
+async fn SystemStore::worker_present(self : SystemStore, id : String) -> Bool {
+  let file = @fs.open(
+    @pathx.join(self.run_dir(id), "execution.lock"),
+    mode=ReadOnly,
+  ) catch {
+    _ => return false
+  }
+  defer file.close()
+  (!file.try_lock(Shared)) catch {
+    _ => false
+  }
+}

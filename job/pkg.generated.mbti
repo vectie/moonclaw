@@ -110,7 +110,7 @@ pub fn event_as_ui_timeline_entry(JobRunEvent, Int32) -> JobUiTimelineEntry
 
 pub async fn execute_analysis_request(AnalysisExecutor, AnalysisRequest, AnalysisPolicy, String) -> Result[AnalysisExecution, String]
 
-pub async fn execute_run_lifecycle(RuntimeManager, String, () -> Int32, () -> WorkflowEngine, initial_input? : @json.Json?, control? : WorkflowExecutionControl, hooks? : RunExecutionHooks) -> Unit
+pub async fn execute_run_lifecycle(RuntimeManager, String, () -> Int32, () -> WorkflowEngine, initial_input? : @json.Json?, prepare_input? : async (JobRun, @json.Json?) -> @json.Json?, control? : WorkflowExecutionControl, hooks? : RunExecutionHooks) -> Unit
 
 pub fn execution_notification_hooks(GatewayJobState, () -> Int32, async (JobNotifyTarget, String) -> Unit, on_info? : async (String) -> Unit, on_warn? : async (String) -> Unit) -> RunExecutionHooks
 
@@ -1077,6 +1077,7 @@ pub async fn GatewayJobApp::plan_mode_in_workspace(Self, String, String, String,
 pub async fn GatewayJobApp::plan_proposal(Self, String, intake? : @json.Json?, channel_id? : String?, account_id? : String?, recipient? : String?, thread_id? : String?, model? : String?) -> JobProposal
 pub async fn GatewayJobApp::plan_proposal_in_workspace(Self, String, String, String, e2e_mode? : Bool, intake? : @json.Json?, channel_id? : String?, account_id? : String?, recipient? : String?, thread_id? : String?, model? : String?) -> JobProposal
 pub async fn GatewayJobApp::reject_proposal(Self, JobProposal) -> Unit
+pub async fn GatewayJobApp::resume_receipt(Self, @json.Json, answer? : String) -> @json.Json
 pub async fn GatewayJobApp::revise_draft_proposal(Self, JobProposal, String, String) -> Result[JobProposal, String]
 pub async fn GatewayJobApp::revise_proposal(Self, JobProposal, String) -> JobProposal
 pub async fn GatewayJobApp::revise_proposal_in_workspace(Self, JobProposal, String, String, String) -> JobProposal
@@ -2142,7 +2143,7 @@ pub fn RuntimeManager::new(root~ : String) -> Self
 pub async fn RuntimeManager::register_definition(Self, JobDefinition) -> Unit
 pub async fn RuntimeManager::register_workflow(Self, WorkflowDefinition) -> Unit
 pub fn RuntimeManager::store(Self) -> SystemStore
-pub async fn RuntimeManager::trigger_definition(Self, String, String, TriggerSource, Int32, parent_run_id? : String?, parent_step_id? : String?, depth? : Int32) -> Result[JobRun, String]
+pub async fn RuntimeManager::trigger_definition(Self, String, String, TriggerSource, Int32, parent_run_id? : String?, parent_step_id? : String?, depth? : Int32, initial_input? : @json.Json?) -> Result[JobRun, String]
 pub async fn RuntimeManager::trigger_due_definitions(Self, Int32, () -> String) -> Array[JobRun]
 pub async fn RuntimeManager::trigger_retry_run(Self, String, String, Int32) -> Result[JobRun, String]
 
@@ -2835,6 +2836,7 @@ pub async fn SystemStore::append_run_event(Self, JobRunEvent) -> Unit
 pub fn SystemStore::artifact_content_file(Self, String, file_name? : String) -> String
 pub fn SystemStore::artifact_dir(Self, String) -> String
 pub async fn SystemStore::delete_artifact(Self, String) -> Bool
+pub async fn SystemStore::deliver_report(Self, @json.Json, step_id? : String) -> @json.Json
 pub fn SystemStore::find_job_proposal_by_message_id(Self, String) -> JobProposal?
 pub fn SystemStore::get_artifact(Self, String) -> ArtifactRecord?
 pub fn SystemStore::get_chat_binding(Self, String) -> ChatBinding?

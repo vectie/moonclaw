@@ -319,7 +319,17 @@ async fn[T] SystemStore::with_store_lock(
     permission=0o644,
   )
   defer lock_file.close()
-  @fsx.lock_file(lock_file)
+  // F_SETLK is nonblocking. Independent workers can finish together.
+  while true {
+    @fsx.lock_file(lock_file) catch {
+      @errno.Errno(code) if code == @errno.eagain || code == @errno.eacces => {
+        @async.sleep(5)
+        continue
+      }
+      error => raise error
+    }
+    break
+  }
   f()
 }
 
@@ -553,9 +563,13 @@ async fn SystemStore::save_run_unlocked(
 ) -> Unit {
   @fsx.make_directory(self.step_dir(run.id), recursive=true, exists_ok=true)
   self.ensure_run_scope(run.id)
+  let metadata = run.to_json()
+  if metadata is Object(fields) && @fsx.exists(self.request_path(run.id)) {
+    fields["request_bound"] = Json(true)
+  }
   write_store_checkpoint(
     self.run_meta_file(run.id),
-    @encoding/utf8.encode(run.to_json().stringify()),
+    @encoding/utf8.encode(metadata.stringify()),
   )
   self.runs.set(run.id, run)
 }
@@ -583,17 +597,17 @@ async fn SystemStore::reconcile_terminal_steps_unlocked(
       })
       continue
     }
-    let definition = match self.definitions.get(run.job_id) {
-      Some(definition) => definition
-      None => continue
-    }
-    let workflow_id = match definition.workflow_id {
-      Some(workflow_id) => workflow_id
-      None => continue
-    }
-    let workflow = match self.workflows.get(workflow_id) {
-      Some(workflow) => workflow
-      None => continue
+    let bound = self.request_for(run) catch { _ => continue }
+    let workflow = match bound {
+      Some({ workflow: Some(workflow), .. }) => workflow
+      _ => {
+        guard self.definitions.get(run.job_id)
+          is Some({ workflow_id: Some(id), .. }) &&
+          self.workflows.get(id) is Some(current) else {
+          continue
+        }
+        current
+      }
     }
     // Only the step handler knows when adaptive review and the output
     // contract have finished. Workspace files can predate both.
@@ -946,16 +960,6 @@ async fn SystemStore::save_notification_preferences(self : SystemStore) -> Unit 
 }
 
 ///|
-async fn SystemStore::save_job_proposals(self : SystemStore) -> Unit {
-  self.with_store_lock(async fn() {
-    let file = JobProposalsFile::{
-      proposals: self.proposals.values().to_array(),
-    }
-    @fsx.write_to_file(self.job_proposals_file(), file.to_json().stringify())
-  })
-}
-
-///|
 async fn SystemStore::save_controller_states(self : SystemStore) -> Unit {
   self.with_store_lock(async fn() {
     let file = ControllerStateFile::{
@@ -1090,8 +1094,24 @@ pub async fn SystemStore::save_job_proposal(
   self : SystemStore,
   proposal : JobProposal,
 ) -> Unit {
-  self.proposals.set(proposal.id, proposal)
-  self.save_job_proposals()
+  self.with_store_lock(() => {
+    let path = self.job_proposals_file()
+    let proposals = if @fsx.exists(path) {
+      let latest : JobProposalsFile = load_json_file(
+        path, "Unreadable proposal index",
+      )
+      latest.proposals.filter(saved => saved.id != proposal.id)
+    } else {
+      []
+    }
+    proposals.push(proposal)
+    let next = JobProposalsFile::{ proposals, }
+    write_store_checkpoint(
+      path,
+      @encoding/utf8.encode(next.to_json().stringify()),
+    )
+    self.proposals.set(proposal.id, proposal)
+  })
 }
 
 ///|

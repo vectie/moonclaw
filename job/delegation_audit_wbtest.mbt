@@ -308,7 +308,9 @@ async test "original receipt opens the successful retry after a restart and excl
     let reader = SystemStore::new(root~)
     for _ in 0..<2 {
       guard reader.inspect_batch([receipt])
-        is [{ "status": "Failed", "attention": "ready", "latest": latest, .. }] else {
+        is [
+          { "status": "Failed", "attention": "recorded", "latest": latest, .. },
+        ] else {
         fail("lost successor")
       }
       assert_true(
@@ -320,6 +322,15 @@ async test "original receipt opens the successful retry after a restart and excl
         !report.contains("producer_run_id"),
       )
     }
+    assert_true(
+      reader.deliver_report(receipt)
+      is {
+        "verified": true,
+        "content": "winner",
+        "receipt": { "run_id": "winner", .. },
+        ..
+      },
+    )
     assert_eq(calls.val, 1)
     @fsx.write_to_file(
       @pathx.join(store.run_dir("winner"), "scope"),
@@ -503,7 +514,7 @@ async test "explicit patch decisions skip judgment while declared input still bl
         "needs_input" =>
           assert_true(receipt is { "action": "provide_input", .. })
         "review" => assert_true(receipt is { "attention": "review", .. })
-        _ => assert_true(receipt is { "attention": "ready", .. })
+        _ => assert_true(receipt is { "attention": "recorded", .. })
       }
     }
   })

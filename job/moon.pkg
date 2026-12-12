@@ -14,6 +14,7 @@ import {
   "vectie/moonlib/pathx",
   "vectie/moonlib/rand",
   "vectie/moonlib/fsx",
+  "vectie/moonlib/errno",
   "vectie/moonlib/os",
   "vectie/moonlib/moonsuite",
   "vectie/moonlib/capability",

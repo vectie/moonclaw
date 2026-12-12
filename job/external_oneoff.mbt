@@ -53,32 +53,69 @@ pub async fn GatewayJobApp::start_external_oneoff_file(
         "Configure the one-off profile in moonclaw.jobs.json before starting",
       )
   }
+  let (run, proposal) = match
+    self.prepare_oneoff(packet_path, text, packet, key, profile) {
+    Ok(prepared) => prepared
+    Err(error) => return Err(error)
+  }
+  let run_id = run.id
+  let proposal_id = proposal.id
+  // Only an unstarted durable run may execute. Running/unknown work is never
+  // replayed, and a failed/cancelled result requires a fresh source revision.
+  let result = if execute && run.status is Pending {
+    match
+      self.execute_existing_run(
+        run_id,
+        initial_input=proposal_initial_input(proposal),
+        analysis_executor~,
+      ) {
+      Ok(run) => run
+      Err(error) => return Err(error)
+    }
+  } else {
+    run
+  }
+  let (result, _) = self.runtime().store().inspect_run(result.id)
+  Ok({
+    packet_id: key,
+    proposal_id,
+    run_id,
+    status: match result.status {
+      Pending => "Pending"
+      Running => "Running"
+      WaitingForInput => "WaitingForInput"
+      Succeeded => "Succeeded"
+      Failed => "Failed"
+      Cancelled => "Cancelled"
+    },
+    workspace_dir: result.workspace_dir,
+  })
+}
+
+///|
+// Serialize only publication. The run lease arbitrates duplicate starts.
+async fn GatewayJobApp::prepare_oneoff(
+  self : GatewayJobApp,
+  packet_path : String,
+  text : String,
+  packet : ExternalProposalPacket,
+  key : String,
+  profile : JobProfile,
+) -> Result[(JobRun, JobProposal), String] {
   let root = self.runtime().store().root_dir() + "/oneoff/" + key
   @fsx.make_directory(root, recursive=true, exists_ok=true)
-  let lock = @fs.open(
-    root + "/request.lock",
-    mode=ReadWrite,
-    create_mode=OpenOrCreate,
-  )
-  defer lock.close()
-  lock.lock(Exclusive)
-  defer lock.unlock()
   let proposal_id = "oneoff-" + key
   let run_id = "run-oneoff-" + key
-  // The pinned legacy SystemStore lock is nonblocking across processes. Keep
-  // this opt-in one-off lifecycle serialized per runtime home, including its
-  // workspace/checkpoint writes. Town launches in the background, so status
-  // reads remain responsive while participants execute sequentially.
   let initialize = @fs.open(
     self.runtime().store().root_dir() + "/oneoff/initialize.lock",
     mode=ReadWrite,
     create_mode=OpenOrCreate,
   )
   defer initialize.close()
-  initialize.lock(Exclusive)
+  while !initialize.try_lock(Exclusive) {
+    @async.sleep(5)
+  }
   defer initialize.unlock()
-  // Reload after acquiring the cross-process lock: a duplicate caller may have
-  // waited while the first caller finished its actual runtime execution.
   self.load()
   let binding : Json = {
     "contract_version": "moonclaw.external-oneoff-binding.v1",
@@ -165,19 +202,25 @@ pub async fn GatewayJobApp::start_external_oneoff_file(
       }
       run
     }
-    None =>
+    None => {
+      let sources = capture_packet_sources(packet, self.cwd) catch {
+        error => return Err("Unable to capture declared sources: \{error}")
+      }
       match
         self
         .runtime()
-        .trigger_definition(
+        .create_prepared_run(
           run_id,
           compilation.definition.id,
           Manual,
           self.now(),
+          initial_input=proposal_initial_input(proposal),
+          sources~,
         ) {
         Ok(run) => run
         Err(error) => return Err(error)
       }
+    }
   }
   if !(proposal.status is Confirmed) {
     save_confirmed_job_proposal(
@@ -188,35 +231,7 @@ pub async fn GatewayJobApp::start_external_oneoff_file(
       self.now(),
     )
   }
-  // Only an unstarted durable run may execute. Running/unknown work is never
-  // replayed, and a failed/cancelled result requires a fresh source revision.
-  let result = if execute && run.status is Pending {
-    match
-      self.execute_existing_run(
-        run_id,
-        initial_input=proposal_initial_input(proposal),
-        analysis_executor~,
-      ) {
-      Ok(run) => run
-      Err(error) => return Err(error)
-    }
-  } else {
-    run
-  }
-  Ok({
-    packet_id: key,
-    proposal_id,
-    run_id,
-    status: match result.status {
-      Pending => "Pending"
-      Running => "Running"
-      WaitingForInput => "WaitingForInput"
-      Succeeded => "Succeeded"
-      Failed => "Failed"
-      Cancelled => "Cancelled"
-    },
-    workspace_dir: result.workspace_dir,
-  })
+  Ok((run, proposal))
 }
 
 ///|

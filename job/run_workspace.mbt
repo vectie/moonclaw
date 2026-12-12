@@ -475,14 +475,39 @@ pub async fn prepare_run_workspace(
   definition : JobDefinition,
   run : JobRun,
 ) -> JobRun {
-  let source_workspace = source_workspace_dir(store, definition, run)
-  let workspace_dir = derived_workspace_dir(store, definition, run)
+  let (current, _) = store.inspect_run(run.id)
+  if current.job_id != run.job_id ||
+    current.attempt != run.attempt ||
+    run_status_is_terminal(current.status) ||
+    store.stop_requested(current) {
+    return current
+  }
+  let source_workspace = source_workspace_dir(store, definition, current)
+  let workspace_dir = derived_workspace_dir(store, definition, current)
   ensure_directory(workspace_dir)
+  if store.request_for(current) is Some({ sources: Some(files), .. }) {
+    materialize_request_sources(workspace_dir, files)
+  }
   mount_source_workspace_entries(source_workspace, workspace_dir)
-  write_run_workspace_metadata(definition, run, workspace_dir, source_workspace)
+  write_run_workspace_metadata(
+    definition, current, workspace_dir, source_workspace,
+  )
   initialize_workspace_repo(workspace_dir)
-  let updated = JobRun::{ ..run, workspace_dir: Some(workspace_dir), }
-  store.save_run(updated)
+  let updated = store.with_store_lock(() => {
+    let (latest, _) = store.inspect_run(run.id)
+    if run_status_is_terminal(latest.status) ||
+      latest.job_id != current.job_id ||
+      latest.attempt != current.attempt ||
+      store.stop_requested(latest) {
+      return latest
+    }
+    let updated = JobRun::{ ..latest, workspace_dir: Some(workspace_dir), }
+    store.commit_run_unlocked(updated)
+    updated
+  })
+  if run_status_is_terminal(updated.status) {
+    return updated
+  }
   ignore(
     checkpoint_run_workspace(
       store,

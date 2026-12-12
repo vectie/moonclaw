@@ -24,17 +24,20 @@ fn receipt_field(value : Json) -> Json {
 }
 
 ///|
-async fn inspect_receipt_file(
-  args : Array[String],
-  path : String,
-  report : Bool,
-) -> Unit {
+async fn inspect_receipt_file(args : Array[String], path : String) -> Unit {
   let home = parse_string_arg(args, "--store-home").unwrap_or(
     resolve_home(args),
   )
   let store = @job.SystemStore::new(root=@job.moonclaw_jobs_root(home))
   let input = @json.parse(@fsx.read_file(path))
-  if report {
+  if args[0] == "deliver" {
+    let step = parse_string_arg(args, "--step")
+    println(
+      store
+      .deliver_report(receipt_field(input), step_id?=step)
+      .stringify(indent=2),
+    )
+  } else if args[0] == "report" {
     guard parse_string_arg(args, "--step") is Some(step) else {
       fail("Expected --step ID")
     }
@@ -64,4 +67,27 @@ fn group_receipts(rows : Array[Json]) -> Json {
     groups.get_or_init(key, () => []).push(row)
   }
   Json(groups)
+}
+
+///|
+async fn resume_receipt_file(args : Array[String], path : String) -> Unit {
+  let reference = receipt_field(@json.parse(@fsx.read_file(path)))
+  let answer = match parse_string_arg(args, "--answer-file") {
+    Some(file) => Some(@fsx.read_file(file))
+    None => None
+  }
+  let home = resolve_home(args)
+  let cwd = resolve_cwd(args)
+  let app = @job.GatewayJobApp::new(
+    root=@job.moonclaw_jobs_root(
+      parse_string_arg(args, "--store-home").unwrap_or(home),
+    ),
+    home~,
+    cwd~,
+    workspace=@workspace.WorkspaceRuntime::new(home~, cwd~),
+    next_id=() => "resume",
+    now=() => @clock.epoch.now().ms().to_int(),
+  )
+  app.load()
+  println(app.resume_receipt(reference, answer?).stringify(indent=2))
 }

@@ -305,6 +305,12 @@ pub fn analysis_step_handler(
     stamp_running_step_with_analysis_session(store, request)
 
     let budget = AnalysisBudget::new(executor, config, request)
+    if store.get_step_run(request.run_id, request.step_id)
+      is Some({ metrics: { "usage_by_call": Array(previous), .. }, .. }) {
+      for sample in previous {
+        budget.samples.push(sample)
+      }
+    }
     let primary = budget.call(request, "primary")
     if request.enable_tools && analysis_tool_pending(request) {
       return budget.finish(store, request, Err(RECONCILE_ANALYSIS_EFFECT))
