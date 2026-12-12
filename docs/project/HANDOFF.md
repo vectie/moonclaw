@@ -1,5 +1,19 @@
 # Runtime handoff
 
+## Reconnecting to delegated work · 2026-12-12
+
+Use the [proposal receipt commands](../external_proposal_packet.md#reconnect-and-open-an-exact-report)
+for read-only inspection. Save the submission response, refresh it with
+`proposal batch` in the same store, then use `proposal report` to verify a
+selected completed report. Existing import and status JSON fields remain.
+
+During upgrades, leave old retry checkpoints with ambiguous timestamps on
+hold. Reconcile the original effects and authorize a fresh manual run only
+when safe. It clears the previous retry state. New deadlines survive signed
+clock rollover. A missing terminal step still needs investigation, even
+when the workspace contains a report. See the [phase record](RUNTIME_DELIVERY_PLAN.md)
+for recovery, compatibility and verification details.
+
 ## General research failure classes — 2026-11-29
 
 MoonFish's Tencent weekly task e34c12b5-25f7-40ae-89c7-5713aa7c0e18 failed

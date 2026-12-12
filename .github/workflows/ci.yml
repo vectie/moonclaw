@@ -24,10 +24,8 @@ jobs:
         channel: [latest, nightly]
     steps:
       - uses: actions/checkout@v5
-      - name: Check out declared guide source
-        # Historical job fixtures include unmapped gitlinks. Retain them and
-        # initialize the actual source dependency declared in .gitmodules.
-        run: git submodule update --init --depth=1 -- internal/skills/system/moonbit-agent-guide
+      - name: Check bundled guide
+        run: test -s internal/skills/system/moonbit-agent-guide/SKILL.md
       - name: Install MoonBit
         uses: ./.github/actions/install-moonbit
         with:
@@ -47,7 +45,7 @@ jobs:
       - name: Test native packages
         run: moon test --target native --strip --jobs 2 --warn-list +73
       - name: Verify generated interfaces
-        if: matrix.channel == 'nightly'
+        if: matrix.channel == 'latest'
         run: |
           moon info --target native
           git diff --exit-code -- '*.mbti'

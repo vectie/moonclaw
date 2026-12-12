@@ -2087,7 +2087,7 @@ test "mooncode native runtime turn emits planner progress events" {
     mooncode_json_string(events[1], "content", default="").contains("inspect"),
   )
   assert_eq(mooncode_json_string(events[2], "kind", default=""), "tool_call")
-  assert_eq(mooncode_json_string(events[2], "lane", default=""), "diff")
+  assert_eq(mooncode_json_string(events[2], "lane", default=""), "tool")
   assert_eq(
     mooncode_json_string(events[2], "tool_call_id", default=""),
     "call-read",

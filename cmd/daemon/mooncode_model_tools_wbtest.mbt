@@ -18,8 +18,8 @@ test "default tools retain base controls and defer additional capabilities" {
       mooncode_runtime_turn_model_tools_for_command({}),
     ),
     [
-      "ask_user", "read", "write", "edit", "shell", "read_skill", "mcp_list_tools",
-      "mcp_call_tool",
+      "ask_user", "read", "glob", "grep", "write", "edit", "shell", "read_skill",
+      "mcp_list_tools", "mcp_call_tool",
     ],
   )
 }

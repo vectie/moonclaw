@@ -282,44 +282,44 @@ async fn Daemon::mooncode_start_runtime_service(
         binding.runtime.service_running = false
         mooncode_runtime_service_release_gates(lifecycle_gate, execution_lease)
       }
-      let _ = self.mooncode_runtime_service_execute_under_runtime_gates(
-        group~,
-        session_id,
-        book_root,
-        payload,
-      ) catch {
-        error => {
-          let cancelled = @async.is_being_cancelled()
-          let recovered_waiting_approval = if cancelled {
-            false
-          } else {
-            self.mooncode_runtime_service_recover_waiting_approval(
+      // Cancellation bypasses ordinary catch handlers. Persist its terminal
+      // event before the deferred release of both lifecycle gates.
+      let outcome = @async.handle_cancellation(() => {
+        self.mooncode_runtime_service_execute_under_runtime_gates(
+          group~,
+          session_id,
+          book_root,
+          payload,
+        ) catch {
+          error => {
+            let recovered_waiting_approval = self.mooncode_runtime_service_recover_waiting_approval(
               session_id, book_root, payload,
             ) catch {
               _ => false
             }
-          }
-          if !cancelled && !recovered_waiting_approval {
-            logger.error(
-              "MoonCode runtime service failed: \{mooncode_runtime_service_error_detail(error)}",
-            )
-          }
-          @async.protect_from_cancel(() => {
-            if cancelled {
-              self.mooncode_runtime_service_persist_cancelled(
-                session_id, book_root, payload,
+            if !recovered_waiting_approval {
+              logger.error(
+                "MoonCode runtime service failed: \{mooncode_runtime_service_error_detail(error)}",
               )
-            } else if !recovered_waiting_approval {
-              self.mooncode_runtime_service_persist_failed(
-                session_id,
-                book_root,
-                payload,
-                mooncode_runtime_service_error_detail(error),
-              )
+              @async.protect_from_cancel(() => {
+                self.mooncode_runtime_service_persist_failed(
+                  session_id,
+                  book_root,
+                  payload,
+                  mooncode_runtime_service_error_detail(error),
+                )
+              })
             }
-          })
-          Json::object({})
+            Json::object({})
+          }
         }
+      })
+      if outcome is None {
+        @async.protect_from_cancel(() => {
+          self.mooncode_runtime_service_persist_cancelled(
+            session_id, book_root, payload,
+          )
+        })
       }
     },
     no_wait=true,

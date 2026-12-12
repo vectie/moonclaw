@@ -115,7 +115,9 @@ async test "same command repairs and verifies after a commit without another use
     @fsx.write_to_file(
       root + "/generate.mbtx",
       (
+        #|----
         #|import { "moonbitlang/async@0.22.5", "moonbitlang/async@0.22.5/fs", "moonbitlang/core/json" }
+        #|----
         #|async fn main {
         #|  let repaired = @fs.read_file("tracked.txt").text().trim().to_owned()
         #|  guard repaired == "repaired" else { abort("unexpected input") }

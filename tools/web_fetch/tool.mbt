@@ -295,7 +295,7 @@ async fn perform_web_fetch(url : String, max_chars : Int32) -> WebFetchResult {
   }
   let resp_headers : Map[String, String] = Map([])
   for k, v in response.headers {
-    resp_headers[k.0] = v
+    resp_headers[k.0.to_lower()] = v
   }
   let content_type = normalized_content_type(resp_headers)
   let is_pdf = content_type_is_pdf(content_type)

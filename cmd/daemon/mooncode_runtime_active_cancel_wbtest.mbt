@@ -471,15 +471,14 @@ async test "active cancel waits for local task terminal write before settling" {
           lease.lock(Exclusive)
           defer lease.unlock()
           started.put(())
-          blocked.get() catch {
-            _ =>
-              @async.protect_from_cancel(async fn() {
-                ignore(
-                  mooncode_active_cancel_test_terminal(
-                    root, item, "runtime-completed",
-                  ),
-                )
-              })
+          if @async.handle_cancellation(() => blocked.get()) is None {
+            @async.protect_from_cancel(async fn() {
+              ignore(
+                mooncode_active_cancel_test_terminal(
+                  root, item, "runtime-completed",
+                ),
+              )
+            })
           }
         },
         no_wait=true,

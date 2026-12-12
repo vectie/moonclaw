@@ -26,6 +26,63 @@ right revision without repeating any work.
    run native and Rabbita checks and tests, inspect interfaces and verify the
    pushed main revision.
 
+## Implemented flow
+
+```mermaid
+flowchart TD
+  caller[Caller with an approved packet] --> import[Confirm import or bind exact oneoff]
+  import --> pending[Pending run and scope]
+  pending --> lease{Can this attempt acquire its lease?}
+  lease -->|Yes| handler[Existing workflow and step handlers]
+  lease -->|No| inspect[Read only the selected records]
+  handler -->|Model or tool work| owner[Provider or effect owner]
+  owner -->|Output or failure| handler
+  handler -->|Best effort copies| workspace[Workspace]
+  handler -->|Retained bytes and metadata| artifact[Artifact revision]
+  handler -->|After output checks and adaptive work| step[Step checkpoint]
+  step --> terminal[Run outcome]
+  step --> recovery[Startup checks idle running attempts]
+  artifact -->|Check pinned bytes| recovery
+  recovery -->|All steps terminal| terminal
+  recovery -->|Evidence incomplete| inspect
+  terminal -->|Eligible failure| retry[Job retry policy and epoch deadline]
+  retry -->|Due within budget| pending
+  terminal --> inspect
+  pending --> inspect
+  inspect --> receipt[Status or batch receipt]
+  receipt -->|Selected successful revision| report[Verify producer and digest]
+  artifact --> report
+  report --> review[Product review]
+  receipt -->|Input or unresolved effect| caller
+```
+
+A workspace copy can precede adaptive review. It has no path to the terminal
+decision. The run index accelerates lookups and preserves legacy entries.
+Newer per-run records take precedence, including when an expected step is
+missing. Status reads never rebuild an index.
+
+## Delivery record
+
+| Phase | Shipped behavior | Regression evidence |
+| --- | --- | --- |
+| 1 | Separate inspection from startup, hold an execution lease, replace checkpoints atomically and update the shared run index by changed row. Remove workspace promotion and guessed finish times. | [Store fixtures](../../job/system_storage_wbtest.mbt) exercise a live owner, missing step, draft output, cancellation and stale writers. |
+| 2 | Persist `next_retry_epoch_ms_v2` and retain the old low bits. A missing or inconsistent epoch holds the retry. After reconciling effects, an authorized fresh manual run clears the old retry state. | [Clock fixtures](../../job/runtime_wbtest.mbt) cover both sides of signed rollover, restart, legacy data and provider delay. |
+| 3 | Add a scoped receipt to confirmed responses. Batch lookup preserves input order and isolates mismatches. Report reads verify one producing step and retained revision. | [Receipt fixtures](../../job/run_receipt_wbtest.mbt) use colliding IDs, changed bytes and repeated recovery. Two initial executions across two homes are the only model calls. |
+| 4 | Share HTTP classification, stop retries for known prerequisites, label default decisions and show guidance on the operator surface. Require a declared patch receipt before accepting the step. | [Class tests](../../internal/openai/provider_failure_wbtest.mbt), [task stream tests](../../cmd/daemon/task_stream_resume_wbtest.mbt) and [operator fixtures](../../ui/rabbita-job/main/run_evidence_wbtest.mbt) cover invalid resets, transient delays, unsaved terminals and provenance. |
+| 5 | Keep the existing MoonCode loop. Persist cancellation before releasing gates, align replay fixtures with current tool events and MoonBit, and check the bundled guide in CI. | [Service lifecycle](../../cmd/daemon/mooncode_runtime_service.mbt), [active cancellation](../../cmd/daemon/mooncode_runtime_active_cancel_wbtest.mbt), [post-commit repair](../../cmd/daemon/mooncode_runtime_post_commit_wbtest.mbt) and [oneoff](../../job/external_oneoff_wbtest.mbt). |
+
+Use the [operator walkthrough](../external_proposal_packet.md#reconnect-and-open-an-exact-report)
+to exercise the public CLI. Run the nested UI checks before the native suite,
+which also exercises authenticated gateway integration.
+
+```sh
+(cd ui/rabbita-job && moon check --target js && moon test --target js --frozen)
+moon check --target native --frozen
+moon test --target native --frozen --jobs 3
+moon info && moon fmt
+git diff --check
+```
+
 ## Boundaries
 
 Keep one execution loop, existing stores and journals. Avoid extra model

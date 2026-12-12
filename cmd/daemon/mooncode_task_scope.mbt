@@ -10,7 +10,11 @@ fn mooncode_task_scope_paths(body : Json) -> Array[String]? {
     if trimmed == "" || @pathx.is_absolute(trimmed) || trimmed.contains("../") {
       continue
     }
-    let normalized = @pathx.normalize(trimmed)
+    let normalized = if trimmed == "." {
+      "."
+    } else {
+      @pathx.normalize(trimmed)
+    }
     if normalized != "" && !paths.contains(normalized) {
       paths.push(normalized)
     }

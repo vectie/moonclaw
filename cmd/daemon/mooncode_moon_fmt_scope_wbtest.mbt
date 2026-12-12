@@ -193,7 +193,7 @@ async test "mooncode contained scoped fmt permits verified terminal completion w
         "tool": "shell",
         "command_id": "cmd-fmt-scope",
         "arguments": {
-          "cmd": "git add -- tools/demo/src/requested.mbt tools/demo/src/tracked_dirty.mbt tools/demo/src/untracked_dirty.mbt && git -c user.name='MoonClaw Test' -c user.email=moonclaw-test@local commit -m 'terminal evidence'",
+          "cmd": "git add -- tools/demo/src/pkg.generated.mbti tools/demo/src/requested.mbt tools/demo/src/tracked_dirty.mbt tools/demo/src/untracked_dirty.mbt && git -c user.name='MoonClaw Test' -c user.email=moonclaw-test@local commit -m 'terminal evidence'",
           "timeout_ms": 10000,
         },
       },

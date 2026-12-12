@@ -3,6 +3,9 @@
 Start with the [product contract](PRODUCT_CONTRACT.md) for current maturity,
 capability labels, boundaries and release gates.
 
+For delegated jobs, [save a receipt, refresh a batch and verify a report](external_proposal_packet.md#reconnect-and-open-an-exact-report)
+without restarting a run.
+
 For saved result inspection, keep [exact-revision reviewer notes](ARTIFACT_REVIEW_NOTES.md)
 and [collect feedback from several reviewers](ARTIFACT_FEEDBACK_COLLECTION.md).
 The collection reopens locally and exposes change requests, mixed checklist
@@ -77,7 +80,8 @@ and MoonLib defines shared paths.
 
 The [December 2026 MoonClaw runtime review](project/MOONCLAW_RUNTIME_REVIEW_2026-12-12.md)
 records findings and proposed acceptance tests for status queries, recovery,
-retry deadlines and output identity.
+retry deadlines and output identity. The [delivery record](project/RUNTIME_DELIVERY_PLAN.md)
+maps those findings to the implemented flow and regression checks.
 
 For MoonCode, reuse the current loop, journal, continuation, tool results, and
 `finish`. Keep one primary agent, one task definition, and one completion
