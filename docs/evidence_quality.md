@@ -2,9 +2,9 @@
 
 MoonClaw validates two distinct properties of a research dossier:
 
-1. semantic quality — declared policy thresholds, source authority, claims,
-   citations, output artifacts, and open questions;
-2. material evidence — every source's `artifact_ref` exists and is contained
+1. semantic quality: declared policy thresholds, source authority, claims,
+   citations, output artifacts, and open questions.
+2. material evidence: every source's `artifact_ref` exists and is contained
    by the selected MoonBook.
 
 Run both checks with:

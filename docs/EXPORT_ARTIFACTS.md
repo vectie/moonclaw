@@ -2,7 +2,7 @@
 
 Copy exact saved outputs into a local review folder, including text, JSON,
 images, PDFs, empty files and arbitrary binary bytes. Select the actual artifact
-IDs you want; archived revisions and outputs from different runs/jobs can be
+IDs you want. Archived revisions and outputs from different runs/jobs can be
 included together. No running gateway or provider is needed.
 
 ## Command
@@ -20,7 +20,7 @@ The destination parent must exist, and the destination itself must be new and
 outside the source store. Existing files/directories are never merged or
 replaced. Repeating into another new folder with the same unchanged selection
 produces identical bytes. Selection order is preserved. Duplicate IDs are an
-error. Successful export prints its manifest as JSON and exits 0; errors print
+error. Successful export prints its manifest as JSON and exits 0. Errors print
 to stderr, exit 1 and produce no stdout result.
 
 ## What you get
@@ -36,7 +36,7 @@ to stderr, exit 1 and produce no stdout result.
 - `README.txt`: plain-text index of job/run identity, logical output, revision,
   archived/active state, filenames and digests. Content is not rendered
 - `SHA256SUMS`: standard checksums for all content, original records, README and
-  manifest. Verify after copying the folder to another computer; MoonClaw and
+  manifest. Verify after copying the folder to another computer. MoonClaw and
   the original store are not needed for this check
 
 Open a copied output in an appropriate trusted viewer. The original absolute
@@ -51,7 +51,7 @@ artifact-only inspection store for search, comparison and re-export.
 
 `@job.export_retained_artifacts(root, artifact_ids, destination)` and
 `ArtifactStore::export_selected(artifact_ids, destination)` implement the same
-workflow. The latter rereads durable records, rather than trusting its in-memory
+workflow. The latter rereads durable records, instead of trusting its in-memory
 index. `ArtifactExport::to_readme()` renders the plain-text index.
 
 ## Exactness and limits
@@ -66,7 +66,7 @@ BOM removal or NUL stripping is applied to content.
 At most 32 distinct artifacts, 16 MiB per content file, 64 MiB total content and
 256 KiB per original record are supported. File-size bounds are checked on the
 same descriptors used for reads. All inputs are loaded and rechecked before
-creating the output; an invalid selection leaves no output folder. The command
+creating the output. An invalid selection leaves no output folder. The command
 buffers the bounded selection. Use saved or quiescent stores: this is not a
 transactional snapshot across concurrently edited files, nor proof of historical
 immutability.
@@ -79,7 +79,7 @@ There is no crash-durability/fsync guarantee or automatic cleanup.
 
 Export never runs a job, contacts a provider, changes runtime state, accepts an
 output or imports it into Book. Original metadata and content may contain
-private data; no redaction is applied. Review the entire folder before sharing.
+private data. No redaction is applied. Review the entire folder before sharing.
 This is distinct from the Book-specific completed-text outcome/interpretation
 handoff and from the gateway's single-artifact download.
 

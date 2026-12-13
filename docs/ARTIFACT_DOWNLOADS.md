@@ -2,11 +2,11 @@
 
 Open the gateway’s own `/ui` page, select a run, and choose **Download** on a
 retained artifact. Text, JSON, PDF, images and other binary content use the same
-byte-preserving route. Text cards still open the viewer/editor; its decoder now
+byte-preserving route. Text cards still open the viewer/editor. Its decoder now
 accepts the gateway’s Option-array content wire format as plain editor text, as
 well as the existing bare-string/null form. Download always retrieves the
 retained file, not unsaved text in the editor.
-The existing text preview is a separate text reader; use Download when verifying
+The existing text preview is a separate text reader. Use Download when verifying
 arbitrary binary or embedded NUL content.
 
 If the gateway requires a token, open **Runtime & gateway access**, enter that
@@ -21,14 +21,14 @@ Refresh the selected run after configuring access if it was already open.
 The supported delivery path is the same-origin UI served by the gateway. Host
 gateway-base overrides remain available, but cross-origin browser CORS and
 credential deployment are not qualified by these download tests. This change
-does not replace EventSource with an authenticated streaming client; existing
+does not replace EventSource with an authenticated streaming client. Existing
 snapshot/polling reads use the shared authenticated fetch transport.
 
 ## API and identity
 
 `GET /v1/jobs/runs/{run_id}/artifacts/{artifact_id}/download`
 
-- Both path segments identify exact records; percent-encoded identifiers are
+- Both path segments identify exact records. Percent-encoded identifiers are
   decoded once. Malformed encodings, control characters and path separators are
   rejected. There is no caller-supplied file path, URL or “latest result” lookup
 - The stored artifact’s run ID must match. Wrong run/ID is 404, invalid identity
@@ -37,7 +37,7 @@ snapshot/polling reads use the shared authenticated fetch transport.
 - Success returns raw bytes as `application/octet-stream`, attachment disposition
   with a sanitized UTF-8 filename, `nosniff`, and `Cache-Control: no-store`
 - Downloads read a regular file through the same descriptor used for its size
-  check. The current limit is 64 MiB; a changed file length is refused. Content
+  check. The current limit is 64 MiB. A changed file length is refused. Content
   is buffered by the gateway and browser. There is no range/resume protocol
 - The browser reports handoff to its download mechanism, not proof that the user
   saved a file. Cancel, timeout (60 seconds), disconnect and retry do not rerun
@@ -46,7 +46,7 @@ snapshot/polling reads use the shared authenticated fetch transport.
   and retry. Download never executes a job as a repair step
 
 The record ID and owning run are exact. The existing artifact schema has no
-content digest/immutable-storage guarantee; out-of-band edits or mutable artifact
+content digest/immutable-storage guarantee. Out-of-band edits or mutable artifact
 updates can change its bytes. This is not a tamper-proof historical export.
 
 ## Separate output surfaces

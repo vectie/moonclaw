@@ -177,7 +177,7 @@ Example request shape:
 }
 ```
 
-MoonClaw should pass this through profile step metadata rather than relying on
+MoonClaw should pass this through profile step metadata instead of relying on
 natural-language prompt inference alone.
 
 Recommended dispatch metadata keys:

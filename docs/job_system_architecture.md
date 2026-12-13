@@ -101,7 +101,7 @@ Owns run lifecycle execution:
 - mark failures on thrown execution errors
 - emit start/finish notifications through hook wiring
 
-Gateway no longer constructs lifecycle hooks itself; it calls `execution_notification_hooks(...)`.
+Gateway no longer constructs lifecycle hooks itself. It calls `execution_notification_hooks(...)`.
 
 ### `job/chat_service.mbt`
 

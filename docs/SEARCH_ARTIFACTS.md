@@ -22,13 +22,13 @@ The first command shows exact artifact IDs, revisions, active/archived state,
 job/run/type, byte length, SHA-256 and up to three line excerpts per output.
 The second searches again and exports its own observed matches, rechecking their
 original-record and content digests before creating the destination. A change
-between the separate commands can change the second command's selection; save
+between the separate commands can change the second command's selection. Save
 its JSON output if you need to retain the search context alongside the export.
 The destination parent must exist. The destination must be new and outside the
 source store, as for the existing `export_artifacts` command.
 
 To select only some results, use their exact IDs with `export_artifacts` or
-`compare_artifacts`. Search is the discovery step; existing exact-ID workflows
+`compare_artifacts`. Search is the discovery step. Existing exact-ID workflows
 remain available. Inspect original content in a trusted viewer before sharing.
 
 ## Filters and formats
@@ -49,19 +49,19 @@ remain available. Inspect original content in a trusted viewer before sharing.
 - `--format json|text` defaults to JSON. JSON contains `search` and nullable
   `export` members. The search schema is `moonclaw.artifact-search.v1`. Text
   quotes all untrusted strings, making terminal control/newline characters
-  visible rather than interpreting them
+  visible instead of interpreting them
 - `--export NEW_DIRECTORY` exports the complete observed selection. Empty,
   truncated or damaged/incomplete searches cannot be exported this way. Narrow
   the query, inspect the issues, or choose exact IDs with `export_artifacts`
 
-Text matches count matching lines rather than occurrences. Line numbers are
+Text matches count matching lines instead of occurrences. Line numbers are
 one-based and split on LF (including CRLF files). Each match retains the first
 three matching lines, with up to 240 Unicode characters of context around the
 first occurrence on that line, plus ellipses for clipped edges. Exact bytes,
 including newline style, are preserved by export. Snippets are only previews.
 
 A search with zero matches exits 0. A search with `issues` also exits 0 and
-reports partial coverage explicitly; callers must inspect `issues` and
+reports partial coverage explicitly. Callers must inspect `issues` and
 `truncated`, not only the exit code. Invalid options, inaccessible store roots,
 hard scan bounds, or unsuccessful export exit 1 with stderr and no stdout
 result. A failed export can retain an incomplete destination if writing had
@@ -73,13 +73,13 @@ already begun, as documented in [EXPORT_ARTIFACTS.md](EXPORT_ARTIFACTS.md).
 `ArtifactQuery`. Omitted text means catalog. `ArtifactSearch::to_text()` renders
 human-readable inspection output. `ArtifactSearch::export_selected(destination)`
 exports that exact observed selection and refuses changed records/content before
-creating output. It reuses the existing portable format rather than introducing
+creating output. It reuses the existing portable format instead of introducing
 a second artifact archive schema.
 
 ## Saved-store behavior and limits
 
 Search reads `artifacts/<id>/record.json` directly. It neither loads nor repairs
-`index/artifacts.json`; a missing or malformed index does not hide durable
+`index/artifacts.json`. A missing or malformed index does not hide durable
 records. Deletion markers exclude artifacts. Legacy index-only records require
 normal runtime recovery to become searchable. A root without an artifacts
 directory is an empty catalog. Non-directory entries, malformed/incomplete
@@ -97,7 +97,7 @@ an issue. Up to 32 matches can be returned/exported. Narrow metadata filters to
 reduce content scanning. There is no recursive arbitrary filesystem crawl,
 full-text index, OCR, semantic search or binary body search.
 
-Use saved or quiescent stores. Digests bind the bytes observed by this command;
+Use saved or quiescent stores. Digests bind the bytes observed by this command.
 this is not a transactional snapshot against concurrent modifications and does
 not establish historical immutability or authenticity. It does not redact
 content or metadata. Saved content remains runtime evidence, without automatic

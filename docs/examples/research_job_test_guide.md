@@ -35,7 +35,7 @@ Then confirm it:
 You should see:
 
 - the proposal family become `topic_watch_controller`
-- a controller-shaped job definition rather than a plain generic proposal job
+- a controller-shaped job definition instead of a plain generic proposal job
 - compact controller steps: `collect`, `rank`, `report`
 - normal run status via `/job-status`
 - controller state persisted for the run
@@ -58,10 +58,10 @@ Use these checks:
    The run should persist controller state, step iterations, lineage edges, and any controller decisions.
 
 5. Output quality
-   The final brief should be grounded, ranked, and concise rather than generic filler.
+   The final brief should be grounded, ranked, and concise instead of generic filler.
 
 6. Workspace clarity
-   The run should create a visible workspace under `.moonsuite/products/moonclaw/jobs/<run-id>` rather than hiding it under a legacy runtime directory.
+   The run should create a visible workspace under `.moonsuite/products/moonclaw/jobs/<run-id>` instead of hiding it under a legacy runtime directory.
 
 7. Flexibility
    If you revise the profile JSON, behavior should change without touching MoonBit code.
@@ -86,4 +86,4 @@ After the first run works, change the example profile:
 
 Then rerun the same research task.
 
-If MoonClaw adapts without code changes, that is the core signal that the controller behavior is genuinely JSON-driven rather than hardcoded.
+If MoonClaw adapts without code changes, that is the core signal that the controller behavior is genuinely JSON-driven instead of hardcoded.

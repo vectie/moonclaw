@@ -99,11 +99,11 @@ The standard local toolchain currently includes:
 - `tools/apply_patch`
 - `tools/write_to_file`
 
-These tools are injected from the root `moonclaw` wrapper. Tool behavior is not only convenience logic; it is increasingly policy-aware. The clearest example is `execute_command`, which now integrates with `security` for simulation, blocking, and approval-gated execution.
+These tools are injected from the root `moonclaw` wrapper. Tool behavior is not only convenience logic. It is increasingly policy-aware. The clearest example is `execute_command`, which now integrates with `security` for simulation, blocking, and approval-gated execution.
 
 ### 4.3 Model Layer
 
-The `model` package abstracts provider-backed model selection. The broader system treats model choice as configurable state rather than a compile-time constant. Onboarding and config can switch active defaults, and ACP targets can carry their own model selection.
+The `model` package abstracts provider-backed model selection. The broader system treats model choice as configurable state instead of a compile-time constant. Onboarding and config can switch active defaults, and ACP targets can carry their own model selection.
 
 ### 4.4 Prompt Layer
 
@@ -130,7 +130,7 @@ The public surface of `gateway/server` shows several architectural concerns bund
 - job chat commands and workflow notifications
 - UI snapshots and timelines
 
-This is not yet a narrowly isolated microservice design. The gateway is the operational core and acts as the convergence point between chat sessions, jobs, ACP, UI snapshots, and approval state.
+MoonClaw is not yet a narrowly isolated microservice design. The gateway is the operational core and acts as the convergence point between chat sessions, jobs, ACP, UI snapshots, and approval state.
 
 Important current gateway behaviors include:
 
@@ -185,7 +185,7 @@ The job system also now participates in command safety:
 - blocked commands raise `CommandBlocked`
 - high-risk commands raise `CommandApprovalRequired`
 
-That is a strong sign that safety policy is moving into shared execution infrastructure rather than remaining a tool-local concern.
+That is a strong sign that safety policy is moving into shared execution infrastructure instead of remaining a tool-local concern.
 
 ## 7. ACP Architecture
 
@@ -213,7 +213,7 @@ This subsystem gives MoonClaw a second execution lane:
 - local jobs and tools run inside MoonClaw-controlled execution
 - remote ACP runs delegate work to an external agent backend such as Codex
 
-This is strategically important because the system is not forced into a single-agent model. Instead, MoonClaw can act as coordinator/operator surface while ACP agents perform delegated execution.
+That design matters strategically because the system is not forced into a single-agent model. Instead, MoonClaw can act as coordinator/operator surface while ACP agents perform delegated execution.
 
 Current ACP behavior includes:
 
@@ -330,11 +330,11 @@ The `onboarding` package owns local setup inspection and config generation. It c
 - workspace bootstrap
 - Feishu configuration
 
-This is product-significant because MoonClaw is not assuming a hand-edited config-only experience. It provides an explicit guided bootstrap path for local installation and operations.
+That onboarding flow matters for product adoption because MoonClaw is not assuming a hand-edited config-only experience. It provides an explicit guided bootstrap path for local installation and operations.
 
 ## 12. Channel and Feishu Integration
 
-The `channel` and `channels/feishu` packages provide the external chat surface. Feishu is currently a first-class built-in channel, not a plugin-only extension.
+Both `channel` and `channels/feishu` packages provide the external chat surface. Feishu is currently a first-class built-in channel, not a plugin-only extension.
 
 Current Feishu capabilities include:
 
@@ -346,7 +346,7 @@ Current Feishu capabilities include:
 - approval commands
 - session-bound agent conversation
 
-This means the gateway is not just a machine API; it is also a channel-native operational bot surface.
+This means the gateway acts as both a machine API and a channel-native operational bot surface.
 
 ## 13. Operator UI
 
@@ -390,7 +390,7 @@ The main CLI entry is `cmd/main/main.mbt`. Current top-level command routing inc
 - `tui`
 - default interactive mode
 
-The `cmd` directory is intentionally decomposed into targeted command packages rather than one large monolith. This keeps operational concerns separated:
+Inside `cmd`, packages are intentionally decomposed into targeted command packages instead of one large monolith. This keeps operational concerns separated:
 
 - `cmd/gateway` for service control and gateway client operations
 - `cmd/acp` for ACP target provisioning
@@ -401,7 +401,7 @@ The `cmd` directory is intentionally decomposed into targeted command packages r
 
 The repo contains `sdk/nodejs`, `sdk/python`, and `sdk/java`. That indicates the product is intended to be consumed from more than just MoonBit-native code and CLI surfaces.
 
-This is strategically important because it suggests the gateway/protocol model is meant to be externally consumable and not purely internal implementation detail.
+That separation matters strategically because it suggests the gateway/protocol model is meant to be externally consumable and not purely internal implementation detail.
 
 ## 16. Internal Substrate
 
@@ -451,7 +451,7 @@ The project is also documentation-aware:
 - durable job and ACP state instead of ephemeral-only execution
 - explicit home/cwd/workspace separation
 - multiple interaction modes sharing common runtime pieces
-- growing security model that is becoming infrastructure rather than ad hoc logic
+- growing security model that is becoming infrastructure instead of ad hoc logic
 - operator UI tightly aligned with runtime state
 
 ## 19. Current Architectural Tensions
@@ -481,7 +481,7 @@ The project is also documentation-aware:
 
 ## 21. Conclusion
 
-Based on the current code structure, MoonClaw is best understood as a durable agent operations platform rather than a simple assistant shell.
+Based on the current code structure, MoonClaw is best understood as a durable agent operations platform instead of a simple assistant shell.
 
 Its defining characteristics are:
 
@@ -492,7 +492,7 @@ Its defining characteristics are:
 - channel-native operation
 - growing policy and approval enforcement
 
-The current `sandbox` branch work strengthens that direction by moving command safety into shared infrastructure and by binding approvals to real execution scopes instead of one-off tool-local behavior.
+Ongoing `sandbox` branch work strengthens that direction by moving command safety into shared infrastructure and by binding approvals to real execution scopes instead of one-off tool-local behavior.
 
 ## Appendix
 

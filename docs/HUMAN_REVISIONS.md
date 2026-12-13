@@ -14,7 +14,7 @@ are unchanged. Saving does not execute commands, invoke providers, promote Fort
 outputs, import into Book, or accept evidence.
 
 The draft stays in this tab's memory across Close, navigation, and failed saves.
-Reloading or closing the tab loses unsaved drafts; browser storage is not used.
+Reloading or closing the tab loses unsaved drafts. Browser storage is not used.
 After an uncertain response, choose **Retry same save**. Editing is suspended
 until that exact request is resolved, so a lost acknowledgement cannot silently
 become a conflicting write. The gateway returns the original record for an exact
@@ -24,7 +24,7 @@ draft. Reopen the source, compare it, and explicitly choose **Use reopened sourc
 as parent** before saving a newly based copy.
 
 After confirmation, **Open saved human-revised copy** opens the retained result.
-Use Download there for its exact bytes; Download on the original still downloads
+Use Download there for its exact bytes. Download on the original still downloads
 the original, not the current editor draft. The selected run's list includes the
 confirmed copy. Success confirms durable retention, not browser file-save completion.
 
@@ -42,7 +42,7 @@ artifact includes its current digest and parent version.
 
 Persistence reuses record-first checkpoints, the rebuildable artifact index,
 filesystem locking, tombstones and exact-ID replay. Missing or stale indexes
-recover confirmed human copies. Partial record checkpoints remain unconfirmed;
+recover confirmed human copies. Partial record checkpoints remain unconfirmed.
 retry after storage repair uses the same save ID. External file tampering,
 power-loss/fsync guarantees and total store corruption remain outside this
 bounded local POSIX checkpoint contract.
@@ -56,4 +56,4 @@ and shipped authenticated fetch path against a real loopback gateway, then
 starts a fresh native process to reopen and download the exact saved bytes.
 UI tests cover Close/navigation, A–B–A stale responses, failed-save draft
 retention, stable retries and source/draft comparison. All fixture tokens and
-records are synthetic; no real provider or external host is used.
+records are synthetic. No real provider or external host is used.

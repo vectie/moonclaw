@@ -167,7 +167,7 @@ Important current behavior:
 
 The following are now true in code:
 
-- Feishu is no longer reference-only; a working webhook path exists
+- Feishu is no longer reference-only. A working webhook path exists
 - webhook handling is async-capable end to end
 - Feishu text payloads are parsed from nested JSON string content
 - sender ID extraction supports both nested and flat Feishu shapes

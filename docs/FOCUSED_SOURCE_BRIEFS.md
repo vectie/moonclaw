@@ -15,7 +15,7 @@ same curation controls. Whole-output rework remains in its separate panel.
 3. Choose a source and inspect its numbered lines. Literal, case-insensitive
    search reports original line numbers and shows at most 100 matching lines.
    Search narrows the view, not the selected excerpt. Narrow the search to
-   inspect later lines; there is no silent source truncation.
+   inspect later lines. There is no silent source truncation.
 4. Specify an inclusive first/last line and why those lines matter. Add the
    excerpt. Repeat for other passages and files. Selected ranges are displayed
    in full, including lines omitted by the current search.
@@ -37,11 +37,11 @@ same curation controls. Whole-output rework remains in its separate panel.
 ## Exactness, limits and continuity
 
 - Up to eight combined sources, with local files at most 256 KiB and retained
-  text at most 32 KiB each; 1 MiB total imported bytes.
+  text at most 32 KiB each. 1 MiB total imported bytes.
   Duplicate names in one picker selection, invalid UTF-8, NUL-containing binary
   data, and mismatched declared/read byte counts are rejected atomically.
 - At most eight non-overlapping excerpts. The default selected-text budget is
-  8192 UTF-8 bytes; allowed budgets are 1024–16384 bytes. It is not a token,
+  8192 UTF-8 bytes. Allowed budgets are 1024–16384 bytes. It is not a token,
   request, price or runtime-cost budget. The JSON packet is bounded to 64 KiB
   and the combined task draft to 128 KiB. Other runtime context is unchanged.
 - Line boundaries are LF, preserving CRLF, any BOM and exact UTF-8 content.
@@ -50,7 +50,7 @@ same curation controls. Whole-output rework remains in its separate panel.
   UTF-8 bytes. Fingerprints establish byte identity, not source authenticity,
   disk freshness, factual correctness, permission, or accepted Book knowledge.
 - Source names are local basenames. Absolute local paths are not requested.
-  Files are frozen browser snapshots. Later disk changes are not detected;
+  Files are frozen browser snapshots. Later disk changes are not detected.
   explicitly reimport to update. Reimporting changed bytes under the same name
   drops that source's old excerpts. Unchanged imports preserve its selections.
   The separate [reviewed source refresh](REFRESH_SOURCE_EXCERPTS.md) path can
@@ -59,7 +59,7 @@ same curation controls. Whole-output rework remains in its separate panel.
 - Every source, range, budget, search, relevance-note or composer edit
   invalidates the preview, including edit-and-restore. Changed task/gateway
   context clears unsent sources. Late reads and hashing results are generation
-  guarded; Cancel, newer picks, navigation and unmount cannot overwrite a new
+  guarded. Cancel, newer picks, navigation and unmount cannot overwrite a new
   draft. A file read cannot always be physically interrupted, but its result is
   discarded. Duplicate preview clicks do not create concurrent preparations.
 - Unsent source bytes and selections are tab-local. To resume after
@@ -76,11 +76,11 @@ same curation controls. Whole-output rework remains in its separate panel.
 PRD workflow **MC-W01** calls for recording objective and input references.
 Requirement **MOONCLAW-B02**, Bounded plan approval, calls for inputs attached to
 an approved plan. This feature supplies reviewable local inputs to that existing
-boundary; it does not implement or qualify all of B02's authority enforcement.
+boundary. It does not implement or qualify all of B02's authority enforcement.
 
 The existing `render_cowork_workspace_panel` only offers whole managed snapshot
 files through **Add to Chat**. `workspace/runtime.mbt` manages IDENTITY, AGENTS,
-USER, ROUTINES and MEMORY; `/v1/workspace` is a cached gateway snapshot, not an
+USER, ROUTINES and MEMORY. `/v1/workspace` is a cached gateway snapshot, not an
 arbitrary local file picker. This new flow adds operator-picked local text,
 line selection, relevance notes, order, byte limits and exact preview.
 
@@ -89,7 +89,7 @@ line selection, relevance notes, order, byte limits and exact preview.
 byte-preserving composer replacement. The controller sets
 `claw-procedure-composer` and emits the same input event handled by
 `SetCoworkComposer`. Local-only selection makes no network request. Retained selection uses the
-existing read-only run/artifact endpoints via `retained-sources.js`; no runtime
+existing read-only run/artifact endpoints via `retained-sources.js`. No runtime
 API, MoonBit file, provider or existing procedure/recovery/rework flow changes.
 
 ## Verification boundary

@@ -223,7 +223,7 @@ implement the target repository change.
     second guaranteed failure.
 13. **Hosted shell verification was untyped.** The shell tool now accepts an
     explicit `verification_kind` of `check`, `test`, or `build`. Only an accepted
-    shell result with that declared kind contributes typed completion evidence;
+    shell result with that declared kind contributes typed completion evidence.
     ordinary shell success still cannot silently certify coding completion.
 14. **Terminal receipts replayed the whole execution.** One successful
     long-horizon turn wrote a 33.6 MB receipt and regrew its journal to 78.5 MB.
@@ -237,12 +237,12 @@ A separate read-only observer reviewed the current scoped diff, all 149 prompt
 rows, the target commit, and the hosted evidence. Its verdict was **ACCEPT**:
 no actionable defect, product-specific hardcoding, or material overclaim was
 found. It independently reran the 188 daemon tests, 7 process-spawn tests, and
-scoped diff check; all passed. The final full native suite passed 1,192 tests.
+scoped diff check. All passed. The final full native suite passed 1,192 tests.
 
 The observer also confirmed that explicit horizons are milestone-driven without
 a command-wide step ceiling, and that continuation, recovery, checkpoints, and
 completion gating live in the native worker. The temporary teacher can therefore
-be removed later without moving those behaviors outside MoonCode; external
+be removed later without moving those behaviors outside MoonCode. External
 authority decisions and independent acceptance remain deliberately external.
 
 ## Independence boundary
@@ -250,5 +250,5 @@ authority decisions and independent acceptance remain deliberately external.
 The teacher harness remains temporary. The durable task contract, skill
 selection, checkpoints, patient continuation, failed-tool recovery, exact
 approval tool selection, and evidence-gated completion belong in MoonCode.
-Later removal of the teacher must leave those behaviors in the worker; only
+Later removal of the teacher must leave those behaviors in the worker. Only
 external authority decisions and independent result review stay outside it.

@@ -1,7 +1,7 @@
 # Retained command output
 
 Open a run's Artifacts panel, then Command output. Available command outputs have a
-Download retained output action. Size, terminal state and exit outcome are readable; run/output IDs and
+Download retained output action. Size, terminal state and exit outcome are readable. Run/output IDs and
 the retained SHA-256 stay under Output details. Downloads use the gateway's
 existing authenticated transport and can be canceled/retried without rerunning work.
 
@@ -23,21 +23,21 @@ immutable owner link to the audit hash. One Fort execution can belong to one Cla
 run/step. It is not a tool argument and cannot be asserted by a UI request.
 
 GET `/v1/jobs/runs/{run}/command-outputs/{output}/download` resolves that retained
-link and the exact audit; it passes the original signed reference, Fort run ID,
+link and the exact audit. It passes the original signed reference, Fort run ID,
 approval digest and command digest to the fixed reader. Fort verifies its own
 signature/spool, then Claw checks exported size/hash and serves an attachment.
 The native capture is Bytes throughout, including invalid UTF-8 and NUL bytes.
 
 Old runs with no owner link cannot be reconstructed. Executions with no original
 signed output reference are displayed unavailable. Expired, missing and changed
-records have distinct readable messages; retrieving never extends retention,
+records have distinct readable messages. Retrieving never extends retention,
 executes a command, promotes files, or falls back to arbitrary file reads.
 
 New local Fort receipts retain a verified signed terminal spool when the text
 projection differs from raw bytes, including small binary output. Non-UTF-8 uses
 `application/octet-stream`. Existing UTF-8 signed references remain readable.
 Older or remote producers that provided only a String cannot recover previously
-lost raw bytes; their retained artifact is the exact retained text, not a promise
+lost raw bytes. Their retained artifact is the exact retained text, not a promise
 about pre-projection command bytes.
 
 Tests use synthetic backend observations with real Fort retention/signatures and

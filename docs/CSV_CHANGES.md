@@ -4,7 +4,7 @@ Work → **Prepare a task from CSV changes** compares two local spreadsheet
 exports by identifying columns you choose. Curate added, removed and changed
 records into the ordinary task composer without pasting two complete tables or
 mistaking reordered records for changed content. This is a provider-free,
-input-authoring workflow; comparison starts no job and transmits no file.
+input-authoring workflow. Comparison starts no job and transmits no file.
 
 ## Complete journey
 
@@ -13,7 +13,7 @@ input-authoring workflow; comparison starts no job and transmits no file.
    formulas or publish anything.”
 2. Import [before.csv](examples/table-changes/before.csv) and
    [after.csv](examples/table-changes/after.csv). Inspect both names, full source
-   hashes, sizes, record counts and numbered headers. Snapshots stay frozen;
+   hashes, sizes, record counts and numbered headers. Snapshots stay frozen.
    reimport explicitly when you want other bytes.
 3. Enter before identifying columns `1` and after identifying columns `2`.
    Enter before comparison columns `2,3` and after comparison columns `4,1`.
@@ -32,7 +32,7 @@ input-authoring workflow; comparison starts no job and transmits no file.
 6. Explain why the changes matter and choose the selected-text byte budget.
    **Preview selected changes in task** shows the complete resulting draft,
    including all surrounding task text. Inspect the literal values and
-   omitted context; then **Put previewed changes in draft**.
+   omitted context. Then **Put previewed changes in draft**.
 7. Use the existing Plan, Preview, Promote and Confirm controls to decide what
    work to authorize. This feature neither approves nor runs it.
 8. Revise the selection and preview/apply again to replace only this feature's
@@ -43,19 +43,19 @@ input-authoring workflow; comparison starts no job and transmits no file.
 ## Meaning, continuity and limits
 
 - Matching uses exact arrays of decoded key strings. Values retain Unicode,
-  whitespace, leading zeroes and quoted multiline cells; there is no numeric,
+  whitespace, leading zeroes and quoted multiline cells. There is no numeric,
   date, case or formula interpretation. Keys such as `01` and `1` differ.
   Blank key cells or duplicate composite keys reject comparison and identify
   the source records. Choose other/additional identifying columns. A key edit
   appears as a removal and addition, not an inferred rename.
-- Column positions are explicit; blank and duplicate headers are legal. Only
+- Column positions are explicit. Blank and duplicate headers are legal. Only
   mapped comparison columns determine change. Added/removed records contain
   that side's selected cells. Original record and line positions are retained
   for inspection, never used as cross-snapshot row identity.
 - Existing CSV limits apply: 256 KiB, 2000 data records and 128 columns per
   input. Up to 32 distinct key/comparison columns per side and 50 selected
   changes enter a task. Selected key/header/cell text has a 1024–16384 UTF-8
-  byte budget. Packet JSON is at most 64 KiB; the complete draft at most
+  byte budget. Packet JSON is at most 64 KiB. The complete draft at most
   128 KiB. Oversize selections are refused, never truncated. Both inputs
   need a header and at least one data record under the existing reader.
 - The `moonclaw.table-changes.v1` packet retains both source names, full hashes,
@@ -65,7 +65,7 @@ input-authoring workflow; comparison starts no job and transmits no file.
   not authenticity, currentness, factual review or operational authority.
 - Imports and all draft preparation are tab-local, lost on reload or leaving
   Work. No automatic save, watch, service, runtime API or dependency is added.
-  Successful replacement clears the comparison; malformed replacement keeps
+  Successful replacement clears the comparison. Malformed replacement keeps
   earlier snapshots/selections. Changing mappings requires comparison again.
 - Every input, filter, selection and composer edit invalidates the task preview.
   Apply consumes it. Cancel, close, newer reads, disposal, access change and
@@ -76,7 +76,7 @@ input-authoring workflow; comparison starts no job and transmits no file.
 ## Grounding and development evidence
 
 This contributes focused input preparation to PRD MC-W01 step 1 and
-MOONCLAW-B02. The existing single-table selector cannot compare two observations;
+MOONCLAW-B02. The existing single-table selector cannot compare two observations.
 line-based source comparison cannot preserve key identity when records reorder.
 The new workflow reuses the existing CSV reader, limits and draft controls.
 It does not qualify runtime authority, provider execution or any broader PRD gate.
@@ -93,7 +93,7 @@ keys, header mapping, multiline cells, omitted data, reorder, selection order,
 exact draft coexistence and interruption/repetition through the mounted controller.
 Portable example files produce the sample packet through production functions.
 Independent review found that the initial mount attempted a document lookup for
-a still-detached control. The final version keeps its local element reference;
+a still-detached control. The final version keeps its local element reference.
 the corrected fixture excludes detached descendants from document ID lookup and
 the additional regression exercises construction before attachment.
 Real graphical browser layout/accessibility, OS picker behavior, compiled Rabbita

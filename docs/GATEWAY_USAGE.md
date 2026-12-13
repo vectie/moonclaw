@@ -209,9 +209,9 @@ Reply-thread shortcuts:
 Behavior:
 
 - `/plan` creates an in-session plan preview and replies with the step outline only
-- `/plan` activates thread-local plan mode; plain follow-up messages in the same thread refine the current plan
-- `/preview` shows the current thread-local plan candidate; optional guidance refreshes the candidate first without persisting it
-- `/promote` stops plan mode and converts the current plan candidate into a normal persisted draft proposal
+- Using `/plan` activates thread-local plan mode. Plain follow-up messages in the same thread refine the current plan
+- Issuing `/preview` shows the current thread-local plan candidate. Optional guidance refreshes the candidate first without persisting it
+- Invoking `/promote` stops plan mode and converts the current plan candidate into a normal persisted draft proposal
 - `/plan-job` creates a classic persisted draft proposal and replies with the step plan
 - `/e2e` creates an end-to-end draft proposal with job-level preprocess and optional postprocess stages
 - `/preview` can be used repeatedly while plan mode is active
@@ -223,12 +223,12 @@ Behavior:
 - if a run pauses in `WaitingForInput`, the status reply tells you to either:
   - reply in that Feishu thread with `/resume` followed by the missing text
   - optionally attach files to that same `/resume` reply
-- `/resume` resumes the same run in place from the blocked step; it does not create a fresh run
+- Replying with `/resume` resumes the same run in place from the blocked step. It does not create a fresh run
 - operator guidance like `/resume guess missing data` is treated as permission to continue with clearly labeled assumptions when a usable screening result is still possible
-- after `/resume`, Feishu should move on to fresh step progress updates rather than repeating a stale `WaitingForInput` snapshot
+- after `/resume`, Feishu should move on to fresh step progress updates instead of repeating a stale `WaitingForInput` snapshot
 - normal non-reply chat still falls through to the usual MoonClaw conversation
   path
-- normal channel chat uses the configured primary model from `/path/to/MoonSuiteRoot/.moonsuite/products/moonclaw/moonclaw.json`; stale bare session model ids are normalized instead of overriding that config
+- normal channel chat uses the configured primary model from `/path/to/MoonSuiteRoot/.moonsuite/products/moonclaw/moonclaw.json`. Stale bare session model ids are normalized instead of overriding that config
 
 Current message flow:
 
@@ -540,7 +540,7 @@ Operational consequence:
 - restore runs in the background, so a stuck channel restore should not prevent `/health`, `/v1/channels`, or RPC probes from answering
 - gateway startup uses the configured `gateway.auth.token` when present, so CLI probes and the running service share the same token source
 - When configured, that token is required as `Authorization: Bearer ...` on every `/v1/*` HTTP request (including RPC connect/wait and SSE), not only inside the connect frame. The bundled client sends it automatically. Public health/static resources and independently authenticated channel webhooks retain their existing behavior.
-- startup logs report that auth is configured, but do not print the token; Feishu websocket logs also avoid printing endpoint URLs because they may contain short-lived credentials
+- startup logs report that auth is configured, but do not print the token. Feishu websocket logs also avoid printing endpoint URLs because they may contain short-lived credentials
 
 ## Runtime Artifact Hygiene
 
@@ -553,7 +553,7 @@ but should never be committed:
 - `unused-waiting/`
 
 These paths can be inspected locally during debugging, but durable behavior
-should be documented in source files or docs rather than by committing generated
+should be documented in source files or docs instead of by committing generated
 runtime state.
 
 ## SSE Event Flow

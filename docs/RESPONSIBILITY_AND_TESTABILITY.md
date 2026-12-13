@@ -10,7 +10,7 @@ domain workflow, output schema, or acceptance meaning.
 The runtime may execute a pack request only when the request identifies its
 product and carries either:
 
-- a `contract_policy` whose `owner_product` exactly matches `product_id`; or
+- a `contract_policy` whose `owner_product` exactly matches `product_id`. Or
 - the temporary, explicit legacy compatibility declaration with a matching
   `contract_policy_owner`.
 
@@ -34,8 +34,8 @@ MoonFlow's state machine or introduce another orchestration engine.
 MoonClaw no longer ships:
 
 - a built-in robotics job profile, planner, CLI, gateway endpoint, or run
-  ledger;
-- implicit post-run memory calls to another product; or
+  ledger.
+- implicit post-run memory calls to another product. Or
 - a MoonMold-specific client/provider package.
 
 Robotics policy and route construction belong to the MoonRobo pack and are
@@ -56,7 +56,7 @@ domain policy to MoonClaw.
 - Workspace mutation is limited to the selected run or MoonBook root.
 - External publication, credentials, broker actions, and physical effects are
   never implied by an agent/job request.
-- Product acceptance requires a separate review receipt; successful execution
+- Product acceptance requires a separate review receipt. Successful execution
   is not acceptance.
 - A pack policy mismatch fails before model execution, preventing unowned work
   and avoidable provider cost.
@@ -68,7 +68,7 @@ for current coding execution and the approved simplification. Default to one
 primary agent completing authorized work through checks and repair. A separate
 book/product acceptance receipt does not impose per-step human review on every
 task. Keep reusable completion rules in their owning package and `cmd/` as a
-composition root; remove duplicate mechanisms before adding a new framework.
+composition root. Remove duplicate mechanisms before adding a new framework.
 
 ## Focused verification
 
@@ -87,7 +87,7 @@ The repository-wide native release gate uses
 compiling unrelated test packages during ordinary development. `--strip`
 retains the assertions while removing native debug symbols. Run without it
 only when stack-symbol debugging is necessary. Keep the full suite as a release
-gate; focused checks do not replace it.
+gate. Focused checks do not replace it.
 
 The repository still has pre-existing warning debt, mostly in the vendored
 async dependency, so warning cleanup is tracked separately from this boundary
@@ -103,6 +103,6 @@ exercises remain integration tests owned by the calling pack.
 
 The consolidated Flow adapter still contains explicitly gated legacy validators
 for older MoonSuite products. They are not the extension mechanism. Each owner
-should finish moving its schema and detailed validator into its own adapter;
+should finish moving its schema and detailed validator into its own adapter.
 after all installed declarations carry `contract_policy`, the compatibility
 branches and flag can be deleted without changing MoonClaw's generic runtime.

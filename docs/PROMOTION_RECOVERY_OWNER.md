@@ -12,11 +12,11 @@ interrupted artifact return**. Enter the instance, workspace, retention, and
 original pending attempt identifiers supplied by the host's pending-return
 reference. Use the existing gateway access control and the execution route
 token. The latter is held only in this view and is cleared on context change
-or **Clear observation and token**; it is not persisted.
+or **Clear observation and token**. It is not persisted.
 
 Choose **Inspect destination read-only**. The view reports one of five states:
 
-- `desired-applied`: observed content matches the reviewed output; the earlier
+- `desired-applied`: observed content matches the reviewed output. The earlier
   return is still not proven to have succeeded.
 - `reviewed-prestate`: observed content matches the pre-return reviewed state.
 - `diverged`: safely observed content matches neither reviewed state.
@@ -60,14 +60,14 @@ root-identity, stable-read and no-follow destination constraints.
 The existing `MOONDESK_EXECUTION_SANDBOX_CONFIG` binds the instance, workspace,
 and route token. Inspection uses its nonmutating loader: private owned 0700
 control directory and 0600 regular configuration file must already exist.
-Unsafe permissions are refused; inspection does not chmod them into compliance.
+Unsafe permissions are refused. Inspection does not chmod them into compliance.
 
 ## Bounded API
 
 Both the daemon and gateway register
 `POST /v1/execution-sandbox/promotion-recovery`. Gateway requests require its
 configured bearer authentication as well as the existing
-`x-moonclaw-execution-token`; the daemon requires the execution token. The body
+`x-moonclaw-execution-token`. The daemon requires the execution token. The body
 is at most 4 KiB and has exactly these six fields:
 
 ```json
@@ -92,7 +92,7 @@ The response always has `pending_attempt=true`, `retry_allowed=false`, and
 `historical_success_confirmed=false`. Provider error text, private paths,
 native status, file content and root inode/device identities are not exposed.
 Responses are `Cache-Control: no-store`. The normal owner UI entry is
-revalidated with `no-cache`; newly packaged compiler and loader entries are
+revalidated with `no-cache`. Newly packaged compiler and loader entries are
 content-hashed so an older bootstrap cannot masquerade as this build.
 
 The daemon's existing promotion/receipt failure may include a `pending_return`
@@ -112,4 +112,4 @@ graphical browser session, or actual historical promotion.
 The retained compiler-JS packaging recipe updates the normal dist bootstrap
 to a fresh compiler entry while retaining historical assets. This is not a
 Vite rebuild. The inherited auxiliary `scripts/bundle` graph still lacks its
-declared local `../../async`; no dependency or vendor workaround is applied.
+declared local `../../async`. No dependency or vendor workaround is applied.

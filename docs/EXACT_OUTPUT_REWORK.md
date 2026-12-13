@@ -9,7 +9,7 @@ retry, blocked-step continuation, or a second execution system.
 2. **Load linked outputs**, select a retained textual artifact, then **Inspect
    selected revision**. Read its complete original text, exact ID, revision and
    SHA-256. Failed and cancelled runs are usable sources but stay explicitly
-   labelled; their artifacts are not represented as successful or accepted work.
+   labelled. Their artifacts are not represented as successful or accepted work.
 3. Describe specific changes, constraints to preserve, and how to verify the new
    result. Write the new task in the ordinary work composer as well.
 4. **Put revision task in draft** rereads the linked run and exact artifact. If the
@@ -47,9 +47,9 @@ checks, not a signature or certification of output quality.
 
 Reapplying replaces only the panel's marked JSON block, preserving all text and
 restrictions before and after it byte-for-byte. Ambiguous/incomplete blocks fail
-closed. Sent packets persist in the ordinary plan request; no separate browser
+closed. Sent packets persist in the ordinary plan request. No separate browser
 history store is introduced. Reload loses unsent panel form fields. A source
-change after insertion does not rewrite the captured request; the draft retains
+change after insertion does not rewrite the captured request. The draft retains
 its exact historical snapshot for review.
 
 ## Verification and limits

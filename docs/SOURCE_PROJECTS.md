@@ -10,7 +10,7 @@ selecting every passage again.
 ## Try the connected journey
 
 1. Open a Work thread. Write a task such as “Compare the retry note with the
-   stop condition. Explain the discrepancy; do not execute anything.”
+   stop condition. Explain the discrepancy. Do not execute anything.”
 2. In **Choose focused source excerpts**, import local UTF-8 notes or use the
    existing **Load linked run outputs** and exact retained-output inspector.
    Select passages, explain why each matters, and put them in task order.
@@ -21,7 +21,7 @@ selecting every passage again.
    or sharing. The feature does not redact source text.
 4. Choose **Download previewed source project** and check the browser's downloads
    before leaving. The filename is `moonclaw-source-project.json`. This requests
-   a local file; the UI cannot prove the browser saved it. Save another revision
+   a local file. The UI cannot prove the browser saved it. Save another revision
    explicitly after editing if you want to keep those changes.
 5. After reloading, return to Work and choose that file using **Open a saved
    source project**. A preview shows all stored source bytes and selections plus
@@ -29,7 +29,7 @@ selecting every passage again.
    or replaced yet. Save any current work first, then reopen the desired file.
 6. Choose **Replace working set with opened project**. The existing task composer
    is untouched. Restored sources are marked **reopened** and their inspection
-   view says **reopened saved snapshot; freshness unverified**. The first source
+   view says **reopened saved snapshot. Freshness unverified**. The first source
    is selected, and the saved byte budget and excerpt order are restored.
 7. Select an excerpt to edit its range or note, move it up/down, or remove it.
    Ordinary source search and changed-passage comparison remain available.
@@ -62,11 +62,11 @@ loads this same fixture and verifies the resumed packet.
   1 MiB source content to expand through JSON escaping. File bytes, source byte
   counts, SHA-256 fingerprints, UTF-8, origins, retained provenance, source keys,
   range bounds, overlaps and budget are checked before replacement. Failure
-  preserves the old working set and composer; there is no partial import.
+  preserves the old working set and composer. There is no partial import.
 - BOM, CRLF/LF, Unicode and final-newline distinctions in source content survive
   saving and reopening. SHA-256 checks byte consistency, not authenticity.
   Someone who edits both the text and its hash can author a different local
-  snapshot; it remains untrusted data and confers no authority.
+  snapshot. It remains untrusted data and confers no authority.
 - Reopened local snapshots are historical copies, never live disk reads.
   Explicitly reimport a local file to get its current bytes. The existing import
   rules drop only stale excerpts when the same named source's bytes change.

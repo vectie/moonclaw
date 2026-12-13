@@ -4,7 +4,7 @@ This document describes the job routine that MoonClaw actually runs today.
 
 It is intended as a current-state reference for operators and developers. Some
 older architecture documents still describe earlier template-heavy or
-research-specific behavior; this file reflects the current code path in
+research-specific behavior. This file reflects the current code path in
 `job/` and `gateway/server/`.
 
 ## 1. Entry Points
@@ -60,8 +60,8 @@ The key distinction is:
 
 - `/plan` starts thread-local plan mode and never creates a persisted proposal object by itself
 - plain follow-up messages in that thread are gathered as planning notes and rerun through the planner
-- `/preview` reads the current plan-mode candidate and may refresh it with one more guidance note without persisting it
-- `/promote` converts the current plan-mode candidate into a persisted draft proposal and exits plan mode
+- Command `/preview` reads the current plan-mode candidate and may refresh it with one more guidance note without persisting it
+- Action `/promote` converts the current plan-mode candidate into a persisted draft proposal and exits plan mode
 - `/plan-job` and `/e2e` create persisted proposal artifacts
 - `/confirm` is required before any persisted draft proposal can execute
 
@@ -113,7 +113,7 @@ For wiki-shaped workspaces, the workspace prompt context now also includes:
 Compilation happens in
 [/Users/kq/Workspace/moonclaw/job/compiler.mbt](/Users/kq/Workspace/moonclaw/job/compiler.mbt).
 
-The compiler is now mechanical rather than template-driven.
+The compiler is now mechanical instead of template-driven.
 
 Current compiler behavior:
 
@@ -306,7 +306,7 @@ Important current rule:
 - ordinary non-reply chat should still fall through to the normal conversation
   path
 - normal channel chat should resolve its model from the configured primary model
-  in `.moonsuite/products/moonclaw/moonclaw.json`; stale bare session model ids should not win
+  in `.moonsuite/products/moonclaw/moonclaw.json`. Stale bare session model ids should not win
 
 Then the resumed run proceeds normally:
 
@@ -336,7 +336,7 @@ Current delegate routine:
 
 ## 9. Controller Routine
 
-Controller behavior is generic and JSON-driven rather than research-specific.
+Controller behavior is generic and JSON-driven instead of research-specific.
 
 Current controller trigger:
 
@@ -441,7 +441,7 @@ Current board behavior:
 - lane grouping prefers explicit step metadata:
   - `board_lane`
   - `board_order`
-- if those are absent, the UI falls back to heuristics such as OPC skills or worker roles
+- when those are absent, the UI falls back to heuristics such as OPC skills or worker roles
 
 Current Rabbita output behavior:
 

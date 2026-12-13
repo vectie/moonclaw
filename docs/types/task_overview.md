@@ -52,5 +52,5 @@ JSON:
 - In task lists (all frontends)
 - In daemon → UI synchronization events
 
-It does **not** include conversation history or todos; those live in
+It does **not** include conversation history or todos. Those live in
 per‑task state on the UI side.

@@ -2,7 +2,7 @@
 
 MoonClaw is the sole generic execution runtime for durable supervisors. Profile
 producers activate an opaque, immutable snapshot using contract
-`moonsuite.supervisor-profile-activation.v1`; `source_product` is a canonical
+`moonsuite.supervisor-profile-activation.v1`. `source_product` is a canonical
 lowercase product ID and is not restricted to any particular producer.
 
 ## Authority and command identity
@@ -30,7 +30,7 @@ durable cursor/event ID, `duplicate`, and an operation-specific `response`.
 The delegate endpoint returns a `moonclaw.supervisor-delegate-intent-result.v1`
 wrapper containing the durable intent receipt, optional provider-acceptance
 receipt, and exact worker status.
-Same command ID plus same digest is idempotent; a divergent reuse is rejected.
+Same command ID plus same digest is idempotent. A divergent reuse is rejected.
 
 ## HTTP surface
 
@@ -52,13 +52,13 @@ even when the executor is already running. Duplicate activation can respawn the
 same stopped executor UUID, reinstall the snapshot, and drain pending messages.
 The immutable runtime binding must name an exact model. Activation, restore,
 and resume fail closed if that model is unavailable or if an already-running
-executor registered a different model; task spawning never falls back to the
+executor registered a different model. Task spawning never falls back to the
 daemon default.
 
 ## Runtime, recovery, and delegation
 
 Each supervisor has one canonical daemon task UUID, used as the existing
-MoonClaw `JobRun` ID. Stop retains that identity; wake and retry resume it rather
+MoonClaw `JobRun` ID. Stop retains that identity. Wake and retry resume it rather
 than allocating a second runtime. The JSONL journal at
 `.moonsuite/products/moonclaw/jobs/supervisors/journal.v1.jsonl` is authoritative
 and startup replay restores active executors. Message and steer delivery is
@@ -71,19 +71,19 @@ contract `moonclaw.supervisor-assistant-response.v1`, source/delivery event
 IDs, conversation/task correlation, exact `responded_at`, executor identity,
 content, and provider evidence. It is paired with the earliest delivered
 message that has not yet received a response and inherits that message's
-already-verified authority; recording a response cannot delegate or grant new
+already-verified authority. Recording a response cannot delegate or grant new
 authority.
 
 The delegate command accepts a high-level instruction with explicit task,
 claim, budget, artifact, lifetime, workspace, and network bounds. It does not
 accept an accounting assertion. MoonClaw resolves accounting from the
-host-only `MOONCLAW_SUPERVISOR_WORKER_ACCOUNTING_MODE`; unknown mode fails
+host-only `MOONCLAW_SUPERVISOR_WORKER_ACCOUNTING_MODE`. Unknown mode fails
 closed, and metered-external remains unavailable without cost-meter evidence.
 MoonClaw owns
 worker IDs, creates or restores the actual child JobRun beneath the existing
 job.delegate step, issues the receiver-bound delegation, and dispatches it
 through the daemon's existing agent-task provider. Provider acceptance is the
-only transition to running; provider lifecycle events are the only ordinary
+only transition to running. Provider lifecycle events are the only ordinary
 terminal transition.
 
 Child-specific worker-steer, worker-stop, and worker-retry-resume endpoints validate
@@ -97,17 +97,17 @@ remains the explicit governed target workspace, so multiple bounded workers
 can operate concurrently without sharing daemon task identity.
 
 Delegation use is authorized before provider dispatch and its use receipt is
-durable. Runtime is deadline-enforced; token and artifact consumption are
+durable. Runtime is deadline-enforced. Token and artifact consumption are
 checked from provider terminal evidence. Exact token usage is enforced when
 the backend emits it. A local-unmetered backend that omits token usage records
-`degraded_tokens_unavailable` visibly rather than fabricating a count. The
-current daemon provider has no cost-in-micro-USD telemetry; local-unmetered
+`degraded_tokens_unavailable` visibly instead of fabricating a count. The
+current daemon provider has no cost-in-micro-USD telemetry. Local-unmetered
 records zero billable cost while retaining the requested ceiling.
 
 ## MoonBook evidence bridge
 
 Product outcome submission is explicitly triggered through the
-`outcome-evidence` command; it is not inferred automatically from a chat result
+`outcome-evidence` command. It is not inferred automatically from a chat result
 and does not close work. The request must cite real supervisor journal event
 IDs and contain the exact MoonBook `ProductOutcomeSubmission` projection.
 MoonBook-owned `observed_at` and `recorded_at` remain JSON integers for schema
@@ -116,11 +116,11 @@ evidence references and digests match its verified artifacts, status exposes
 the projection as `review_ready` with its provider-success source event ID.
 Validation also requires globally unique, fully versioned evidence identities,
 canonical lowercase SHA-256 digests, complete capability metadata, and unique
-in-submission evidence for each gap. Present gaps require severity 1..5;
+in-submission evidence for each gap. Present gaps require severity 1..5.
 absent gaps require severity zero. Any mismatch omits the candidate and keeps
 the status at `outcome_evidence_required`.
 The parent can pass those exact values to the existing outcome-evidence
-operation; MoonClaw never auto-submits or invents acceptance. Missing or
+operation. MoonClaw never auto-submits or invents acceptance. Missing or
 invalid candidate fields leave `outcome_evidence_required`.
 `outbox-claim` returns those exact projections and `outbox-ack` records the
 actual MoonBook receipts. MoonBook retains exclusive review, acceptance, and

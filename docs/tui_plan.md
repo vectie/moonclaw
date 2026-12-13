@@ -104,7 +104,7 @@ Current wiring in `cmd/main/tui/tui.mbt` and `internal/tui/tui.mbt`:
 
 Important current behavior:
 
-- `Ctrl-C` no longer does nothing; it sets stopping state and exits
+- `Ctrl-C` no longer does nothing. It sets stopping state and exits
 - `Ctrl-O` toggles `TuiState` and updates `ChatLog`
 
 ## Render Flow

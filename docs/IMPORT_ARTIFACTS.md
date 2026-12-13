@@ -41,7 +41,7 @@ original artifact states, not execution or human review outcomes.
   digest, relocated records/digests, original record paths/digests, content
   digests/lengths and total content bytes. The command also prints this JSON
 - `README.txt` explains the inspection boundary. Existing saved-store tools read
-  durable records directly; no index, running gateway or provider is required
+  durable records directly. No index, running gateway or provider is required
 
 Re-export preserves IDs, revisions and content bytes but exports the relocated
 inspection records. Its record digests and paths therefore differ from the
@@ -74,14 +74,14 @@ Repeat into another new folder when you intentionally want another review copy.
 Limits: 1–32 entries, a 16 MiB manifest, 256 KiB per original record, 16 MiB per
 content file, and 64 MiB total content. Relocated records must still fit the
 256 KiB saved-store inspection limit. The bounded selection is buffered and
-validated before output creation. Use saved, quiescent packets; this is an
+validated before output creation. Use saved, quiescent packets. This is an
 observed copy, not a live filesystem transaction. All original fields and
-content are retained without redaction; review before sharing.
+content are retained without redaction. Review before sharing.
 
 Success prints the import receipt and exits 0. Invalid inputs/options or write
 failures print an error to stderr, leave stdout empty, and exit 1. `import.json`
 is written last. A write interruption may leave an incomplete directory or a
-partial receipt; success requires exit 0, not simply presence of that filename.
+partial receipt. Success requires exit 0, instead of checking only for that filename.
 There is no fsync guarantee or automatic cleanup. Keep an incomplete folder for
 inspection and retry into a different new path.
 
@@ -97,5 +97,5 @@ recovery. `moon run scripts/verify-artifacts.mbtx -- FRESH_ABSOLUTE_DIRECTORY` d
 export, relocation with unavailable original paths, import, inspect/search,
 comparison and re-export. It also checks unknown-field preservation, binary and
 empty data, source preservation, conflicts and invalid packets. These are local
-synthetic tests; live providers, remote control, installation and full-suite
+synthetic tests. Live providers, remote control, installation and full-suite
 qualification are outside this workflow.

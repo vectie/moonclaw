@@ -52,7 +52,7 @@ Output format: Board memo
 Expected behavior:
 
 - the proposal should include a first preprocessing step
-- the remaining steps should be analytical phases, not just one `execute` step
+- the remaining steps should be analytical phases instead of a single `execute` step
 - after confirmation, the run should gather public/background context first
 - if parcel-specific facts are truly missing, the run may move to `WaitingForInput`
 
@@ -79,7 +79,7 @@ Expected behavior:
 
 - the planner should preserve the file-aware context
 - preprocessing should treat the attachment as part of the initial working set
-- if the attachment is a scanned image PDF and OCR is unavailable, MoonClaw may still continue with a clearly labeled assumptions-based estimate later in the run
+- when the attachment is a scanned image PDF and OCR is unavailable, MoonClaw may still continue with a clearly labeled assumptions-based estimate later in the run
 - later steps should use the file plus public context together
 
 ### Variant 3: Broad question plus presentation output
@@ -191,7 +191,7 @@ For `Land acquisition estimation`, good behavior means:
 
 ## What WaitingForInput Should Look Like
 
-If the run is truly blocked on missing parcel facts, you should see a paused state rather than a fake final answer.
+If the run is truly blocked on missing parcel facts, you should see a paused state instead of a fake final answer.
 
 Typical missing inputs for this topic:
 

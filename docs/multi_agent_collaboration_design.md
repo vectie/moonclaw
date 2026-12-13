@@ -228,7 +228,7 @@ That means:
 
 - all orchestration uses the same model loading rules as direct gateway agent runs
 - all orchestration stores the same result shape with `content` and `conversation_id`
-- orchestration is not a separate runtime; it is a thin scheduler around normal agent execution
+- orchestration is not a separate runtime. It is a thin scheduler around normal agent execution
 
 ## Tested Behavior
 

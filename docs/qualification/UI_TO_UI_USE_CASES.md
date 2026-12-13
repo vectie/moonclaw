@@ -3,7 +3,7 @@
 Last reviewed: 2026-07-31
 
 The visible application is the Rabbita operator UI served by the MoonClaw
-gateway at `/ui`. The qualification uses MoonClaw as the sole agent runtime;
+gateway at `/ui`. The qualification uses MoonClaw as the sole agent runtime.
 it does not substitute a fixture screen for a running gateway.
 
 ## MC-01 — request to inspected outcome
@@ -15,8 +15,8 @@ it does not substitute a fixture screen for a running gateway.
 5. Open the linked run and follow Ask → Plan → Review → Run → Inspect.
 6. Open the final result and at least one evidence artifact.
 
-Expected result: the selected thread and run remain correlated; the result is
-durable after refresh; the UI never describes runtime completion as human
+Expected result: the selected thread and run remain correlated. The result is
+durable after refresh. The UI never describes runtime completion as human
 acceptance.
 
 ## MC-N1 — denied pack capability

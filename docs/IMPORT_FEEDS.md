@@ -6,14 +6,14 @@ Move a feed-reader subscription export into MoonClaw without copying each feed U
 moon run cmd/import_feeds --target native -- subscriptions.opml research > imported-feeds.json
 ```
 
-The optional prefix defaults to `opml`; choose a distinct prefix when combining collections. Names are sequential (`research-1`, `research-2`, …) in first-occurrence document order, so reordering the input can change names. The output includes:
+The optional prefix defaults to `opml`. Choose a distinct prefix when combining collections. Names are sequential (`research-1`, `research-2`, …) in first-occurrence document order, so reordering the input can change names. The output includes:
 
 - `providers`: ready-to-use entries with title, description, endpoint and `read_feed` capability
 - `metadata.folders`: the nested folder labels of the first occurrence
 - `metadata.read_feed`: ready-to-use tool arguments such as `{"source":"provider://research-1"}`
 - collection title, duplicate count, skipped leaf-outline count and unsupported-URL warnings
 
-Review the output. For a **new workspace without a registry**, save the entire output as `.moonsuite/resource-providers.json`; the existing loader accepts the `providers` wrapper. For an existing registry, merge the new `providers` entries into its array, keeping existing entries and choosing unique names. Do not overwrite an existing registry with shell redirection. No automatic merge, persistence or background subscription is performed.
+Review the output. For a **new workspace without a registry**, save the entire output as `.moonsuite/resource-providers.json`. The existing loader accepts the `providers` wrapper. For an existing registry, merge the new `providers` entries into its array, keeping existing entries and choosing unique names. Do not overwrite an existing registry with shell redirection. No automatic merge, persistence or background subscription is performed.
 
 ```sh
 # Once installed into the chosen workspace's registry:
@@ -27,10 +27,10 @@ The included fixture uses reserved example domains. Its generated registry is a 
 
 ## Conversion rules and limits
 
-Nested `outline` elements with `xmlUrl` become subscriptions; folders are traversed depth-first. `title` takes precedence over `text`; an unnamed feed uses its URL. Duplicate decoded, whitespace-trimmed URL strings keep the first entry and its folder path. No URL normalization, case-folding, query stripping or cross-registry deduplication is performed. The source type is not trusted to determine RSS versus Atom: `read_feed` detects actual content when explicitly called.
+Nested `outline` elements with `xmlUrl` become subscriptions. Folders are traversed depth-first. `title` takes precedence over `text`. An unnamed feed uses its URL. Duplicate decoded, whitespace-trimmed URL strings keep the first entry and its folder path. No URL normalization, case-folding, query stripping or cross-registry deduplication is performed. The source type is not trusted to determine RSS versus Atom: `read_feed` detects actual content when explicitly called.
 
-Only absolute lowercase `http://` or `https://` endpoints without whitespace or userinfo are imported. Relative, file and other schemes are skipped with a warning. This is basic endpoint screening, not a reachability or comprehensive URI validation check. Private/tokenized feed URLs can contain secrets in their path or query: keep your exported OPML and registry private. The converter never logs rejected URLs.
+Only absolute lowercase `http://` or `https://` endpoints without whitespace or userinfo are imported. Relative, file and other schemes are skipped with a warning. This is basic endpoint screening, not a reachability or full URI validation check. Private/tokenized feed URLs can contain secrets in their path or query: keep your exported OPML and registry private. The converter never logs rejected URLs.
 
-Non-feed leaf outlines are counted as skipped; folders are not. Unsupported feed outlines are skipped while their nested outlines are still visited. Unknown non-outline XML elements are ignored. The reader supports standard/numeric XML entities, comments and a UTF-8 BOM. DTDs/custom entities, non-UTF-8 input, extension namespaces, subscription state and folder editing are outside scope. XML depth is limited to 64; input parsing is limited to 4 Mi UTF-16 code units after the file has been read into memory. Malformed XML fails the command before emitting a manifest. Empty valid collections produce an empty provider array.
+Non-feed leaf outlines are counted as skipped. Folders are not. Unsupported feed outlines are skipped while their nested outlines are still visited. Unknown non-outline XML elements are ignored. The reader supports standard/numeric XML entities, comments and a UTF-8 BOM. DTDs/custom entities, non-UTF-8 input, extension namespaces, subscription state and folder editing are outside scope. XML depth is limited to 64. Input parsing is limited to 4 Mi UTF-16 code units after the file has been read into memory. Malformed XML fails the command before emitting a manifest. Empty valid collections produce an empty provider array.
 
 No model, login, paid provider or GUI is needed. Existing runtime permissions still apply when a feed is actually read. Live external publishers, browser interaction and provider-driven jobs are not qualified by the offline and loopback tests.

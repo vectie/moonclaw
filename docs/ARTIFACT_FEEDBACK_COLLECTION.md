@@ -39,7 +39,7 @@ moon run cmd/artifact_review -- collection-report review-folder feedback.json --
 ```
 
 Use actual artifact IDs from the packet/worksheet. `--artifact` is exact and
-case-sensitive; it combines with `--focus` using AND. An absent artifact ID is
+case-sensitive. It combines with `--focus` using AND. An absent artifact ID is
 an error. A valid selection with no matching rows succeeds and says so.
 
 Save Markdown beside `manifest.json` so the copied-content and original-record
@@ -52,7 +52,7 @@ Unicode notes and multiline notes survive the collection/reopen roundtrip.
 
 Commands never modify their inputs. Always redirect into new filenames: shell
 redirection can truncate an input before the command runs. A failed output
-write can leave a partial output file; inspect the exit status before using it.
+write can leave a partial output file. Inspect the exit status before using it.
 
 ## Reading the result
 
@@ -60,7 +60,7 @@ The report keeps packet artifact order and input reviewer order. Each artifact
 retains its run/job identity, logical output, revision, archived/active producer
 state, safe copied paths and digests. Its feedback lists every included
 reviewer's label, exact worksheet digest, state and complete note. The JSON
-report preserves all note text; Markdown escapes it as inert text and indents
+report preserves all note text. Markdown escapes it as inert text and indents
 continuation lines. It is not a rich-content renderer.
 
 Views are derived only from the supplied worksheets:
@@ -72,12 +72,12 @@ Views are derived only from the supplied worksheets:
 
 The whole-collection summary also counts artifacts where all included reviewers
 said `inspected`. Summary counts overlap and always cover the complete supplied
-collection, even in a filtered report; `matched_artifacts` counts displayed rows.
+collection, even in a filtered report. `matched_artifacts` counts displayed rows.
 Every reviewer remains visible for a displayed artifact, regardless of which
 reviewer's state made it match. There is no majority vote, merged note, acceptance
 decision, inferred agreement, or suppression of a minority change request.
 Different notes under the same state are retained but not semantically compared.
-Mixed states can mean an inspection is merely pending, rather than disagreement.
+Mixed states can mean an inspection is merely pending, instead of disagreement.
 
 Only included reviewers are counted. An absent reviewer is not an unreviewed
 reviewer, and the command knows no expected reviewer roster. `inspected` is a
@@ -95,9 +95,9 @@ moon run cmd/artifact_review -- collect review-folder alex-updated.json bea-revi
 ```
 
 Keep earlier collections if their history matters. Combining two worksheet
-editions with the same reviewer label refuses, rather than guessing which is
+editions with the same reviewer label refuses, instead of guessing which is
 newest. Labels are compared after trimming surrounding whitespace and Unicode
-case-folding (`Alex` and ` aLeX ` conflict); the original display labels are
+case-folding (`Alex` and ` aLeX ` conflict). The original display labels are
 retained. Labels are self-entered, not authenticated identities. Two distinct
 people with the same label need distinctly labeled source worksheets before
 collection. This is explicit intake, not synchronization or review assignment.
@@ -116,27 +116,27 @@ artifact revisions or another export.
 The saved format is `moonclaw.artifact-review-collection.v1`, with `title`,
 `source` and ordered `reviews`. A review stores `worksheet_sha256` and
 `worksheet_json`, the exact text of a `moonclaw.artifact-review-notes.v1` file.
-The report format is `moonclaw.artifact-review-collection-report.v1`; it is a
+The report format is `moonclaw.artifact-review-collection-report.v1`. It is a
 projection for reading/export, not an input collection. Collection fields are
 strict. The existing single-reviewer worksheet schema remains unchanged.
 
-- 1–16 distinct reviewer worksheets; at most 4 MiB each and 8 MiB combined
+- 1–16 distinct reviewer worksheets. At most 4 MiB each and 8 MiB combined
 - Collection input and rendered output each at most 16 MiB
-- Title at most 4,096 Unicode characters; the existing label/note bounds apply
+- Title at most 4,096 Unicode characters. The existing label/note bounds apply
 - Existing packet bounds: 1–32 artifacts, 16 MiB per content file, 64 MiB total
 
 JSON escaping can make the serialized collection reach its output cap before
-the worksheet input cap. All operations buffer bounded data. Success exits 0;
-validation/read failures exit 1 with stderr and no partial successful stdout;
+the worksheet input cap. All operations buffer bounded data. Success exits 0.
+validation/read failures exit 1 with stderr and no partial successful stdout.
 argument errors exit 2. Use stable saved files: this is not an atomic snapshot
 against concurrent editors. The packet verifier does not check README.txt or
-SHA256SUMS; use the export's checksum workflow separately when needed.
+SHA256SUMS. Use the export's checksum workflow separately when needed.
 
-Digests detect inconsistent copies; they neither authenticate a reviewer nor
+Digests detect inconsistent copies. They neither authenticate a reviewer nor
 prevent someone from rewriting JSON and recomputing a digest. No signatures,
 timestamps, recency choice, identity service or source authenticity is inferred.
 The collection includes every supplied note, even for unreviewed outputs. There
-is no automatic secret scrubber. Review proposed sharing separately; the command
+is no automatic secret scrubber. Review proposed sharing separately. The command
 itself reads only local files and emits stdout. Nothing is executed, uploaded,
 accepted, promoted into MoonBook or written to runtime state.
 
@@ -165,4 +165,4 @@ without inferring resolution or acceptance.
 [Review coverage](ARTIFACT_REVIEW_COVERAGE.md) adds an explicit saved plan of
 reviewer/artifact assignments. It distinguishes missing worksheets from returned
 unreviewed statements and preserves unassigned feedback. Ordinary collections
-remain roster-free; use a plan only when you intend to track expected returns.
+remain roster-free. Use a plan only when you intend to track expected returns.

@@ -11,14 +11,14 @@ sets `planner_responses_transport` to `true`.
   path contains `/openclaw/v1`. It never sends this trial directly to an
   arbitrary provider URL.
 - MoonGate independently requires
-  `MOONGATE_OPENCLAW_RESPONSES_ENABLED=true`; otherwise the route returns 404.
+  `MOONGATE_OPENCLAW_RESPONSES_ENABLED=true`. Otherwise the route returns 404.
 - Provider-side response storage is always false. MoonClaw omits
   `previous_response_id` and requests only current-turn reasoning context.
   Enabling upstream retention requires a separately reviewed data policy and
-  explicit operator authority; it is not inferred from this transport flag.
+  explicit operator authority. It is not inferred from this transport flag.
 - `planner_responses_chat_fallback` is also separate and defaults to false.
   When enabled, only a permanent HTTP incompatibility can fall back to Chat
-  Completions. The fallback retains the complete request rather than the
+  Completions. The fallback retains the complete request instead of the
   Responses continuation suffix.
 
 ## Command controls
@@ -31,7 +31,7 @@ sets `planner_responses_transport` to `true`.
 | `planner_prompt_cache_ttl` | `30m`, `24h` | omitted |
 
 The prompt-cache key is a stable session-scoped value. Invalid cache policy
-strings are omitted rather than forwarded.
+strings are omitted instead of forwarded.
 
 ## Observability and rollout
 
