@@ -1,4 +1,5 @@
 import {
+  "vectie/moonclaw/sdk/protocol",
   "moonbitlang/async/io",
   "moonbitlang/async/stdio",
   "vectie/moonclaw",

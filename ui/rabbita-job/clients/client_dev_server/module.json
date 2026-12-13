@@ -1,0 +1,39 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [
+    "crypto",
+    "node:module",
+    "fs",
+    "path",
+    "readline",
+    "url"
+  ],
+  "dynamic": {},
+  "target": "dev/server.mjs",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../",
+  "names": [
+    [
+      "default"
+    ],
+    [
+      "createRequire"
+    ],
+    [
+      "default"
+    ],
+    [
+      "default"
+    ],
+    [
+      "default"
+    ],
+    [
+      "fileURLToPath"
+    ]
+  ],
+  "methods": [],
+  "runtime": "tools"
+}

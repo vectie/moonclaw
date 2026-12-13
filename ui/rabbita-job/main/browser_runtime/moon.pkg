@@ -1,0 +1,41 @@
+import {
+  "vectie/moonclaw-rabbita-job/main/host",
+  "vectie/moonclaw-rabbita-job/main/artifact_rework",
+  "vectie/moonclaw-rabbita-job/main/artifact_rework_controls",
+  "vectie/moonclaw-rabbita-job/main/blocked_recovery",
+  "vectie/moonclaw-rabbita-job/main/blocked_recovery_controls",
+  "vectie/moonclaw-rabbita-job/main/book_outcome",
+  "vectie/moonclaw-rabbita-job/main/book_outcome_controls",
+  "vectie/moonclaw-rabbita-job/main/bootstrap",
+  "vectie/moonclaw-rabbita-job/main/json_changes",
+  "vectie/moonclaw-rabbita-job/main/json_changes_controls",
+  "vectie/moonclaw-rabbita-job/main/json_cohort",
+  "vectie/moonclaw-rabbita-job/main/json_input",
+  "vectie/moonclaw-rabbita-job/main/json_input_controls",
+  "vectie/moonclaw-rabbita-job/main/json_projection",
+  "vectie/moonclaw-rabbita-job/main/observed_case_controls",
+  "vectie/moonclaw-rabbita-job/main/observed_cases",
+  "vectie/moonclaw-rabbita-job/main/procedure_controls",
+  "vectie/moonclaw-rabbita-job/main/procedures",
+  "vectie/moonclaw-rabbita-job/main/retained_sources",
+  "vectie/moonclaw-rabbita-job/main/saved_diff",
+  "vectie/moonclaw-rabbita-job/main/saved_diff_controls",
+  "vectie/moonclaw-rabbita-job/main/source_brief",
+  "vectie/moonclaw-rabbita-job/main/source_brief_controls",
+  "vectie/moonclaw-rabbita-job/main/source_comparison",
+  "vectie/moonclaw-rabbita-job/main/source_project",
+  "vectie/moonclaw-rabbita-job/main/source_refresh",
+  "vectie/moonclaw-rabbita-job/main/source_refresh_controls",
+  "vectie/moonclaw-rabbita-job/main/table_changes",
+  "vectie/moonclaw-rabbita-job/main/table_changes_controls",
+  "vectie/moonclaw-rabbita-job/main/table_input",
+  "vectie/moonclaw-rabbita-job/main/table_input_controls",
+}
+
+supported_targets = "js"
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: { "js": { "format": "esm" } },
+)

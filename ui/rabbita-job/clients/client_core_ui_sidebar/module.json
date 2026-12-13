@@ -1,0 +1,100 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Sidebar",
+    "SidebarContent",
+    "SidebarFooter",
+    "SidebarGroup",
+    "SidebarGroupAction",
+    "SidebarGroupContent",
+    "SidebarGroupLabel",
+    "SidebarHeader",
+    "SidebarInput",
+    "SidebarInset",
+    "SidebarMenu",
+    "SidebarMenuAction",
+    "SidebarMenuBadge",
+    "SidebarMenuButton",
+    "SidebarMenuItem",
+    "SidebarMenuSkeleton",
+    "SidebarMenuSub",
+    "SidebarMenuSubButton",
+    "SidebarMenuSubItem",
+    "SidebarProvider",
+    "SidebarRail",
+    "SidebarSeparator",
+    "SidebarTrigger",
+    "useSidebar"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "@radix-ui/react-slot",
+    "class-variance-authority",
+    "lucide-react",
+    "react",
+    "../../hooks/use-mobile",
+    "../../lib/utils",
+    "./button",
+    "./input",
+    "./separator",
+    "./sheet",
+    "./skeleton",
+    "./tooltip"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/sidebar.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "Slot"
+    ],
+    [
+      "cva"
+    ],
+    [
+      "PanelLeftIcon"
+    ],
+    [
+      "*"
+    ],
+    [
+      "useIsMobile"
+    ],
+    [
+      "cn"
+    ],
+    [
+      "Button"
+    ],
+    [
+      "Input"
+    ],
+    [
+      "Separator"
+    ],
+    [
+      "Sheet",
+      "SheetContent",
+      "SheetDescription",
+      "SheetHeader",
+      "SheetTitle"
+    ],
+    [
+      "Skeleton"
+    ],
+    [
+      "Tooltip",
+      "TooltipContent",
+      "TooltipProvider",
+      "TooltipTrigger"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

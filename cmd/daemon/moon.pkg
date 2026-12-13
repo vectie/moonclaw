@@ -13,6 +13,7 @@ import {
   "vectie/moonlib/uuid",
   "vectie/moonclaw/internal/trusted_host_process",
   "vectie/moonclaw/internal/execution_sandbox",
+  "vectie/moonclaw/internal/execution_sandbox_fixture",
   "vectie/moonclaw/internal/execution_sandbox_adapter",
   "vectie/moonclaw/internal/moonfort_config",
   "vectie/moonclaw/internal/moondesk_sandbox_config",

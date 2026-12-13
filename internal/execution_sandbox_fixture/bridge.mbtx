@@ -1,0 +1,417 @@
+----
+import {
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/process",
+  "moonbitlang/async@0.22.11/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x@0.5.9/crypto",
+  "vectie/moonlib@0.1.24/fsx",
+}
+----
+
+///|
+/// Isolated test double for protocol v3. Only temporary test deployments
+/// supply the workspace and the canonical capability map. It cannot enforce
+/// isolation and every real process invocation reports a degraded receipt.
+type Fields = Map[String, Json]
+
+///|
+fn hash(raw : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(raw))
+}
+
+///|
+fn obj(value : Json) -> Fields raise {
+  guard value is Object(o) else { fail("Expected object") }
+  o
+}
+
+///|
+fn text(o : Fields, key : String) -> String raise {
+  guard o.get(key) is Some(String(s)) && !s.contains("\u{0}") else {
+    fail("Missing " + key)
+  }
+  s
+}
+
+///|
+fn strings(o : Fields, key : String) -> Array[String] raise {
+  guard o.get(key) is Some(Array(a)) else { fail("Missing array " + key) }
+  a.map(x => {
+    guard x is String(s) && !s.contains("\u{0}") else { fail("Invalid string") }
+    s
+  })
+}
+
+///|
+fn digest(grant : Fields) -> String raise {
+  let normalized = grant.copy()
+  for key in ["allowed_egress", "allowed_commands"] {
+    let a = strings(grant, key)
+    a.sort()
+    normalized[key] = ToJson::to_json(a)
+  }
+  hash(@utf8.encode(Json::object(normalized).stringify()))
+}
+
+///|
+async fn snapshot(dir : String) -> Map[String, String] {
+  let result : Map[String, String] = Map([])
+  async fn scan(rel : String) -> Unit {
+    for f in @fs.readdir(dir + "/" + rel, include_hidden=true, sort=true) {
+      if f == ".git" {
+        continue
+      }
+      let name = rel + f
+      let path = dir + "/" + name
+      match @fs.kind(path, follow_symlink=false) {
+        Directory => scan(name + "/")
+        Regular => result[name] = hash(@fs.read_file(path).binary())
+        SymLink => result[name] = "link:" + @fsx.readlink(path)
+        _ => ()
+      }
+    }
+  }
+  scan("")
+  result
+}
+
+///|
+fn changes(before : Map[String, String], after : Map[String, String]) -> Json {
+  let edited = []
+  for name, digest in before {
+    if after.get(name) != Some(digest) {
+      edited.push(name)
+    }
+  }
+  for name, _ in after {
+    if !before.contains(name) {
+      edited.push(name)
+    }
+  }
+  edited.sort_by(String::lexical_compare)
+  ToJson::to_json(edited)
+}
+
+///|
+fn unpack(command : Json) -> (String, Json) raise {
+  match command {
+    Array([String(tag), payload]) => (tag, payload)
+    Object(data) =>
+      (text(data, if data.contains("$tag") { "$tag" } else { "tag" }), command)
+    _ => fail("Unsupported command")
+  }
+}
+
+///|
+async fn execute(
+  grant : Fields,
+  receipt : Fields,
+  profile : String,
+  args : ArrayView[String],
+) -> Unit {
+  let expected = match profile {
+    "workspace" => "fixture-workspace"
+    "provider" => "provider-task-fixture"
+    "book" => "fixture-book"
+    _ => fail("Unknown fixture")
+  }
+  guard text(grant, "workspace_id") == expected && args is [root, ..] else {
+    fail("Wrong fixture workspace")
+  }
+  let workspace = @fs.realpath(root)
+  let relative = text(grant, "working_directory")
+  guard !relative.has_prefix("/") else { fail("Expected relative path") }
+  let cwd = @fs.realpath(workspace + "/" + relative)
+  guard cwd == workspace || cwd.has_prefix(workspace + "/") else {
+    fail("Working directory escaped workspace")
+  }
+  let (tag, payload) = unpack(grant["command"])
+  let allowed = strings(grant, "allowed_commands")
+  let (executable, argv) = match (profile, tag, args) {
+    ("book", "Shell", [_, _, _]) if allowed == ["shell-compat"] => {
+      let script = match payload {
+        String(s) => s
+        _ => text(obj(payload), "script")
+      }
+      ("/bin/bash", ["-c", script])
+    }
+    (_, "Exec", _) => {
+      let data = obj(payload)
+      let tool = text(data, "tool")
+      guard allowed == [tool] else { fail("Mismatched fixture capability") }
+      let path = match (profile, args) {
+        ("workspace", [_, file]) => {
+          let caps = obj(
+            @json.parse(@fs.read_file(file).text(), reject_duplicate_keys=true),
+          )
+          text(caps, tool)
+        }
+        ("provider", [_]) if tool
+          is ("wiki-main" | "coding-main" | "finance-main" | "moonbook") =>
+          "/bin/sh"
+        ("book", [_, moon, _]) if tool == "moon" => moon
+        _ => fail("Unregistered test capability")
+      }
+      guard @fs.kind(path) is Regular else { fail("Unavailable capability") }
+      if profile != "provider" && @fs.realpath(path) != path {
+        fail("Capability path changed")
+      }
+      (path, strings(data, "args"))
+    }
+    _ => fail("Unexpected command for fixture")
+  }
+  let environment : Map[String, String] = Map([])
+  if profile != "provider" {
+    let name = if profile == "book" {
+      "MoonCode Fixture"
+    } else {
+      "MoonClaw Fixture"
+    }
+    let email = if profile == "book" {
+      "mooncode-fixture@example.invalid"
+    } else {
+      "moonclaw-fixture@example.invalid"
+    }
+    for role in ["AUTHOR", "COMMITTER"] {
+      environment["GIT_" + role + "_NAME"] = name
+      environment["GIT_" + role + "_EMAIL"] = email
+    }
+  }
+  if profile == "book" {
+    environment["PATH"] = args[2]
+  }
+  guard grant["limits"]
+    is { "wall_clock_ms": Number(ms, ..), "output_bytes": Number(n, ..), .. } &&
+    n >= 0 else {
+    fail("Missing limits")
+  }
+  let before = if profile == "workspace" {
+    snapshot(workspace)
+  } else {
+    Map([])
+  }
+  let (code, data) = @async.with_timeout(ms.to_int().max(1000), () => {
+    @process.collect_output_merged(
+      executable,
+      argv,
+      extra_env=environment,
+      cwd~,
+    )
+  })
+  if profile == "workspace" {
+    receipt["changed_paths"] = changes(before, snapshot(workspace))
+  }
+  let raw = if profile == "provider" {
+    data.binary()
+  } else {
+    @utf8.encode(
+      @utf8.decode(data.binary())
+      .replace_all(old="\r\n", new="\n")
+      .replace_all(old="\r", new="\n"),
+    )
+  }
+  let limit = n.to_int()
+  let prefix = match profile {
+    "book" => "mooncode-"
+    "provider" => "provider-task-"
+    _ => ""
+  }
+  receipt["profile_digest"] = Json::string(
+    hash(@utf8.encode(prefix + "fixture-profile")),
+  )
+  receipt["command_digest"] = Json::string(
+    hash(@utf8.encode(grant["command"].stringify())),
+  )
+  receipt["exit_code"] = ToJson::to_json(code)
+  receipt["output"] = Json::string(
+    @utf8.decode_lossy(raw[:raw.length().min(limit)]),
+  )
+  receipt["output_truncated"] = Json::boolean(raw.length() > limit)
+}
+
+///|
+async fn simulate(
+  request : Json,
+  grant : Fields,
+  receipt : Fields,
+  profile : String,
+  args : ArrayView[String],
+) -> Json? {
+  let path = match args {
+    [file, ..] => file
+    _ => fail("Missing capture path")
+  }
+  let config = @env.get_env_var("MOONFORT_EXECUTOR_CONFIG")
+    .map(Json::string)
+    .unwrap_or(Json::null())
+  let captured : Fields = {
+    "invocation": request,
+    "grant": Json::object(grant),
+  }
+  if profile == "capture" {
+    captured["approval_digest"] = receipt["approval_digest"]
+    captured["executor_config"] = config
+  } else {
+    captured["executor_config_path"] = config
+  }
+  @fs.write_file(path, Json::object(captured).stringify())
+  if profile == "capture" {
+    receipt["output"] = "configured MoonFort moon check passed"
+    if grant["enforcement_requirement"] is String("RequireEnforced") {
+      receipt["enforcement"] = "Enforced"
+      receipt["unverified_limits"] = []
+    }
+    return None
+  }
+  receipt["output"] = "hello from MoonFort"
+  receipt["unverified_limits"] = ["cpu"]
+  receipt["changed_paths"] = ["generated.txt"]
+  receipt["artifacts"] = ["generated.txt"]
+  match args {
+    [_, "protocol-error"] =>
+      return Some({ "code": "fake-refused", "message": "fake protocol failure" })
+    [_, "timeout"] => {
+      receipt["status"] = "Killed"
+      receipt.remove("exit_code")
+      receipt["output"] = "partial output"
+      receipt["output_truncated"] = true
+      receipt["limit_reason"] = "wall-clock-limit"
+      receipt["changed_paths"] = []
+      receipt["artifacts"] = []
+      receipt["output_artifact"] = {
+        "artifact_id": "f".repeat(32),
+        "run_id": grant["request_id"],
+        "sha256": "e".repeat(64),
+        "size_bytes": "14",
+        "media_type": "text/plain; charset=utf-8",
+        "expires_at_ms": "4102444800000",
+        "key_id": "test-key",
+        "signature": "a".repeat(64),
+      }
+    }
+    [_, "refused"] => {
+      receipt["status"] = "Failed"
+      receipt["enforcement"] = "Refused"
+      receipt.remove("exit_code")
+      receipt["output"] = ""
+      receipt["denial_reason"] = "fake policy refusal"
+      receipt["changed_paths"] = []
+      receipt["artifacts"] = []
+      receipt["unverified_limits"] = []
+    }
+    [_, "enforced"] => {
+      receipt["enforcement"] = "Enforced"
+      receipt["unverified_limits"] = []
+    }
+    [_, "exited"] => ()
+    _ => fail("Invalid fixture scenario")
+  }
+  None
+}
+
+///|
+async fn handle(request : Json, argv : Array[String]) -> Json {
+  guard argv is [_, action, pending, consumed, profile, .. args] &&
+    request is { "protocol_version": 3, .. } else {
+    fail("Missing fixture arguments or wrong protocol")
+  }
+  let input = obj(request)
+  let grant = if action == "publish" { obj(input["grant"]) } else { input }
+  let id = text(grant, "approval_id")
+  guard id.has_prefix("approval-") &&
+    id.length() == 41 &&
+    id[9:].iter().all(c => c is ('0'..<='9' | 'a'..<='f')) else {
+    fail("Unexpected approval identifier")
+  }
+  let path = pending + "/" + id + ".json"
+  let spent = consumed + "/" + id + ".json"
+  let response : Fields = {
+    "protocol_version": 3,
+    "approval_id": Json::string(id),
+  }
+  if action == "publish" {
+    if profile == "scenario" && args is [_, "publisher-mismatch"] {
+      return {
+        "protocol_version": 3,
+        "approval_id": "approval-wrong",
+        "approval_digest": "0".repeat(64),
+        "published": true,
+      }
+    }
+    response["approval_digest"] = Json::string(digest(grant))
+    if @fs.exists(path) || @fs.exists(spent) {
+      response["published"] = false
+      response["error"] = { "code": "replay", "message": "spent grant" }
+    } else {
+      @fs.write_file(
+        path,
+        Json::object(grant).stringify(),
+        create_mode=CreateNew,
+      )
+      response["published"] = true
+    }
+    return Json::object(response)
+  }
+  guard action == "execute" && !@fs.exists(spent) else {
+    fail("Expected unspent approval")
+  }
+  @fs.rename(path, spent)
+  let saved = obj(
+    @json.parse(@fs.read_file(spent).text(), reject_duplicate_keys=true),
+  )
+  guard text(saved, "approval_id") == id else {
+    fail("Approval identity changed")
+  }
+  let receipt : Fields = {
+    "run_id": saved["request_id"],
+    "approval_id": Json::string(id),
+    "approval_digest": Json::string(digest(saved)),
+    "command_digest": "c".repeat(64),
+    "backend": saved["backend"],
+    "enforcement": "Degraded",
+    "status": "Exited",
+    "profile_digest": "d".repeat(64),
+    "exit_code": 0,
+    "output": "",
+    "output_truncated": false,
+    "unverified_limits": ["shared-kernel"],
+    "changed_paths": [],
+    "changes": [],
+    "artifacts": [],
+    "cleanup_verified": true,
+  }
+  if profile is ("capture" | "scenario") {
+    if simulate(request, saved, receipt, profile, args) is Some(error) {
+      response["error"] = error
+      return Json::object(response)
+    }
+  } else {
+    execute(saved, receipt, profile, args)
+  }
+  response["receipt"] = Json::object(receipt)
+  Json::object(response)
+}
+
+///|
+async fn main {
+  let args = @env.args()
+  if args is [_, "echo-metadata", payload] {
+    let data = obj(@json.parse(payload, reject_duplicate_keys=true))
+    let response : Json = {
+      "status": "completed",
+      "content": "ok",
+      "metadata": data.get("metadata").unwrap_or(Json::empty_object()),
+    }
+    println(response.stringify())
+    return
+  }
+  let request = @json.parse(
+    @stdio.stdin.read_all().text(),
+    reject_duplicate_keys=true,
+  )
+  println(handle(request, args).stringify())
+}

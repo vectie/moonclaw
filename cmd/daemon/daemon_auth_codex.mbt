@@ -161,6 +161,16 @@ async fn Daemon::logout_codex(self : Daemon, w : @httpx.ResponseWriter) -> Unit 
 }
 
 ///|
+fn auth_page_text(value : String) -> String {
+  value
+  .replace_all(old="&", new="&amp;")
+  .replace_all(old="<", new="&lt;")
+  .replace_all(old=">", new="&gt;")
+  .replace_all(old="\"", new="&quot;")
+  .replace_all(old="'", new="&#39;")
+}
+
+///|
 async fn serve_success_page(
   w : @httpx.ResponseWriter,
   provider : String,
@@ -178,13 +188,11 @@ async fn serve_success_page(
     "<body style=\"font-family: system-ui; text-align: center; padding: 50px;\">\n",
   )
   buf.write_string("  <h1>Login Successful!</h1>\n")
-  buf.write_string("  <p>\{email_msg}</p>\n")
-  buf.write_string("  <p>You can close this window now.</p>\n")
-  buf.write_string("  <script>\n")
   buf.write_string(
-    "    if (window.opener) { window.opener.postMessage({type: 'oauth-success', provider: '\{provider}'}, '*'); }\n",
+    "  <p id=\"oauth-provider\" data-provider=\"\{auth_page_text(provider)}\">\{auth_page_text(email_msg)}</p>\n",
   )
-  buf.write_string("  </script>\n")
+  buf.write_string("  <p>You can close this window now.</p>\n")
+  buf.write_string("  <script>\n\{auth_page_script}\n  </script>\n")
   buf.write_string("</body>\n")
   buf.write_string("</html>\n")
   w.header().set("Content-Type", "text/html; charset=utf-8")
@@ -202,10 +210,11 @@ async fn serve_error_page(w : @httpx.ResponseWriter, message : String) -> Unit {
     "<body style=\"font-family: system-ui; text-align: center; padding: 50px;\">\n",
   )
   buf.write_string("  <h1>Login Failed</h1>\n")
-  buf.write_string("  <p>\{message}</p>\n")
+  buf.write_string("  <p>\{auth_page_text(message)}</p>\n")
   buf.write_string(
-    "  <p><a href=\"javascript:window.close()\">Close this window</a></p>\n",
+    "  <p><button type=\"button\" id=\"oauth-close\">Close this window</button></p>\n",
   )
+  buf.write_string("  <script>\n\{auth_page_script}\n  </script>\n")
   buf.write_string("</body>\n")
   buf.write_string("</html>\n")
   w.header().set("Content-Type", "text/html; charset=utf-8")

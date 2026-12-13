@@ -1,0 +1,45 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "default"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "monaco-editor-core",
+    "monaco-editor-core/esm/vs/editor/editor.worker.start?worker&inline",
+    "react",
+    "../lib/ral",
+    "./chat-lang",
+    "./chat-lang"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/monaco-editor.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "jsx"
+    ],
+    [
+      "*"
+    ],
+    [
+      "default"
+    ],
+    [
+      "memo",
+      "useLayoutEffect",
+      "useRef"
+    ],
+    [
+      "RAL"
+    ],
+    [],
+    [
+      "setupDynamicVariableDecoration"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

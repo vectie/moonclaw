@@ -3,32 +3,21 @@
 priv type BookAsyncFixtureTicket
 
 ///|
-extern "js" fn book_async_fixture_ticket() -> BookAsyncFixtureTicket =
-  #| () => {
-  #|   const key = "__moonbookAsyncFixtureQueue";
-  #|   const queue = globalThis[key] || (globalThis[key] = {tail: Promise.resolve(), registered: 0, completed: 0});
-  #|   const ready = queue.tail; let release;
-  #|   queue.tail = new Promise(resolve => {release = resolve;}); queue.registered++;
-  #|   let released = false;
-  #|   return {ready, release() {
-  #|     if (released) throw new Error("Async fixture released twice"); released = true;
-  #|     queue.completed++; release();
-  #|     if (queue.completed === queue.registered) {
-  #|       console.log("BOOK_ASYNC_TESTS_COMPLETE=" + JSON.stringify({registered: queue.registered, completed: queue.completed}));
-  #|       delete globalThis[key];
-  #|     }
-  #|   }};
-  #| }
+fn book_async_fixture_ticket() -> BookAsyncFixtureTicket {
+  @browser_fixtures.book_async_fixture_ticket().cast()
+}
 
 ///|
-extern "js" fn BookAsyncFixtureTicket::ready(
+fn BookAsyncFixtureTicket::ready(
   self : BookAsyncFixtureTicket,
-) -> @js.Promise[@js.Value] = "ticket => ticket.ready"
+) -> @js.Promise[@js.Value] {
+  @browser_fixtures.ticket_ready(@host.v(self)).cast()
+}
 
 ///|
-extern "js" fn BookAsyncFixtureTicket::release(
-  self : BookAsyncFixtureTicket,
-) -> Unit = "ticket => ticket.release()"
+fn BookAsyncFixtureTicket::release(self : BookAsyncFixtureTicket) -> Unit {
+  @browser_fixtures.ticket_release(@host.v(self)) |> ignore
+}
 
 ///|
 // These fixtures own process-global browser doubles. Defer them until the

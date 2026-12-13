@@ -88,23 +88,17 @@ fn recovery_set_field(model : Model, field : String, value : String) -> Model {
 
 ///|
 #cfg(target="js")
-extern "js" fn browser_inspect_recovery(
+fn browser_inspect_recovery(
   base : String,
   token : String,
   body : String,
-) -> @js.Promise[@js.Value] =
-  #| async (base, token, body) => {
-  #|   const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 15000);
-  #|   try {
-  #|     const response = await fetch(base.replace(/\/$/, "") + "/v1/execution-sandbox/promotion-recovery", {method:"POST", headers:{"Content-Type":"application/json", "x-moonclaw-execution-token":token}, body, cache:"no-store", redirect:"error", signal:abort.signal});
-  #|     const reader = response.body.getReader(), pieces = []; let size = 0;
-  #|     try { for (;;) { const part = await reader.read(); if (part.done) break; size += part.value.length; if (size > 16384) throw new Error("bound"); pieces.push(part.value); } } finally { await reader.cancel(); }
-  #|     if (!response.ok) return JSON.stringify({error:"Inspection could not be verified. Check access and the exact pending attempt; it remains unresolved."});
-  #|     const bytes = new Uint8Array(size); let at = 0; for (const part of pieces) { bytes.set(part, at); at += part.length; }
-  #|     return new TextDecoder("utf-8", {fatal:true}).decode(bytes);
-  #|   } catch (_) { return JSON.stringify({error:"Inspection refresh failed. No current observation is available; the return stays unresolved."}); }
-  #|   finally { clearTimeout(timer); }
-  #| }
+) -> @js.Promise[@js.Value] {
+  @browser_services.browser_inspect_recovery(
+    @host.v(base),
+    @host.v(token),
+    @host.v(body),
+  ).cast()
+}
 
 ///|
 fn recovery_request_json(state : RecoveryUiState, generation : Int32) -> Json {

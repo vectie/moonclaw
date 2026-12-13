@@ -1,0 +1,44 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Conversation",
+    "ConversationContent",
+    "ConversationScrollButton"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "lucide-react",
+    "react",
+    "use-stick-to-bottom",
+    "../../../../lib/utils",
+    "../../button"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/shadcn-io/ai/conversation.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../../../",
+  "names": [
+    [
+      "jsx"
+    ],
+    [
+      "ArrowDownIcon"
+    ],
+    [
+      "useCallback"
+    ],
+    [
+      "StickToBottom",
+      "useStickToBottomContext"
+    ],
+    [
+      "cn"
+    ],
+    [
+      "Button"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

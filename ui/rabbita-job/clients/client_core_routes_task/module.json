@@ -1,0 +1,114 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "default"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "lucide-react",
+    "react",
+    "react-redux",
+    "react-router",
+    "../app/hooks.js",
+    "../components/agent-todos.js",
+    "../components/events-display.js",
+    "../components/task-prompt-input.js",
+    "../components/ui/scroll-area.js",
+    "../components/ui/separator.js",
+    "../components/ui/shadcn-io/ai/prompt-input.js",
+    "../components/ui/tooltip.js",
+    "../components/web-search-toggle-tool.js",
+    "../features/api/apiSlice.js",
+    "../features/session/tasksSlice.js",
+    "../lib/ral.js",
+    "../lib/utils.js"
+  ],
+  "dynamic": {},
+  "target": "core/src/routes/Task.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "Clock",
+      "Folder"
+    ],
+    [
+      "Fragment",
+      "useEffect",
+      "useRef"
+    ],
+    [
+      "useDispatch"
+    ],
+    [
+      "useParams"
+    ],
+    [
+      "useAppSelector"
+    ],
+    [
+      "AgentTodos"
+    ],
+    [
+      "EventsDisplay"
+    ],
+    [
+      "TaskPromptInput"
+    ],
+    [
+      "ScrollArea"
+    ],
+    [
+      "Separator"
+    ],
+    [
+      "PromptInputButton",
+      "PromptInputTools"
+    ],
+    [
+      "Tooltip",
+      "TooltipContent",
+      "TooltipTrigger"
+    ],
+    [
+      "WebSearchToggleTool"
+    ],
+    [
+      "usePostCancelMutation",
+      "usePostMessageMutation",
+      "useTaskEventsQuery",
+      "useTaskQuery"
+    ],
+    [
+      "addDynamicVariablesForTask",
+      "addToInputQueueForTask",
+      "selectConversationStatus",
+      "selectDynamicVariablesForTask",
+      "selectInputQueue",
+      "selectTaskCwd",
+      "selectTaskEvents",
+      "selectTaskInput",
+      "selectTaskTodos",
+      "selectWebSearchEnabledForTask",
+      "setActiveTaskId",
+      "setInputForTask",
+      "setStatusForTask",
+      "toggleWebSearchForTask",
+      "updateDynamicVariableRangesForTask"
+    ],
+    [
+      "RAL"
+    ],
+    [
+      "base",
+      "composeMessage"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

@@ -1,0 +1,41 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Source",
+    "Sources",
+    "SourcesContent",
+    "SourcesTrigger"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "lucide-react",
+    "../../../../lib/utils",
+    "../../collapsible"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/shadcn-io/ai/source.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../../../",
+  "names": [
+    [
+      "Fragment",
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "BookIcon",
+      "ChevronDownIcon"
+    ],
+    [
+      "cn"
+    ],
+    [
+      "Collapsible",
+      "CollapsibleContent",
+      "CollapsibleTrigger"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

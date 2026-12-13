@@ -1,0 +1,11 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "renderWithDOM"
+  ],
+  "imports": [
+    "jsdom"
+  ],
+  "dynamic": {},
+  "target": "test-dom-harness.mjs"
+}

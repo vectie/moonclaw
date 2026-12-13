@@ -1,0 +1,14 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "verifyGatewayBookHandoff"
+  ],
+  "imports": [
+    "node:assert/strict",
+    "node:crypto",
+    "./book-outcome-controls.js",
+    "./book-outcome.js"
+  ],
+  "dynamic": {},
+  "target": "book-outcome-http-fixture.mjs"
+}

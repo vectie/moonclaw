@@ -15,7 +15,7 @@ async test "system/install-writes-assets" (t : @test.Test) {
           #|Hello.
         ),
       },
-      { path: "demo/scripts/helper.py", content: "print('ok')\n", },
+      { path: "demo/scripts/helper.mbtx", content: "fn main { println(1) }\n", },
     ]
     let fingerprint = "test-fingerprint"
     let root = system_skills_root(home)
@@ -31,7 +31,7 @@ async test "system/install-writes-assets" (t : @test.Test) {
       logger,
     )
     let skill_path = @pathx.join(root, "demo/SKILL.md")
-    let script_path = @pathx.join(root, "demo/scripts/helper.py")
+    let script_path = @pathx.join(root, "demo/scripts/helper.mbtx")
     let marker_path = @pathx.join(root, SYSTEM_SKILLS_MARKER_FILENAME)
     assert_true(@fsx.exists(skill_path))
     assert_true(@fsx.exists(script_path))

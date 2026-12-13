@@ -1,0 +1,15 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "newEndpoint"
+  ],
+  "imports": [],
+  "dynamic": {},
+  "target": "vsc-common/endpoint.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../",
+  "names": [],
+  "methods": [],
+  "runtime": "bridge"
+}

@@ -1,0 +1,21 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "default"
+  ],
+  "imports": [
+    "typescript-eslint"
+  ],
+  "dynamic": {},
+  "target": "vsc-ext/eslint.config.mjs",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../",
+  "names": [
+    [
+      "default"
+    ]
+  ],
+  "methods": [],
+  "runtime": "tools"
+}

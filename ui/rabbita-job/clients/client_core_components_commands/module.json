@@ -1,0 +1,16 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "executeCommand",
+    "registerCommand"
+  ],
+  "imports": [],
+  "dynamic": {},
+  "target": "core/src/components/commands.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [],
+  "methods": [],
+  "runtime": "browser"
+}

@@ -103,32 +103,29 @@ fn human_revision_editor_locked(model : Model) -> Bool {
 
 ///|
 #cfg(target="js")
-extern "js" fn human_revision_save_id() -> String =
-  #| () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(24)), byte => byte.toString(16).padStart(2, "0")).join("")
+fn human_revision_save_id() -> String {
+  @browser_services.human_revision_save_id().cast()
+}
 
 ///|
 // Uses the shipped exact-gateway authenticated fetch transport. No credentials
 // or drafts are written to browser storage. A timeout is explicitly uncertain.
 #cfg(target="js")
-extern "js" fn browser_save_human_revision(
+fn browser_save_human_revision(
   base : String,
   run : String,
   parent : String,
   payload : String,
   ticket : Int32,
-) -> @js.Promise[@js.Value] =
-  #| async (base, run, parent, payload, ticket) => {
-  #|   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 60000);
-  #|   try {
-  #|     if (globalThis.__moonclawTransport?.epoch() !== ticket || globalThis.__moonclawTransport?.base() !== new URL(base, globalThis.location?.origin || "http://localhost").href.replace(/\/$/, "")) throw new Error("Gateway context changed. Retry this saved request on its original gateway.");
-  #|     const response = await fetch(base + "/v1/jobs/runs/" + encodeURIComponent(run) + "/artifacts/" + encodeURIComponent(parent) + "/human-revisions", { method: "POST", headers: { "Content-Type": "application/json" }, body: payload, signal: controller.signal, redirect: "error", cache: "no-store" });
-  #|     const value = await response.json();
-  #|     if (!response.ok) return JSON.stringify({ error: response.status === 401 ? "Gateway token required or rejected. Configure access, then retry the same save." : value.error?.message || "Save failed. Keep your draft and retry the same save." });
-  #|     if (value.save_id !== JSON.parse(payload).save_id || value.artifact?.artifact_type !== "human_revision" || value.artifact?.run_id !== run || value.artifact?.metadata?.parent_artifact_id !== parent) throw new Error("Save acknowledgement did not match this request.");
-  #|     return JSON.stringify(value);
-  #|   } catch (_) { return JSON.stringify({ error: "Save confirmation is unavailable. Keep your draft and retry the same save ID to recover any committed copy." }); }
-  #|   finally { clearTimeout(timer); }
-  #| }
+) -> @js.Promise[@js.Value] {
+  @browser_services.browser_save_human_revision(
+    @host.v(base),
+    @host.v(run),
+    @host.v(parent),
+    @host.v(payload),
+    @host.v(ticket),
+  ).cast()
+}
 
 ///|
 fn parse_human_revision_result(raw : String) -> Result[UiArtifact, String] {

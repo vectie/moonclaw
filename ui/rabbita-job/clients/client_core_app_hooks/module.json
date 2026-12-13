@@ -1,0 +1,23 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "useAppDispatch",
+    "useAppSelector"
+  ],
+  "imports": [
+    "react-redux"
+  ],
+  "dynamic": {},
+  "target": "core/src/app/hooks.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "useDispatch",
+      "useSelector"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

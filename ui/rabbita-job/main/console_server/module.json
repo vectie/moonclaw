@@ -1,0 +1,7 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [],
+  "dynamic": {},
+  "target": "../../cmd/server/script.js"
+}

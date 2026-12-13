@@ -1,0 +1,31 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "HoverCard",
+    "HoverCardContent",
+    "HoverCardTrigger"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "@radix-ui/react-hover-card",
+    "../../lib/utils"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/hover-card.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../",
+  "names": [
+    [
+      "jsx"
+    ],
+    [
+      "*"
+    ],
+    [
+      "cn"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

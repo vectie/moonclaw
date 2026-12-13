@@ -1,0 +1,12 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "bindProcedures",
+    "installProcedures"
+  ],
+  "imports": [
+    "./procedures.js"
+  ],
+  "dynamic": {},
+  "target": "procedure-controls.js"
+}

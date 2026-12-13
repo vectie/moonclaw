@@ -1,0 +1,34 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Badge",
+    "badgeVariants"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "@radix-ui/react-slot",
+    "class-variance-authority",
+    "../../lib/utils"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/badge.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../",
+  "names": [
+    [
+      "jsx"
+    ],
+    [
+      "Slot"
+    ],
+    [
+      "cva"
+    ],
+    [
+      "cn"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

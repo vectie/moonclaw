@@ -1,0 +1,54 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "TaskPromptInput"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "monaco-editor-core",
+    "react",
+    "../lib/utils",
+    "./commands",
+    "./monaco-editor",
+    "./ui/shadcn-io/ai/prompt-input"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/task-prompt-input.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "*"
+    ],
+    [
+      "useCallback",
+      "useEffect",
+      "useImperativeHandle",
+      "useRef",
+      "useState"
+    ],
+    [
+      "cn"
+    ],
+    [
+      "executeCommand",
+      "registerCommand"
+    ],
+    [
+      "default"
+    ],
+    [
+      "PromptInput",
+      "PromptInputSubmit",
+      "PromptInputToolbar",
+      "PromptInputTools"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

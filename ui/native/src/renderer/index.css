@@ -1,5 +1,6 @@
-@import "tailwindcss";
+@import "@moonclaw/core/styles/base.css";
 @import "tw-animate-css";
+@source "../../../rabbita-job/clients";
 @source "../../../core/src/";
 
 @custom-variant dark (&:is(.dark *));

@@ -1,0 +1,43 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "makeStore",
+    "store"
+  ],
+  "imports": [
+    "@reduxjs/toolkit",
+    "@reduxjs/toolkit/query",
+    "../features/api/apiSlice",
+    "../features/session/homeSlice",
+    "../features/session/tasksSlice",
+    "../features/session/urlSlice"
+  ],
+  "dynamic": {},
+  "target": "core/src/app/store.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "combineSlices",
+      "configureStore"
+    ],
+    [
+      "setupListeners"
+    ],
+    [
+      "apiSlice"
+    ],
+    [
+      "homeSlice"
+    ],
+    [
+      "tasksSlice"
+    ],
+    [
+      "urlSlice"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

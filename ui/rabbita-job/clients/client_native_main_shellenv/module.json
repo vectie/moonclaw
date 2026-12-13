@@ -1,0 +1,33 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "getResolvedShellEnv"
+  ],
+  "imports": [
+    "child_process",
+    "crypto",
+    "os",
+    "path"
+  ],
+  "dynamic": {},
+  "target": "native/src/main/shellEnv.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "spawn"
+    ],
+    [
+      "*"
+    ],
+    [
+      "*"
+    ],
+    [
+      "*"
+    ]
+  ],
+  "methods": [],
+  "runtime": "desktop"
+}

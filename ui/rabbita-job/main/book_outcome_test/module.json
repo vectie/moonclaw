@@ -1,0 +1,14 @@
+{
+  "asynchronous": true,
+  "exports": [],
+  "imports": [
+    "node:assert/strict",
+    "node:test",
+    "node:fs/promises",
+    "node:crypto",
+    "./book-outcome.js",
+    "./book-outcome-controls.js"
+  ],
+  "dynamic": {},
+  "target": "book-outcome.test.mjs"
+}

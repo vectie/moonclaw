@@ -1,0 +1,39 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "apiSlice",
+    "useEventsQuery",
+    "useNewTaskMutation",
+    "usePostCancelMutation",
+    "usePostMessageMutation",
+    "useTaskEventsQuery",
+    "useTaskQuery"
+  ],
+  "imports": [
+    "@reduxjs/toolkit/query/react",
+    "../session/tasksSlice",
+    "../session/urlSlice"
+  ],
+  "dynamic": {},
+  "target": "core/src/features/api/apiSlice.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../",
+  "names": [
+    [
+      "createApi",
+      "fetchBaseQuery"
+    ],
+    [
+      "pushEventForTask",
+      "removeFromInputQueueForTask",
+      "setTask",
+      "setTasks"
+    ],
+    [
+      "selectUrl"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

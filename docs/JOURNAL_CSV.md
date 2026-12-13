@@ -45,8 +45,8 @@ no matching observations were supplied, not that the runtime did no work.
   blank input lines still count toward that line number
 - `timestamp`: the producer's stored signed integer, without clock conversion
 - `run_id`, `job_id`, `step_id`, `event_type`: recorded identifiers and event type;
-  missing optional step IDs produce an empty convenience cell; an explicitly
-  empty step ID also has an empty cell, while a null step ID is invalid input
+  missing, null and empty step IDs produce an empty convenience cell.
+  The original record preserves the distinction. Missing and null steps are run-level events.
 - `status_json`: JSON serialization of the recorded status, including future
   structured values; absent optional status produces an empty cell, while an
   explicit JSON null is serialized as `null`
@@ -125,11 +125,9 @@ recovery or release-qualification requirements.
 
 ## Focused evidence
 
-Four new API tests and the existing 20 `job_journal` tests pass with the pinned
-JS target. `scripts/test-journal-csv-cli.py ABSOLUTE_BINARY NEW_OUTPUT_DIRECTORY`
-retains native fixtures, CSV output, stdout/stderr and receipts. It uses Python's
-standard CSV reader to validate quoting, reversible prefixes, original records,
-Unicode and embedded newlines, filtered stable ordering, duplicate observations,
-1,001-row full selection, a semantic JSONL round-trip, empty results, visible
-errors and unchanged source hashes. These are local fixture observations, not
-spreadsheet UI, live producer, provider or whole-runtime qualification.
+Run `moon run scripts/verify-journals.mbtx -- "$PWD/_build/journal-evidence"`
+from the checkout with a fresh destination. The native suite checks quoting,
+prefixes, original records, Unicode, multiline fields, filtered ordering,
+duplicates, 1,001 selected rows, empty results and unchanged sources. It reads
+the exported CSV to reconstruct JSONL and invokes the CLI on that file.
+Spreadsheet UI and live providers are outside this test.

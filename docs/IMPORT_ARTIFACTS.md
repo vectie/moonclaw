@@ -93,7 +93,7 @@ portable manifest readers. Parsing alone does not perform import validation.
 
 `job/artifact_import_wbtest.mbt` exercises actual ArtifactStore-produced revisions,
 archived state, exact lineage, search, comparison, re-export and artifact-only
-recovery. `scripts/test-artifact-import-cli.py` drives compiled commands through
+recovery. `moon run scripts/verify-artifacts.mbtx -- FRESH_ABSOLUTE_DIRECTORY` drives compiled commands through
 export, relocation with unavailable original paths, import, inspect/search,
 comparison and re-export. It also checks unknown-field preservation, binary and
 empty data, source preservation, conflicts and invalid packets. These are local

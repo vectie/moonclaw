@@ -36,26 +36,11 @@ pub async fn extract_text_from_pdf(
     _ => ()
   }
 
-  // pypdf is a deterministic text-layer extractor and is commonly available
-  // in Python runtimes even when Poppler's pdftotext binary is absent. Keep
-  // this as a fixed-purpose argv invocation; no user-authored shell is run.
-  let pypdf_script = "from pypdf import PdfReader\nimport sys\nreader = PdfReader(sys.argv[1])\ntext = '\\n\\n'.join((page.extract_text() or '') for page in reader.pages)\nwith open(sys.argv[2], 'w', encoding='utf-8') as output:\n    output.write(text)\n"
-  let pypdf = run_command(
-    "python3",
-    ["-c", pypdf_script, saved_path, extracted_text_path],
-    None,
-  )
-  match pypdf {
-    Ok(process) if process.status == 0 &&
-      (@fsx.exists(extracted_text_path) catch { _ => false }) => {
-      let text = @fsx.read_file(extracted_text_path) catch { _ => "" }
-      if !text.trim().to_owned().is_blank() {
-        return (Some(extracted_text_path), Some("Extracted text with pypdf"))
-      }
-    }
-    _ => ()
+  if (extract_pdf_text_layer(saved_path, extracted_text_path) catch {
+      _ => false
+    }) {
+    return (Some(extracted_text_path), Some("Extracted text with PDFLite"))
   }
-
   let ppm_dir = scratch_dir + "/ocr-pages"
   @fsx.make_directory(ppm_dir, recursive=true, exists_ok=true) catch {
     _ => ()
@@ -68,7 +53,7 @@ pub async fn extract_text_from_pdf(
       return (
         None,
         Some(
-          "PDF remained binary: install pdftotext, Python+pypdf, or pdftoppm+tesseract to extract text",
+          "PDF remained binary: PDFLite found no usable text layer. Install pdftotext or pdftoppm+tesseract to extract text",
         ),
       )
   }
@@ -118,4 +103,36 @@ pub async fn extract_text_from_pdf(
     Some(extracted_text_path),
     Some("Extracted text with OCR (pdftoppm + tesseract)"),
   )
+}
+
+///|
+/// Read a bounded, unencrypted text layer in-process. Leave scanned pages,
+/// malformed documents and unsupported inputs to the existing OCR route.
+async fn extract_pdf_text_layer(input : String, output : String) -> Bool {
+  guard @fs.kind(input, follow_symlink=false) == Regular else { return false }
+  let file = @fs.open(input, mode=ReadOnly)
+  defer file.close()
+  let size = file.size()
+  guard size > 0L && size <= 32L * 1024L * 1024L else { return false }
+  let data = file.read_exactly(size.to_int())
+  guard data.has_prefix(b"%PDF-") else { return false }
+  let document = @pdflite.pdf_read_document_from_bytes(data)
+  guard !document.is_encrypted() else { return false }
+  let pages = document.pages_of_pagetree_quick()
+  guard pages > 0 && pages <= 500 else { return false }
+  let markdown = @markdown.pdf_document_to_markdown(document)
+  guard markdown.length() <= 4_000_000 else { return false }
+  let lines = []
+  let mut next_page = 1
+  for line in markdown.split("\n") {
+    if line == "# Page \{next_page}" {
+      next_page += 1
+    } else {
+      lines.push(line.to_owned())
+    }
+  }
+  let text = lines.join("\n").trim().to_owned()
+  guard text != "" else { return false }
+  @fsx.write_to_file(output, text)
+  true
 }

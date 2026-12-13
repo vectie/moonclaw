@@ -1,0 +1,21 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "default"
+  ],
+  "imports": [
+    "@vscode/test-cli"
+  ],
+  "dynamic": {},
+  "target": "vsc-ext/.vscode-test.mjs",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../",
+  "names": [
+    [
+      "defineConfig"
+    ]
+  ],
+  "methods": [],
+  "runtime": "tools"
+}

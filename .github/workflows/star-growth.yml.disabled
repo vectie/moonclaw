@@ -16,17 +16,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
+      - name: Install MoonBit
+        uses: ./.github/actions/install-moonbit
 
       - name: Update star growth
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          python3 scripts/update_star_growth.py
+          moon run scripts/update_star_growth.mbtx
 
       - name: Commit changes
         run: |

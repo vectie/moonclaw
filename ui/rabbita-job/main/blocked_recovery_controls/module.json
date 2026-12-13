@@ -1,0 +1,12 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "bindBlockedRecovery",
+    "installBlockedRecovery"
+  ],
+  "imports": [
+    "./blocked-recovery.js"
+  ],
+  "dynamic": {},
+  "target": "blocked-recovery-controls.js"
+}

@@ -61,6 +61,8 @@ async test "web_fetch live PDF uses bounded extraction when configured" {
     fail("Expected live PDF fetch to succeed but got: \{result}")
   }
   inspect(output.source, content="http-fetch-pdf")
-  assert_true(output.metadata.stringify().contains("Extracted text with pypdf"))
+  assert_true(
+    output.metadata.stringify().contains("Extracted text with PDFLite"),
+  )
   assert_true(output.text.contains("Lunar Mobility"))
 }

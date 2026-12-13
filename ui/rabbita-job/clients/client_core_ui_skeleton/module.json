@@ -1,0 +1,25 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Skeleton"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "../../lib/utils"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/skeleton.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../",
+  "names": [
+    [
+      "jsx"
+    ],
+    [
+      "cn"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

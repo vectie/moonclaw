@@ -9,18 +9,18 @@ it does not confer acceptance or execution authority.
 
 ## Review, edit and reopen
 
-Python 3.9+ and its standard library are sufficient. Start with an existing
+Run from the MoonClaw root with MoonBit. Start with an existing
 [portable artifact packet](EXPORT_ARTIFACTS.md) and keep the original base
 worksheet unchanged:
 
 ```sh
-python3 tools/artifact_review.py create review-folder --reviewer 'Alex' > base-review.json
-python3 tools/artifact_review.py export-csv review-folder base-review.json > review-edit.csv
+moon run cmd/artifact_review -- create review-folder --reviewer 'Alex' > base-review.json
+moon run cmd/artifact_review -- export-csv review-folder base-review.json > review-edit.csv
 # Open the copied artifacts in a trusted viewer. Edit the CSV locally.
-python3 tools/artifact_review.py import-csv review-folder base-review.json review-edit.csv --preview > proposed-edits.json
-python3 tools/artifact_review.py import-csv review-folder base-review.json review-edit.csv > updated-review.json
-python3 tools/artifact_review.py report review-folder updated-review.json --markdown > review-folder/reviewer-notes.md
-python3 tools/artifact_review.py collect review-folder updated-review.json > feedback.json
+moon run cmd/artifact_review -- import-csv review-folder base-review.json review-edit.csv --preview > proposed-edits.json
+moon run cmd/artifact_review -- import-csv review-folder base-review.json review-edit.csv > updated-review.json
+moon run cmd/artifact_review -- report review-folder updated-review.json --markdown > review-folder/reviewer-notes.md
+moon run cmd/artifact_review -- collect review-folder updated-review.json > feedback.json
 ```
 
 `--preview` verifies everything and lists full before/after annotations with
@@ -53,7 +53,7 @@ original CSV and inspect the complete preview for any unwanted changes.
 To export only selected artifacts, repeat exact IDs:
 
 ```sh
-python3 tools/artifact_review.py export-csv review-folder base-review.json --artifact draft-2 --artifact image > selected-edit.csv
+moon run cmd/artifact_review -- export-csv review-folder base-review.json --artifact draft-2 --artifact image > selected-edit.csv
 ```
 
 You can also delete unneeded data rows before importing. Omitted rows retain
@@ -109,26 +109,20 @@ not atomic against concurrent edits. Existing packet verification does not
 check README.txt or SHA256SUMS; use the packet checksum workflow separately.
 
 Commands write only stdout and never change inputs or runtime state. Redirect
-into new filenames: the shell can truncate files before Python runs. Check exit
+into new filenames: the shell can truncate files before the command runs. Check exit
 status before using an output; output I/O failure may leave a partial file.
 Success exits 0, validation/read failure 1 with no successful stdout, argument
 failure 2.
 
 ## Focused verification
 
+From the repository root, choose a fresh absolute path for the replay results.
+
 ```sh
-PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-artifact-review-csv.py
+moon test cmd/artifact_review internal/book_runtime --target native
+moon run scripts/verify-artifact-review.mbtx -- "$PWD/_build/review-evidence"
 ```
 
-Ten real-file CLI journeys cover multiline/no-op roundtrip, literal prefixes,
-preview/apply followed by collection and coverage, subsets and row/column
-reordering, BOM, cleared/omitted notes, relocated reopening, stale bases,
-packet drift, changed reference fields, and actionable edit refusals. Every
-invocation checks that existing inputs remain byte-for-byte unchanged. Fixtures
-and CLI stdout/stderr remain in the printed evidence directory; set
-`MOONCLAW_REVIEW_CSV_EVIDENCE` to a fresh directory to choose its location.
-The existing 41 review/collection/progress/coverage/transfer tests are also
-regressed. Synthetic export-format packets qualify only the Python workflow.
-No native export producer, MoonBit compiler, spreadsheet UI, browser, live
-runtime/provider or whole-product release was run. R50 remains the last fully
-verified cumulative checkpoint; R51–55 are separate.
+The [offline suite](../testdata/artifact-review/README.md) runs 333 native commands
+against synthetic packets. It checks successful output, refused operations and
+input integrity. Export, runtime, provider and viewer checks are separate.

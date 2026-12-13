@@ -1,0 +1,15 @@
+{
+  "asynchronous": true,
+  "exports": [],
+  "imports": [
+    "node:test",
+    "node:assert/strict",
+    "node:fs/promises",
+    "node:crypto",
+    "./book-outcome.js",
+    "./procedures.js",
+    "./procedure-controls.js"
+  ],
+  "dynamic": {},
+  "target": "procedures.test.mjs"
+}

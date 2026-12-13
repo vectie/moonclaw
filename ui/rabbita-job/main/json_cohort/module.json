@@ -1,0 +1,12 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "scalarKey",
+    "prepareJSONCohort"
+  ],
+  "imports": [
+    "./json-input.js"
+  ],
+  "dynamic": {},
+  "target": "json-cohort.js"
+}

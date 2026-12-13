@@ -1,0 +1,20 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "BEGIN",
+    "END",
+    "LIMIT",
+    "readRun",
+    "textArtifacts",
+    "readSource",
+    "createPacket",
+    "validatePacket",
+    "readPacket",
+    "composeRework"
+  ],
+  "imports": [
+    "./book-outcome.js"
+  ],
+  "dynamic": {},
+  "target": "artifact-rework.js"
+}

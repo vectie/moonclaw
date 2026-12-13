@@ -1,0 +1,38 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "default"
+  ],
+  "imports": [
+    "@eslint/js",
+    "eslint-plugin-react-hooks",
+    "eslint/config",
+    "globals",
+    "typescript-eslint"
+  ],
+  "dynamic": {},
+  "target": "core/eslint.config.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../",
+  "names": [
+    [
+      "default"
+    ],
+    [
+      "default"
+    ],
+    [
+      "defineConfig",
+      "globalIgnores"
+    ],
+    [
+      "default"
+    ],
+    [
+      "default"
+    ]
+  ],
+  "methods": [],
+  "runtime": "tools"
+}

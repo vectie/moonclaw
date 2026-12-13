@@ -1,0 +1,26 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Loader"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "../../../../lib/utils"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/shadcn-io/ai/loader.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "cn"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

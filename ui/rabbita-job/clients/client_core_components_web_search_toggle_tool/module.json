@@ -1,0 +1,40 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "WebSearchToggleTool"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "lucide-react",
+    "../lib/utils",
+    "./ui/shadcn-io/ai/prompt-input",
+    "./ui/tooltip"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/web-search-toggle-tool.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "Globe"
+    ],
+    [
+      "cn"
+    ],
+    [
+      "PromptInputButton"
+    ],
+    [
+      "Tooltip",
+      "TooltipContent",
+      "TooltipTrigger"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

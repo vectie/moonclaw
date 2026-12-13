@@ -1,0 +1,7 @@
+import {
+  "moonbitlang/core/json",
+  "moonbitlang/async",
+  "moonbitlang/async/process",
+}
+
+supported_targets = "native"

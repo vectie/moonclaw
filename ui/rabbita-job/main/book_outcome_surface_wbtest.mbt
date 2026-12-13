@@ -15,20 +15,12 @@ test "Book handoff UI names exact source limits and keeps detailed source collap
 
 ///|
 #cfg(target="js")
-extern "js" fn test_book_gateway(
-  install : (String) -> Unit,
-) -> @js.Promise[@js.Value] =
-  #| async (install) => {
-  #|   const base = process.env.MOONCLAW_BOOK_HTTP_URL;
-  #|   if (!base || !/^http:\/\/127\.0\.0\.1:\d+$/.test(base)) throw new Error('Native fixture gateway URL required');
-  #|   const original = globalThis.fetch;
-  #|   try {
-  #|     delete globalThis.__moonclawTransport; install(base);
-  #|     const module = await import('file://' + process.cwd() + '/book-outcome-http-fixture.mjs');
-  #|     await module.verifyGatewayBookHandoff(base);
-  #|     return 'ACTUAL_BOOK_GATEWAY_UI_PASSED';
-  #|   } finally { globalThis.__moonclawTransport?.clear(); delete globalThis.__moonclawTransport; globalThis.fetch = original; }
-  #| }
+fn test_book_gateway(install : (String) -> Unit) -> @js.Promise[@js.Value] {
+  @browser_fixtures.test_book_gateway(
+    @host.v(install),
+    test_dom_loader(test_dom_package_path()),
+  ).cast()
+}
 
 ///|
 #skip("Run through isolated native Book gateway fixture")

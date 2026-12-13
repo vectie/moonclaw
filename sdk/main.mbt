@@ -1,10 +1,12 @@
 ///|
-async fn @stdio.Output::writeln(self : @stdio.Output, str : String) -> Unit {
-  self.write(str + "\n")
+async fn emit(response : Json, maria : Bool) -> Unit {
+  if @protocol.notification(response, maria) is Some(event) {
+    @stdio.stdout.write(event.stringify() + "\n")
+  }
 }
 
 ///|
-async fn execute(prompt~ : String, model? : String) -> Unit {
+async fn execute(prompt~ : String, model? : String, maria~ : Bool) -> Unit {
   try {
     guard @model.load(name?=model) is Some(model) else {
       let error : Json = {
@@ -24,28 +26,28 @@ async fn execute(prompt~ : String, model? : String) -> Unit {
             "method": "moonclaw.agent.tool_added",
             "params": { "tool": desc },
           }
-          @stdio.stdout.writeln(response.stringify())
+          emit(response, maria)
         }
         UserMessage(content) => {
           let response : Json = {
             "method": "moonclaw.agent.message",
             "params": { "message": { "role": "user", "content": content } },
           }
-          @stdio.stdout.writeln(response.stringify())
+          emit(response, maria)
         }
         PreConversation => {
           let response : Json = {
             "method": "moonclaw.agent.conversation_start",
             "params": {},
           }
-          @stdio.stdout.writeln(response.stringify())
+          emit(response, maria)
         }
         PostConversation => {
           let response : Json = {
             "method": "moonclaw.agent.conversation_end",
             "params": {},
           }
-          @stdio.stdout.writeln(response.stringify())
+          emit(response, maria)
         }
         AssistantMessage(usage~, tool_calls~, content) => {
           let usage = usage.map(fn(u) { u.to_openai() })
@@ -57,7 +59,7 @@ async fn execute(prompt~ : String, model? : String) -> Unit {
             "method": "moonclaw.agent.request_completed",
             "params": { "usage": usage, "message": message },
           }
-          @stdio.stdout.writeln(response.stringify())
+          emit(response, maria)
         }
         PostToolCall(tool_call, result~, rendered~) => {
           let tool_call = tool_call.to_openai()
@@ -69,7 +71,7 @@ async fn execute(prompt~ : String, model? : String) -> Unit {
               "text": rendered,
             },
           }
-          @stdio.stdout.writeln(response.stringify())
+          emit(response, maria)
         }
         _ => ()
       }
@@ -90,10 +92,15 @@ async fn execute(prompt~ : String, model? : String) -> Unit {
 async fn main {
   @backtrace.initialize()
   let args = @os.args()
+  let mut maria = false
   let mut prompt = None
   let mut model = None
   for args = args[1:] {
     match args {
+      ["--maria", .. args] => {
+        maria = true
+        continue args
+      }
       ["exec" | "execute" | "-p" | "--prompt", p, .. args] =>
         if p.has_prefix("-") {
           let error : Json = {
@@ -142,5 +149,5 @@ async fn main {
     println(error.stringify())
     return
   }
-  execute(prompt~, model?)
+  execute(prompt~, model?, maria~)
 }

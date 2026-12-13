@@ -1,0 +1,27 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Collapsible",
+    "CollapsibleContent",
+    "CollapsibleTrigger"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "@radix-ui/react-collapsible"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/collapsible.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../",
+  "names": [
+    [
+      "jsx"
+    ],
+    [
+      "*"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

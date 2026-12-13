@@ -1,0 +1,39 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "vectie/moonclaw-rabbita-job/main/observed_cases_test"
+
+import {
+  "moonbit-community/rabbita/js",
+}
+
+// Values
+pub fn initialize(@js.Value) -> @js.Value
+
+pub fn node_add_event_listener(@js.Value, @js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn node_append_child(@js.Value, @js.Value) -> @js.Value
+
+pub fn node_dispatch_event(@js.Value, @js.Value) -> @js.Value
+
+pub fn node_fire(@js.Value, @js.Value) -> @js.Value
+
+pub fn node_get_id(@js.Value) -> @js.Value
+
+pub fn node_init(@js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn node_insert_adjacent_element(@js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn node_remove(@js.Value) -> @js.Value
+
+pub fn node_replace_children(@js.Value) -> @js.Value
+
+pub fn node_set_attribute(@js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn node_set_id(@js.Value, @js.Value) -> @js.Value
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

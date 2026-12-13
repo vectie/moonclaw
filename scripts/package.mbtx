@@ -1,0 +1,173 @@
+----
+import {
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+/// Stage the native library and its source dependencies only. A fresh
+/// directory prevents stale files from an earlier package entering this one.
+fn library_source(path : String) -> Bool {
+  if ["LICENSE", "README.mbt.md", "moon.mod", "moon.pkg"].contains(path) {
+    return true
+  }
+  if path.has_suffix("_test.mbt") ||
+    path.has_suffix("_wbtest.mbt") ||
+    path.has_prefix("internal/execution_sandbox_fixture/") {
+    return false
+  }
+  if !path.contains("/") {
+    return path.has_suffix(".mbt") || path == "pkg.generated.mbti"
+  }
+  let first = path.split("/").next().unwrap().to_owned()
+  if ![
+      "acp", "agent", "ai", "artifact_diff", "browser", "channel", "channels", "clock",
+      "event", "evidence", "file", "internal", "job", "job_journal", "model", "mooncode",
+      "oauth", "onboarding", "packtool", "plugin", "prompt", "security", "tool",
+      "tools", "workspace",
+    ].contains(first) {
+    return false
+  }
+  path.has_suffix("/moon.pkg") ||
+  path.has_suffix(".mbt") ||
+  path.has_suffix("/pkg.generated.mbti") ||
+  path.has_suffix(".c") ||
+  path.has_suffix(".h")
+}
+
+///|
+/// Strip imports belonging to omitted tests. The source checkout's
+/// generated version must also stay fixed in downstream builds.
+fn library_manifest(path : String, text : String) -> String raise {
+  let result : Array[String] = []
+  let block : Array[String] = []
+  for part in text.split("\n") {
+    let line = part.to_owned()
+    if path == "internal/buildinfo/moon.pkg" && line == "options(" {
+      guard text.contains("scripts/buildinfo.mbtx") else {
+        fail("Unexpected buildinfo options")
+      }
+      break
+    }
+    if line == "import {" || !block.is_empty() {
+      block.push(line)
+      match line {
+        "}" => {
+          result.append(block)
+          block.clear()
+        }
+        "} for \"test\"" | "} for \"wbtest\"" => block.clear()
+        _ => ()
+      }
+    } else {
+      result.push(line)
+    }
+  }
+  guard block.is_empty() else { fail("Unrecognized import syntax in " + path) }
+  result.join("\n").trim().to_owned() + "\n"
+}
+
+///|
+async fn stage(dir : String) -> Unit {
+  guard !@fs.exists(dir) else { fail("Choose a fresh staging directory") }
+  let git_root = @shell.Cmd("git", ["rev-parse", "--show-toplevel"]).output()
+  git_root.check()
+  let root = git_root.stdout().trim().to_owned()
+  guard @fs.exists(root + "/scripts/buildinfo.mbtx") else {
+    fail("Run inside the MoonClaw checkout")
+  }
+  let files = @shell.Cmd(
+    "git",
+    ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+    cwd=root,
+  ).output()
+  files.check()
+  @fs.mkdir(dir, permission=0o700)
+  for item in files.stdout().split("\u{0}") {
+    let path = item.to_owned()
+    let source = root + "/" + path
+    if !library_source(path) || !@fs.exists(source) {
+      continue
+    }
+    guard @fs.kind(source, follow_symlink=false) == Regular else {
+      fail("Expected regular file: " + path)
+    }
+    let dest = dir + "/" + path
+    @fs.mkdir(
+      dest[:dest.rev_find("/").unwrap()],
+      recursive=true,
+      allow_exist=true,
+    )
+    let data = @fs.read_file(source)
+    if path == "moon.pkg" || path.has_suffix("/moon.pkg") {
+      @fs.write_file(
+        dest,
+        library_manifest(path, data.text()),
+        create_mode=CreateNew,
+      )
+    } else {
+      @fs.write_file(dest, data, create_mode=CreateNew)
+    }
+  }
+  @shell.Cmd("moon", ["check", "--target", "native"], cwd=dir).run()
+  println("Validated library in " + dir)
+}
+
+///|
+async fn main {
+  match @env.args() {
+    [_, "publish"] => {
+      let root = @env.current_dir().unwrap()
+      let home = root + "/.moon"
+      guard @fs.exists(home + "/credentials.json") &&
+        @fs.exists("publish/moon.mod") else {
+        fail("Missing local .moon/credentials.json or publish/moon.mod")
+      }
+      @shell.Cmd(
+        "moon",
+        ["publish"],
+        cwd="publish",
+        env={ "MOON_HOME": home },
+        inherit_env=false,
+      ).run()
+    }
+    [_] | [_, "stage", _] => {
+      @shell.Cmd("moon", ["check", "--target", "native"]).run()
+      @shell.Cmd(
+        "moon",
+        ["test", "--target", "native", "--strip", "--jobs", "2"],
+        env={ "OPENAI_API_KEY": "" },
+      ).run()
+      stage(@env.args().get(2).unwrap_or("publish"))
+    }
+    _ => fail("Expected no arguments, stage FRESH_DIRECTORY or publish")
+  }
+}
+
+///|
+test "stage only native library sources and build inputs" {
+  for
+    path in [
+      "internal/c/c.c", "tools/todo/prompt.mbt", "internal/buildinfo/version_string.mbt",
+      "moon.mod",
+    ] {
+    assert_true(library_source(path))
+  }
+  for
+    path in [
+      ".moon/credentials.json", "internal/test_wbtest.mbt", "tools/item_test.mbt",
+      "cmd/main/main.mbt", "internal/tiktoken/__snapshot__/data.json", "scripts/buildinfo.mbtx",
+    ] {
+    assert_false(library_source(path))
+  }
+}
+
+///|
+async test "staged source tree passes native checking" {
+  if @env.get_env_var("MOONCLAW_PACKAGE_TEST_DIR") is Some(dir) {
+    stage(dir)
+  }
+}

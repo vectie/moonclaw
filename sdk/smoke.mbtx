@@ -1,0 +1,96 @@
+----
+import {
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/process",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Install only the synthetic fixture, never a real SDK binary.
+async fn main {
+  let python = match @env.args()[1:] {
+    ["node"] => None
+    ["python", exe] => Some(exe)
+    _ => fail("expected node or python INTERPRETER")
+  }
+  guard @process.run(
+      "moon",
+      ["build", "sdk/fixture", "--target", "native"],
+      cwd="..",
+    ) ==
+    0 else {
+    fail("fixture build failed")
+  }
+  let exe = @fs.realpath("../_build/native/debug/build/sdk/fixture/fixture.exe")
+  @async.with_task_group() <| group => {
+    let dir = @fs.tmpdir(prefix="moonclaw-sdk-fixture-")
+    group.add_defer(() => @fs.rmdir(dir, recursive=true))
+    let package_dir = dir +
+      (if python is Some(_) { "/maria" } else { "/node_modules/moonclaw" })
+    @fs.mkdir(package_dir + "/bin", recursive=true)
+    for
+      system in [
+        "darwin-arm64", "darwin-x64", "darwin-x86_64", "linux-arm64", "linux-aarch64",
+        "linux-x64", "linux-x86_64",
+      ] {
+      @fs.symlink(target=exe, package_dir + "/bin/" + system + ".exe")
+    }
+    let (cmd, args) = match python {
+      Some(interpreter) => {
+        for file in ["events.py", "__init__.py"] {
+          @fs.write_file(
+            package_dir + "/" + file,
+            @fs.read_file("python/maria/" + file),
+          )
+        }
+        @fs.write_file(
+          dir + "/main.py",
+          @fs.read_file("python/examples/main.py"),
+        )
+        (interpreter, ["-B", "main.py"])
+      }
+      None => {
+        @fs.mkdir(package_dir + "/dist")
+        for file in ["package.json", "dist/index.js"] {
+          @fs.write_file(
+            package_dir + "/" + file,
+            @fs.read_file("nodejs/" + file),
+          )
+        }
+        @fs.write_file(
+          dir + "/main.mjs",
+          @fs.read_file("nodejs/examples/main.js"),
+        )
+        ("node", ["main.mjs"])
+      }
+    }
+    let (code, stdout, stderr) = @process.collect_output(cmd, args, cwd=dir)
+    guard code == 0 else { fail(stderr.text()) }
+    let output = stdout.text().trim()
+    if python is Some(_) {
+      guard output.split("\n").to_array() is [first, second] &&
+        @json.parse(first)
+        is {
+          "method": "maria.agent.request_completed",
+          "params": { "message": { "content": "Offline fixture", .. }, .. },
+          ..
+        } &&
+        @json.parse(second)
+        is {
+          "method": "maria.agent.post_tool_call",
+          "params": { "json": { "success": True, .. }, .. },
+          ..
+        } else {
+        fail("Python stream mismatch")
+      }
+    } else {
+      guard output == "Offline fixture\n% inspect {}\n> Local output" else {
+        fail("Node stream mismatch")
+      }
+    }
+    println("Offline SDK fixture passed")
+  }
+}

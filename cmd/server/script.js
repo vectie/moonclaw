@@ -1,866 +1,121 @@
-let eventSource = null;
-const messagesDiv = document.getElementById("messages");
-const statusDiv = document.getElementById("status");
-const messageInput = document.getElementById("messageInput");
-const sendBtn = document.getElementById("sendBtn");
-const cancelBtn = document.getElementById("cancelBtn");
-const modulesListDiv = document.getElementById("modulesList");
-const refreshModulesBtn = document.getElementById("refreshModulesBtn");
-
-// Task status
-let isTaskRunning = false;
-
-// Tools state
-let availableTools = {};
-
-// Todo list state
-let currentTodos = { todos: [], created_at: null, updated_at: null };
-
-// Update UI based on task status
-function updateTaskStatus(running) {
-  isTaskRunning = running;
-  if (cancelBtn) {
-    cancelBtn.disabled = !running;
-  }
-}
-
-// Message queue state
-let queuedMessages = [];
-let queuePanel, queueHeader, queueList, queueCount, queueToggle;
-
-// Toggle queue panel
-function toggleQueuePanel() {
-  queuePanel.classList.toggle("expanded");
-  queueToggle.textContent = queuePanel.classList.contains("expanded")
-    ? "▲"
-    : "▼";
-}
-
-// Update queue display
-function updateQueueDisplay() {
-  // Guard: Don't update if elements aren't initialized yet
-  if (!queueCount || !queueList || !queuePanel) {
-    return;
-  }
-
-  queueCount.textContent = queuedMessages.length;
-
-  if (queuedMessages.length === 0) {
-    queueList.innerHTML =
-      '<div class="no-queue-items">No queued messages</div>';
-  } else {
-    queueList.innerHTML = queuedMessages
-      .map((item) => {
-        const content = extractMessageContent(item.message);
-        const preview =
-          content.length > 100 ? content.substring(0, 100) + "..." : content;
-        return `
+// Generated from main/console_server by moon run build-browser.mbtx
+(()=>{function n_(t,n,e,_){this.coro_id=t,this.curr_coro=n,this.run_later=e,this.all_coros=_}function io(t,n,e){this.buf=t,this.start=n,this.end=e}function B(t,n){this.buf=t,this.len=n}function It(t,n,e){this.buf=t,this.start=n,this.end=e}function $t(){throw new Error("Index out of bounds")}var jn=class extends Error{};function tt(t){throw new jn(t)}function e_(t){this.val=t}var o_=()=>{let t=globalThis.crypto;if(t!=null&&typeof t.getRandomValues=="function")try{let n=new Uint32Array(1);return t.getRandomValues(n),n[0]|0}catch{}return Math.floor(Math.random()*4294967296)|0};function __(t){this.acc=t}function qe(t,n,e){this.str=t,this.start=n,this.end=e}var r_=(t,n)=>t.toString(n);function s_(t,n){this.f=t,this.size_hint=n}function a_(t,n,e){this.buf=t,this.len=n,this.head=e}function co(t,n){let e=new Array(t);return e.fill(n),e}function i_(t,n,e,_,o,s,r){this.entries=t,this.size=n,this.capacity=e,this.capacity_mask=_,this.grow_at=o,this.head=s,this.tail=r}function c_(t,n,e,_,o){this.prev=t,this.next=n,this.psl=e,this.hash=_,this.key=o}function l_(t,n,e,_,o){this.prev=t,this.next=n,this.psl=e,this.hash=_,this.key=o}function u_(t){this.val=t}function m_(t){this.val=t}function $_(t){this.val=t}function lo(){}lo.prototype.$tag=0;var d_=new lo;function uo(t){this._0=t}uo.prototype.$tag=1;function mo(){}mo.prototype.$tag=2;var p_=new mo;function $o(){}$o.prototype.$tag=3;var po=new $o;function Fe(t){this._0=t}Fe.prototype.$tag=4;function bo(t){this._0=t}bo.prototype.$tag=0;function Ge(t){this._0=t}Ge.prototype.$tag=1;function Be(t){this._0=t}Be.prototype.$tag=3;function fo(){}fo.prototype.$tag=2;var b_=new fo;function yo(t){this._0=t}yo.prototype.$tag=1;function go(t){this._0=t}go.prototype.$tag=0;function En(t){this._0=t}En.prototype.$tag=0;function Yt(t,n){this._0=t,this._1=n}Yt.prototype.$tag=0;function vo(t,n){this._0=t,this._1=n}vo.prototype.$tag=1;function nn(t,n){this._0=t,this._1=n}nn.prototype.$tag=2;function Cn(t,n){this._0=t,this._1=n}Cn.prototype.$tag=3;function f_(t,n,e,_,o,s,r){this.coro_id=t,this.state=n,this.shielded=e,this.cancelled=_,this.ready=o,this.downstream=s,this.loc=r}function Le(t){this._0=t}Le.prototype.$tag=0;function dt(t){this._0=t}dt.prototype.$tag=1;function en(t){this._0=t}en.prototype.$tag=0;function Rn(t,n){this._0=t,this._1=n}Rn.prototype.$tag=1;function Tn(t,n){this._0=t,this._1=n}Tn.prototype.$tag=2;function wo(t){this._0=t}wo.prototype.$tag=0;function on(t){this._0=t}on.prototype.$tag=1;function Po(){}Po.prototype.$tag=0;var R=new Po;function C(t){this._0=t}C.prototype.$tag=1;function Fn(t){this._0=t}Fn.prototype.$tag=0;function Gn(t){this._0=t}Gn.prototype.$tag=1;var y_=(t,n)=>setTimeout(n,t),g_=t=>t.abort(),v_=(t,n,e)=>t.then(n,e);function De(t){this._0=t}De.prototype.$tag=0;function Pt(t){this._0=t}Pt.prototype.$tag=1;function qt(t,n){this._0=t,this._1=n}qt.prototype.$tag=0;function Ot(t,n,e){this._0=t,this._1=n,this._2=e}Ot.prototype.$tag=1;function Bn(t,n,e){this._0=t,this._1=n,this._2=e}Bn.prototype.$tag=2;function w_(t,n,e){this.coro=t,this.ret=n,this.err=e}var P_=t=>t.aborted,h_=(t,n)=>t.addEventListener("abort",n,{once:!0}),S_=(t,n)=>t.removeEventListener("abort",n),M_=()=>{let t=new Error;return t.name="AbortError",t},k_=t=>new Promise(t);function ho(t,n){this._0=t,this._1=n}ho.prototype.$tag=0;function Zt(t,n){this._0=t,this._1=n}Zt.prototype.$tag=1;function Ln(t,n,e){this._0=t,this._1=n,this._2=e}Ln.prototype.$tag=2;function Dn(t,n,e,_){this._0=t,this._1=n,this._2=e,this._3=_}Dn.prototype.$tag=3;var j_=t=>t.toString(),E_=t=>t.toString(),C_=()=>globalThis,So=(t,n)=>t[n],Mo=(t,n,e)=>{t[n]=e},bn=(t,n)=>t(...n),ko=(t,n,e)=>t[n](...e),R_=(t,n)=>new t(...n),T_=()=>new Object,F_=()=>null,G_=(t,n,e)=>{try{n(t())}catch(_){e(_)}},jo=()=>{};function B_(t){this.val=t}function Eo(t){this._0=t}Eo.prototype.$tag=0;function Vn(t){this._0=t}Vn.prototype.$tag=1;function Co(t){this._0=t}Co.prototype.$tag=0;function Ro(t){this._0=t}Ro.prototype.$tag=1;var L_=t=>Object.is(typeof t,"boolean"),To=t=>Object.is(t,null),fn=t=>Object.is(t,void 0),zt=t=>Object.is(typeof t,"number"),On=t=>Object.is(typeof t,"string"),D_=t=>Object.is(typeof t,"symbol"),V_=t=>t.cause;function Ve(t){this._0=t}Ve.prototype.$tag=0;function h(t){this._0=t}h.prototype.$tag=1;function xn(t){this._0=t}xn.prototype.$tag=0;function Fo(){}Fo.prototype.$tag=0;var O_=new Fo;function x_(t){this._0=t}x_.prototype.$tag=1;function _n(t){this._0=t}_n.prototype.$tag=0;function Oe(t){this._0=t}Oe.prototype.$tag=1;function Go(){}Go.prototype.$tag=0;var I_=new Go;function N_(t){this._0=t}N_.prototype.$tag=1;function In(t){this._0=t}In.prototype.$tag=0;function Nn(t){this._0=t}Nn.prototype.$tag=0;function An(t){this._0=t}An.prototype.$tag=1;function Bo(t){this._0=t}Bo.prototype.$tag=0;function A_(t){this._0=t}A_.prototype.$tag=1;function qn(t,n,e){this._0=t,this._1=n,this._2=e}qn.prototype.$tag=0;function zn(t,n,e,_){this._0=t,this._1=n,this._2=e,this._3=_}zn.prototype.$tag=1;function Hn(t,n){this._0=t,this._1=n}Hn.prototype.$tag=0;function Jn(t){this._0=t}Jn.prototype.$tag=0;function Un(t,n,e){this._0=t,this._1=n,this._2=e}Un.prototype.$tag=1;function Qn(t){this._0=t}Qn.prototype.$tag=0;function Wn(t){this._0=t}Wn.prototype.$tag=0;function Kn(t,n,e){this._0=t,this._1=n,this._2=e}Kn.prototype.$tag=1;function Xn(t){this._0=t}Xn.prototype.$tag=0;function Yn(t){this._0=t}Yn.prototype.$tag=0;function Zn(t){this._0=t}Zn.prototype.$tag=1;function te(t,n){this._0=t,this._1=n}te.prototype.$tag=2;function ne(t,n,e){this._0=t,this._1=n,this._2=e}ne.prototype.$tag=3;function ee(t){this._0=t}ee.prototype.$tag=0;function oe(t){this._0=t}oe.prototype.$tag=0;function _e(t,n,e){this._0=t,this._1=n,this._2=e}_e.prototype.$tag=1;function re(t){this._0=t}re.prototype.$tag=0;function se(t){this._0=t}se.prototype.$tag=0;function ae(t,n){this._0=t,this._1=n}ae.prototype.$tag=1;function ie(t,n,e){this._0=t,this._1=n,this._2=e}ie.prototype.$tag=2;function ce(t){this._0=t}ce.prototype.$tag=0;function le(t){this._0=t}le.prototype.$tag=0;function ue(t,n){this._0=t,this._1=n}ue.prototype.$tag=1;function me(t,n,e){this._0=t,this._1=n,this._2=e}me.prototype.$tag=2;function $e(t){this._0=t}$e.prototype.$tag=0;function de(t){this._0=t}de.prototype.$tag=0;function pe(t,n){this._0=t,this._1=n}pe.prototype.$tag=1;function be(t,n,e){this._0=t,this._1=n,this._2=e}be.prototype.$tag=2;function fe(t,n){this._0=t,this._1=n}fe.prototype.$tag=0;function ye(t){this._0=t}ye.prototype.$tag=0;function ge(t){this._0=t}ge.prototype.$tag=0;var q_={method_0:Sr,method_1:Fr},Ht={method_0:mr,method_1:hr,method_2:No,method_3:ur,method_4:vr,method_5:wr};function Lo(t){return Do[t.$tag]._0}function xe(t){let n=Do[t.$tag]._1;return n(t)}var z_={_0:"",_1:kr},H_={_0:"",_1:jr},J_={_0:"moonbitlang/core/builtin.Cancelled.Cancelled",_1:Lo},U_={_0:"vectie/moonclaw-rabbita-job/main/host.BrowserError.BrowserError",_1:Lo},Do=[z_,H_,J_,U_],Q_=0,W_=0,K_=0,X_=C_(),ve=A(v()),Lt=A(v()),Y_=o_(),Z_=[],tr=Dr(new io(Z_,0,0),void 0),nr=[],er=new n_(0,void 0,tr,qr(new io(nr,0,0),void 0)),U=er,wn=A(v()),rn=A(v()),or=1,z=L(new B([],0)),st=A(v()),sn=A(v()),an=A(v()),Et=A(v()),Ct=A(v()),tn=A(v()),we=A(v()),_r=Ps(),ht=_r,Pe=A(v()),Nt=A(v()),xt=A(v()),ze=A(v()),Ut=A(v()),Bt=A(v()),Pn=A(v()),hn=A(v()),Sn=A(v());function rr(t,n){let e=(t>>>0)+((Math.imul(n,-1028477379)|0)>>>0)|0;return Math.imul(e<<17|(e>>>15|0),668265263)|0}function sr(t,n){t.acc=rr(t.acc,n)}function ar(t,n){t.acc=(t.acc>>>0)+4|0,sr(t,n)}function Mn(t,n,e){let _=t.length,o=n<0?0:n>_?_:n,s;if(e===void 0)s=_;else{let i=e;s=i<0?0:i>_?_:i}let r=s>o?s:o;return new It(t,o,r)}function ir(t,n,e,_,o){if(t===e&&n<_){let s=0;for(;;){let r=s;if(r<o){let a=n+r|0,i=_+r|0;a>>>0<t.length?t[a]=i>>>0<e.length?e[i]:$t():$t(),s=r+1|0;continue}else return}}else{let s=o-1|0,r=o>0;for(;;){let a=s;if(r){let l=n+a|0,c=_+a|0;l>>>0<t.length?t[l]=c>>>0<e.length?e[c]:$t():$t(),s=a-1|0,r=a>0;continue}else return}}}function Vo(t,n,e,_,o){ir(t,n,e,_,o)}function cr(t,n,e,_,o){let s=new Array(n);return Vo(s,_,t,e,o),s}function Vt(t,n){Mr(n,{self:t,method_table:Ht})}function lr(t,n,e,_,o){let s;if(n>=0){let r;if(e>=0){let a,i=t.length;_>=0&&_<=(i-e|0)?a=o>=0&&o<=(n-e|0):a=!1,r=a}else r=!1;s=r}else s=!1;if(s)return cr(t,n,_,o,e);{let r=Ie(8),a="bounds check failed: allocate_len = ";r.val=`${r.val}${a}`,Vt(r,n);let i=", src_offset = ";r.val=`${r.val}${i}`,Vt(r,_);let l=", dst_offset = ";r.val=`${r.val}${l}`,Vt(r,o);let c=", len = ";r.val=`${r.val}${c}`,Vt(r,e);let m=", src.length = ";return r.val=`${r.val}${m}`,Vt(r,t.length),tt(r.val)}}function Ie(t){return t>=0?new e_(""):tt("capacity must be non-negative")}function ur(t,n){t.val=`${t.val}${String.fromCodePoint(n)}`}function mr(t,n){t.val=`${t.val}${n}`}function $r(t,n){ar(t,n)}function dr(t,n){Wr(n,t)}function pr(t,n){Yr(n,t)}function br(t){return new __((t>>>0)+374761393|0)}function Oo(t){let n;return t===void 0?n=Y_:n=t,br(n)}function fr(t){let n=t;return n=n^(n>>>15|0),n=Math.imul(n,-2048144777)|0,n=n^(n>>>13|0),n=Math.imul(n,-1028477379)|0,n=n^(n>>>16|0),n}function yr(t){return fr(t)}function xo(t){return yr(t.acc)}function gr(t){let n=Oo(void 0);return dr(n,t),xo(n)}function Io(t){let n=Oo(void 0);return pr(n,t),xo(n)}function vr(t,n){n.method_table.method_0(n.self,{self:t,method_table:Ht})}function wr(t,n){n.method_table.method_0(n.self,{self:t,method_table:Ht})}function Pr(t,n,e){let _=t.length,o;if(n<=0)o=0;else if(n>=_)o=_;else{let r,a=t.charCodeAt(n);if(a>=56320&&a<=57343){let i=t.charCodeAt(n-1|0);r=i>=55296&&i<=56319}else r=!1;r?o=n+1|0:o=n}let s;if(e===void 0)s=_;else{let a=e;if(a<=0)s=0;else if(a>=_)s=_;else{let i,l=t.charCodeAt(a);if(l>=56320&&l<=57343){let c=t.charCodeAt(a-1|0);i=c>=55296&&c<=56319}else i=!1;i?s=a-1|0:s=a}}return o>=s?new qe(t,o,o):new qe(t,o,s)}function hr(t,n,e,_){No(t,Pr(n,e,e+_|0))}function Sr(t,n){n.method_table.method_0(n.self,t)}function Mr(t,n){n.method_table.method_0(n.self,Gr(t))}function kr(t){let n=Ie(8);return rs(t,{self:n,method_table:Ht}),n.val}function jr(t){let n=Ie(8);return Ss(t,{self:n,method_table:Ht}),n.val}function He(t,n){as(n,t)}function Er(t){let n=t.f,e=n(),_=t.size_hint;if(e===void 0)t.size_hint=W_;else if(_!==void 0){let s=_;t.size_hint=s>0?s-1|0:Q_}return e}function Cr(t,n){return r_(t,n)}function Rr(t,n){let e;if(n===void 0)e=void 0;else{let o=n;e=o>0?o:K_}return new s_(t,e)}function Tr(t){return t.str.substring(t.start,t.end)}function No(t,n){t.val=`${t.val}${Tr(n)}`}function Fr(t){return t}function Gr(t){return Cr(t,10)}function Ao(t){return t>=0?t<=1?1:t>1073741824?1073741824:(2147483647>>(Math.clz32(t-1|0)-1|0))+1|0:tt()}function qo(t,n){$r(n,t)}function Br(t){if(t.len!==0){let n=t.buf,e=t.head,_=t.len,o=n.length,s=o-e|0;if(s>=_){let r=Mn(n,e,e+_|0),a=[];return{_0:r,_1:new It(a,0,0)}}else return{_0:Mn(n,e,o),_1:Mn(n,0,_-s|0)}}else{let n=[],e=new It(n,0,0),_=[];return{_0:e,_1:new It(_,0,0)}}}function Lr(t,n,e){if(t.len!==0){let _=Br(t),o=_._0,s=_._1,r=lr(t.buf,n,o.end-o.start|0,o.start,e);return Vo(r,e+(o.end-o.start|0)|0,t.buf,s.start,s.end-s.start|0),r}else return new Array(n)}function Dr(t,n){let e=t.end-t.start|0,_;if(n===void 0)_=e;else{let i=n;_=i>=0?i>e?i:e:tt("capacity must be non-negative")}let o=new Array(_),s=t.end-t.start|0,r=0;for(;;){let a=r;if(a<s){let i=t.buf[t.start+a|0];a>>>0<o.length?o[a]=i:$t(),r=a+1|0;continue}else break}return new a_(o,e,0)}function Vr(t){let e=t.buf.length,_=e===0?8:Math.imul(e,2)|0,o=Lr(t,_,0);t.head=0,t.buf=o}function zo(t,n){let e=t.len,_=t.buf;e===_.length&&Vr(t);let s=t.buf.length,r=t.head+t.len|0,a=r>=s?r-s|0:r,i=t.buf;a>>>0<i.length?i[a]=n:$t(),t.len=t.len+1|0}function Or(t){if(t.len>0){let n=t.buf,e=t.head,_=e>>>0<n.length?n[e]:$t(),o=t.head+1|0,r=t.buf.length;return t.head=o>=r?o-r|0:o,t.len=t.len-1|0,_}else return}function cn(t){return(Math.imul(t/16|0,13)|0)+((Math.imul(t%16|0,13)|0)/16|0)|0}function Ho(t){let n=Ao(t),e=n-1|0,_=cn(n),o=co(n,void 0),s=void 0;return new i_(o,0,n,e,_,s,-1)}function ln(t){if(t<=cn(1073741824)){let n=Ao(t);return t>cn(n)&&(n=Math.imul(n,2)|0),n}else return tt("Set capacity overflow")}function un(t,n,e){let _=t.tail;if(_===-1)t.head=e;else{let o=t.entries,s=_>>>0<o.length?o[_]:$t(),r;s===void 0?r=tt():r=s,r.next=e}t.tail=n,t.entries[n]=e,t.size=t.size+1|0}function he(t,n,e){let _=n.next;if(_===void 0)t.tail=e;else{let s=_;s.prev=e}t.entries[e]=n}function Ne(t,n,e){let _=e.psl+1|0,o=n+1&t.capacity_mask,s=e;for(;;){let r=_,a=o,i=s,l=t.entries[a];if(l===void 0){i.psl=r,he(t,i,a);return}else{let m=l;if(r>m.psl){i.psl=r,he(t,i,a),_=m.psl+1|0,o=a+1&t.capacity_mask,s=m;continue}else{_=r+1|0,o=a+1&t.capacity_mask;continue}}}}function xr(t,n){let e=n.hash,_=0,o=e&t.capacity_mask;for(;;){let s=_,r=o,a=t.entries[r];if(a===void 0){n.psl=s,n.prev=t.tail,un(t,r,n);return}else{let l=a;if(s>l.psl){Ne(t,r,l),n.psl=s,n.prev=t.tail,un(t,r,n);return}else{_=s+1|0,o=r+1&t.capacity_mask;continue}}}}function mn(t){let n=t.head,e=t.capacity<<1;t.entries=co(e,void 0),t.capacity=e,t.capacity_mask=e-1|0,t.grow_at=cn(t.capacity),t.size=0,t.head=void 0,t.tail=-1;let _=n;for(;;){let o=_;if(o===void 0)return;{let r=o,a=r.next;r.next=void 0,xr(t,r),_=a;continue}}}function Ir(t,n,e){let _,o;t:{let i=0,l=e&t.capacity_mask;for(;;){let c=i,m=l,u=t.entries[m];if(u===void 0){if(t.size>=t.grow_at){mn(t),i=0,l=e&t.capacity_mask;continue}_=m,o=c;break t}else{let p=u,b;if(p.hash===e?b=p.key.coro_id===n.coro_id:b=!1,b)return;if(c>p.psl){if(t.size>=t.grow_at){mn(t),i=0,l=e&t.capacity_mask;continue}Ne(t,m,p),_=m,o=c;break t}i=c+1|0,l=m+1&t.capacity_mask;continue}}}let s=t.tail,r=void 0,a=new c_(s,r,o,e,n);un(t,_,a)}function Nr(t,n,e){let _,o;t:{let i=0,l=e&t.capacity_mask;for(;;){let c=i,m=l,u=t.entries[m];if(u===void 0){if(t.size>=t.grow_at){mn(t),i=0,l=e&t.capacity_mask;continue}_=m,o=c;break t}else{let p=u,b;if(p.hash===e?b=p.key.coro_id===n.coro_id:b=!1,b)return;if(c>p.psl){if(t.size>=t.grow_at){mn(t),i=0,l=e&t.capacity_mask;continue}Ne(t,m,p),_=m,o=c;break t}i=c+1|0,l=m+1&t.capacity_mask;continue}}}let s=t.tail,r=void 0,a=new l_(s,r,o,e,n);un(t,_,a)}function Ar(t,n){Ir(t,n,gr(n))}function Jo(t,n){Nr(t,n,Io(n))}function qr(t,n){let e=t.end-t.start|0,_;if(n===void 0)_=e===0?8:ln(e);else{let i=n;_=i>=0?ln(i>e?i:e):tt("capacity must be non-negative")}let o=Ho(_),s=t.end-t.start|0,r=0;for(;;){let a=r;if(a<s){let i=t.buf[t.start+a|0];Ar(o,i),r=a+1|0;continue}else break}return o}function zr(t,n){let e=t.end-t.start|0,_;if(n===void 0)_=e===0?8:ln(e);else{let i=n;_=i>=0?ln(i>e?i:e):tt("capacity must be non-negative")}let o=Ho(_),s=t.end-t.start|0,r=0;for(;;){let a=r;if(a<s){let i=t.buf[t.start+a|0];Jo(o,i),r=a+1|0;continue}else break}return o}function Hr(t,n){let e=n.prev;if(e===-1)t.head=n.next;else{let o=t.entries,s=e>>>0<o.length?o[e]:$t(),r;s===void 0?r=tt():r=s,r.next=n.next}let _=n.next;if(_===void 0){t.tail=n.prev;return}else{let s=_;s.prev=n.prev;return}}function Jr(t,n){let e=n;for(;;){let _=e,o=_+1&t.capacity_mask;t:{let s=t.entries[o];if(s===void 0)break t;{let a=s;if(a.psl===0)break t;a.psl=a.psl-1|0,he(t,a,_),e=o;continue}}t.entries[_]=void 0;return}}function Ur(t,n){let e=Io(n),_=0,o=e&t.capacity_mask;for(;;){let s=_,r=o,a=t.entries[r];if(a===void 0)return;{let l=a,c;if(l.hash===e?c=l.key.coro_id===n.coro_id:c=!1,c){Hr(t,l),Jr(t,r),t.size=t.size-1|0;return}if(s>l.psl)return;_=s+1|0,o=r+1&t.capacity_mask;continue}}}function Qr(t){let n=new u_(t.head),e=t.size,_=new m_(e);return Rr(()=>{t:if(_.val>0){let o=n.val;if(o===void 0)break t;{let r=o,a=r.key,i=r.next;return n.val=i,_.val=_.val-1|0,a}}else break t},e)}function Wr(t,n){qo(t.coro_id,n)}function A(t){return new $_(t)}function Uo(){let t=U.curr_coro;return t===void 0?tt():t}function Kr(){return U.run_later.len!==0}function Xr(){let n=U.run_later.len,e=0;for(;;){let _=e;if(_<n){let o=Or(U.run_later);if(o===void 0)return;{let r=o;r.ready=!1;let a=r.state;if(a.$tag===4){let l=a._0;r.state=po;let c=U.curr_coro;U.curr_coro=r,r.cancelled&&!r.shielded?l(1):l(0),U.curr_coro=c}}e=_+1|0;continue}else return}}function Yr(t,n){qo(t.coro_id,n)}function $n(t){if(!t.ready)if(t.state.$tag===4){t.ready=!0,zo(U.run_later,t);return}else return}function Je(t){if(t.cancelled=!0,!t.shielded){$n(t);return}}function Zr(t){let n=U.curr_coro;if(n===void 0)return tt();{let _=n;if(_.cancelled&&!_.shielded)return or;_.state.$tag===3?_.state=new Fe(t):tt();return}}function Ue(t){return t._0===0?new Ge(void 0):new bo(b_)}function Qe(t,n){let e=Zr(_=>{let o;t:{let s=Ue(new En(_)),r;if(s.$tag===1)r=s._0;else{o=s._0;break t}if(r===-1)return;t(r);return}n(o)});if(e===void 0)return new Ge(-1);{let o=e;return Ue(new En(o))}}function Qt(t){let n=t;t:for(;;){let e=n;switch(e.$tag){case 0:{let o=e._1,s=Qr(o.downstream);for(;;){let r=Er(s);if(r===void 0)break;$n(r)}return Ur(U.all_coros,o)}case 1:{let _=e,o=_._1,s=_._0;o.state=new uo(s),n=new Yt(void 0,o);continue t}case 2:{let o=e._1;if(o.state.$tag===3){o.state=d_,n=new Yt(void 0,o);continue t}else{n=new Yt(void 0,o);continue t}}default:{let _=e,o=_._1,s=_._0;if(s.$tag===2){o.state=p_,n=new nn(void 0,o);continue t}else{n=new vo(s,o);continue t}}}}}function ts(t,n){U.coro_id=U.coro_id+1|0;let e=po,_=[],o=zr(new It(_,0,0),void 0),s=U.coro_id,r=new f_(s,e,!1,!1,!0,o,n),a=i=>{let l;t:{n:{let c=t(u=>{Qt(new nn(u,r))},u=>{Qt(new Cn(u,r))}),m;if(c.$tag===1)m=c._0;else{l=c._0;break n}if(m!==-1){let d=m;Qt(new nn(d,r))}break t}Qt(new Cn(l,r))}};return r.state=new Fe(a),zo(U.run_later,r),Jo(U.all_coros,r),r}function Gt(t){let n=t;t:for(;;){let e=n;switch(e.$tag){case 0:{let o=e._0;return o.$tag===2?new dt(tt()):new Le(o)}case 1:{let _=e,o=_._1,s=_._0;o(),n=new en(s);continue t}default:{let _=e,o=_._1,s=_._0;return o(),new dt(s)}}}}function ns(t,n,e){let _=U.curr_coro;if(_===void 0)return new dt(tt());{let s=_;if(s.shielded){let r;t:{let a=t(n,l=>{let c;n:{let m=Gt(new en(l)),u;if(m.$tag===1)u=m._0;else{c=m._0;break n}if(u===-1)return;n(u);return}e(c)}),i;if(a.$tag===1)i=a._0;else{r=a._0;break t}if(i===-1)return new dt(-1);{let c=i;return new dt(c)}}return Gt(new en(r))}else{s.shielded=!0;let r=()=>{s.shielded=!1},a;t:{let i=t(c=>{let m;n:{let u=Gt(new Tn(c,r)),d;if(u.$tag===1)d=u._0;else{m=u._0;break n}if(d===-1)return;n(d);return}e(m)},c=>{let m;n:{let u=Gt(new Rn(c,r)),d;if(u.$tag===1)d=u._0;else{m=u._0;break n}if(d===-1)return;n(d);return}e(m)}),l;if(i.$tag===1)l=i._0;else{a=i._0;break t}if(l===-1)return new dt(-1);{let m=l;return Gt(new Tn(m,r))}}return Gt(new Rn(a,r))}}}function Wt(t){if(t.$tag===0){let e=t._0;return e.$tag===2?new on(R):new wo(e)}else{let e=t._0;return new on(new C(e))}}function es(t,n,e){let _;t:{let o=t(a=>{let i;n:{let l=Wt(new Gn(a)),c;if(l.$tag===1)c=l._0;else{i=l._0;break n}if(c===void 0)return;n(c);return}e(i)},a=>{let i;n:{let l=Wt(new Fn(a)),c;if(l.$tag===1)c=l._0;else{i=l._0;break n}if(c===void 0)return;n(c);return}e(i)}),s;if(o.$tag===1)s=o._0;else{_=o._0;break t}let r=s;if(r.$tag===1){let i=r._0;return Wt(new Gn(i))}else return new on(void 0)}return Wt(new Fn(_))}function dn(){if(U.all_coros.size!==0)if(Xr(),Kr()){y_(0,dn);return}else return;else return}function wt(t){let n=t;t:for(;;){let e=n;switch(e.$tag){case 0:{let _=e,o=_._1,s=_._0;return o(),new De(s)}case 1:{let _=e,o=_._2,s=_._1,r=s.err,a;if(r===void 0){let i=s.ret;i===void 0?a=tt():a=i}else{let l=r;n=new qt(l,o);continue t}return o(),new Pt(a)}default:{let _=e,o=_._2,s=_._1,r=_._0;g_(s),n=new qt(r,o);continue t}}}}function os(t,n,e,_){let o=new w_(Uo(),void 0,void 0);v_(t,i=>{o.ret=i;let l=o.coro;if(l!==void 0){$n(l),dn();return}},i=>{o.err=new go(i);let l=o.coro;if(l!==void 0){$n(l),dn();return}});let a=()=>{o.coro=void 0};if(n.$tag===1){let l=n._0,c;t:{let m=Qe(d=>{let p;n:{let b=wt(new Ot(d,o,a)),w;if(b.$tag===1)w=b._0;else{p=b._0;break n}if(w===void 0)return;e(w);return}_(p)},d=>{let p;n:{let b=wt(new Bn(d,l,a)),w;if(b.$tag===1)w=b._0;else{p=b._0;break n}if(w===void 0)return;e(w);return}_(p)}),u;if(m.$tag===1)u=m._0;else{c=m._0;break t}if(u===-1)return new Pt(void 0);{let p=u;return wt(new Ot(p,o,a))}}return wt(new Bn(c,l,a))}else{let i;t:{let l=ns((m,u)=>Qe(m,u),m=>{let u;n:{let d=wt(new Ot(m,o,a)),p;if(d.$tag===1)p=d._0;else{u=d._0;break n}if(p===void 0)return;e(p);return}_(u)},m=>{let u;n:{let d=wt(new qt(m,a)),p;if(d.$tag===1)p=d._0;else{u=d._0;break n}if(p===void 0)return;e(p);return}_(u)}),c;if(l.$tag===1)c=l._0;else{i=l._0;break t}if(c===-1)return new Pt(void 0);{let u=c;return wt(new Ot(u,o,a))}}return wt(new qt(i,a))}}function Kt(t){let n=t;t:for(;;){let e=n;switch(e.$tag){case 0:{let _=e,o=_._1,s=_._0;return o(),new Le(s)}case 1:{let _=e,o=_._1,s=_._0;return o(),new dt(s)}case 2:{let _=e,o=_._2,s=_._1,r=_._0;if(r.$tag===2){n=new ho(r,o);continue t}else{n=new Zt(s(xe(r)),o);continue t}}default:{let _=e,o=_._3,s=_._2,r=_._1,a=_._0;if(a.$tag===0){n=new Zt(s(M_()),o);continue t}else{let l=a._0;n=new Zt(r(l),o);continue t}}}}}function _s(t,n){let e=k_((_,o)=>{ts((s,r)=>{let a=Uo(),i=()=>{Je(a)};if(n.$tag===1){let u=n._0;h_(u,i)}let l=()=>{if(n.$tag===1){let u=n._0;S_(u,i);return}else return};if(n.$tag===1){let u=n._0;P_(u)&&Je(a)}let c;t:{let m=es(t,d=>{let p;n:{let b=Kt(new Dn(d,_,o,l)),w;if(b.$tag===1)w=b._0;else{p=b._0;break n}if(w===-1)return;s(w);return}r(p)},d=>{let p;n:{let b=Kt(new Ln(d,o,l)),w;if(b.$tag===1)w=b._0;else{p=b._0;break n}if(w===-1)return;s(w);return}r(p)}),u;if(m.$tag===1)u=m._0;else{c=m._0;break t}if(u===void 0)return new dt(-1);{let p=u;return Kt(new Dn(p,_,o,l))}}return Kt(new Ln(c,o,l))},"src/js_async/js_async.mbt:215:13-239:7@moonbitlang/async")});return dn(),e}function rs(t,n){let _=t._0;n.method_table.method_4(n.self,{self:j_(_),method_table:q_})}function ss(t){return t}function as(t,n){n.method_table.method_0(n.self,E_(t))}function is(t,n){return So(t,n)}function cs(t,n){return So(t,n)}function ls(t,n,e){Mo(t,n,e)}function us(t,n){return bn(t,n)}function ms(t,n){return bn(t,n)}function $s(t,n){return bn(t,n)}function ds(t,n){return bn(t,n)}function ps(t,n,e){return ko(t,n,e)}function bs(t,n,e){return ko(t,n,e)}function fs(t,n){return R_(t,n)}function ys(t,n){let e=new B_(new Vn(jo()));G_(t,o=>{e.val=new Vn(o)},o=>{e.val=new Eo(new yo(o))});let _=e.val;if(_.$tag===1){let s=_._0;return new Ro(n(s))}else{let s=_._0;return new Co(s)}}function gs(t,n){let e;return n===void 0?e=ss:e=n,ys(t,e)}function vs(){return jo()}function ws(t,n,e){Mo(t,n,e)}function Ps(){return F_()}function hs(t){let e=t._0,_=V_(e);return fn(_)?R:new C(_)}function Ss(t,n){n.method_table.method_0(n.self,"@js.Error: ");let _=t._0;He(n,_);let o=hs(t);if(o.$tag===1){let r=o._0;n.method_table.method_0(n.self,`
+  caused by:
+`),He(n,r);return}else return}function $(t,n){return is(t,n)}function P(t){return $(X_,t)}function v(){return vs()}function Qo(t){return!To(t)&&!fn(t)}function lt(t,n){return Qo(t)?$(t,n):v()}function f(t,n,e){return ps(t,n,e)}function at(t,n){return us(t,n)}function Rt(t,n){return fs(t,n)}function k(t,n,e){return ls(t,n,e),e}function g(t){return ms(P("String"),[t])}function pt(t,n){return zt(n)?cs(t,n):$(t,g(n))}function y(t){return ds(P("Boolean"),[t])}function St(t){return zt(t)?t:$s(P("Number"),[t])}function j(t,n){return zt(t)&&zt(n)?St(t)===St(n):bs(P("Object"),"is",[t,n])}function Wo(t,n){return On(t)||On(n)?`${g(t)}${g(n)}`:St(t)+St(n)}function Ms(t,n,e){f(t,n,e)}function L(t){let n=T_(),e=t.len,_=t.buf,o=0;for(;;){let s=o;if(s<e){let r=_[s],a=r._0,i=r._1;a==="__proto__"?ks(n,a,i):ws(n,a,i),o=s+1|0;continue}else break}return n}function ks(t,n,e){let _=L(new B([{_0:"value",_1:e},{_0:"enumerable",_1:!0},{_0:"configurable",_1:!0},{_0:"writable",_1:!0}],4));Ms(P("Object"),"defineProperty",[t,n,_])}function V(t,n){return y(t)?t:n()}function Z(t,n){return y(t)?n():t}function js(t,n){return fn(t)?n():t}function Es(t){return zt(t)?"number":L_(t)?"boolean":On(t)?"string":fn(t)?"undefined":D_(t)?"symbol":!To(t)&&Qo(lt(t,"call"))?"function":"object"}function M(t){return gs(t,void 0)}function Ko(t,n){return Rt(P(t),n)}function We(t){let e=t._0,_;t:switch(e.$tag){case 2:return new Ve(e);case 3:{_=e._0;break t}case 1:{_=e._0;break t}default:{let o=P("Promise"),s=xe(e);return new h(new C(f(o,"reject",[Ko("Error",[s])])))}}return new h(new C(f(P("Promise"),"reject",[_])))}function bt(t){return _s((e,_)=>{let o;t:{let s=t(e,i=>{let l;n:{let c=We(new xn(i)),m;if(c.$tag===1)m=c._0;else{l=c._0;break n}let u=m;if(u.$tag===1){let p=u._0;e(p);return}else return}_(l)}),r;if(s.$tag===1)r=s._0;else{o=s._0;break t}let a=r;if(a.$tag===1){let l=a._0;return new h(new C(l))}else return new h(R)}return We(new xn(o))},O_)}function Ke(t){let e=t._0;if(e.$tag===1){let o=e._0;return new h(new C(o))}else{let o=e._0;return new Ve(new Be(o))}}function q(t,n,e){let _=P("Promise"),o=M(t),s;if(o.$tag===1)s=o._0;else return o;let r=f(_,"resolve",[s]),l=f(r,"then",[u=>new Oe(u),u=>new _n(u)]),c=os(l,I_,u=>{let d;t:{let p=Ke(new In(u)),b;if(p.$tag===1)b=p._0;else{d=p._0;break t}let w=b;if(w.$tag===1){let T=w._0;n(T);return}else return}e(d)},e),m;if(c.$tag===1)m=c._0;else return c;if(m===void 0)return new h(R);{let d=m;return Ke(new In(d))}}function At(t,n){return St($(t,n))}function Xt(t){if(t.$tag===0){let e=t._0,_;t:switch(e.$tag){case 2:return new De(e);case 3:{_=e._0;break t}case 1:{_=e._0;break t}default:{let o=xe(e);return new Pt(new _n(Ko("Error",[o])))}}return new Pt(new _n(_))}else{let e=t._0;return new Pt(new Oe(e))}}function ft(t,n,e){let _;t:{let o=t(a=>{let i;n:{let l=Xt(new An(a)),c;if(l.$tag===1)c=l._0;else{i=l._0;break n}if(c===void 0)return;n(c);return}e(i)},a=>{let i;n:{let l=Xt(new Nn(a)),c;if(l.$tag===1)c=l._0;else{i=l._0;break n}if(c===void 0)return;n(c);return}e(i)}),s;if(o.$tag===1)s=o._0;else{_=o._0;break t}let r=s;if(r.$tag===1){let i=r._0;return Xt(new An(i))}else return new Pt(void 0)}return Xt(new Nn(_))}function Ae(t){return new Bo(new Be(t))}function Se(t){if(an.val=t,an.val,y(sn.val)){let n=sn.val,e=!y(t);k(n,"disabled",e)}return v()}function Xo(){let t=$(Lt.val,"classList");f(t,"toggle",["expanded"]);let e=ve.val,_,o=$(Lt.val,"classList");return y(f(o,"contains",["expanded"]))?_="▲":_="▼",k(e,"textContent",_),v()}function F(t){let n=P("document"),_=f(n,"createElement",["div"]);return k(_,"textContent",t),$(_,"innerHTML")}function Cs(t){let n=Es($(t,"content")),_=j(n,"string");if(y(_))return $(t,"content");if(y(f(P("Array"),"isArray",[$(t,"content")]))){let s=$(t,"content"),a=f(s,"filter",[m=>{let u=$(m,"type");return j(u,"text")}]),l=f(a,"map",[m=>$(m,"text")]);return f(l,"join",[""])}return""}function kn(){let t=!y(rn.val);if(y(V(V(t,()=>!y(Nt.val)),()=>!y(Lt.val))))return v();k(rn.val,"textContent",$(st.val,"length"));let n=j($(st.val,"length"),0);if(y(n)){let _=Nt.val;k(_,"innerHTML",'<div class="no-queue-items">No queued messages</div>')}else{let _=Nt.val,o=st.val,r=f(o,"map",[i=>{let l=Cs($(i,"message")),c,m=At(l,"length")>100;if(y(m)){let d=f(l,"substring",[0,100]);c=Wo(d,"...")}else c=l;return`
           <div class="queue-item">
-            <div class="queue-item-id">ID: ${escapeHtml(item.id)}</div>
-            <div class="queue-item-content">${escapeHtml(preview)}</div>
+            <div class="queue-item-id">ID: ${g(F($(i,"id")))}</div>
+            <div class="queue-item-content">${g(F(c))}</div>
           </div>
-        `;
-      })
-      .join("");
-  }
-
-  // Auto-expand if there are queued messages
-  if (queuedMessages.length > 0 && !queuePanel.classList.contains("expanded")) {
-    toggleQueuePanel();
-  }
-}
-
-// MoonBit Modules Management
-async function loadModules() {
-  try {
-    modulesListDiv.innerHTML = '<div class="loading">Loading modules...</div>';
-    const response = await fetch("/v1/moonbit/modules");
-
-    if (!response.ok) {
-      throw new Error(`Failed to load modules: ${response.statusText}`);
-    }
-
-    const data = await response.json();
-    displayModules(data.modules || []);
-  } catch (error) {
-    modulesListDiv.innerHTML = `<div class="no-modules">Error: ${escapeHtml(
-      error.message
-    )}</div>`;
-    addMessage(`✗ Failed to load modules: ${error.message}`);
-  }
-}
-
-function displayModules(modules) {
-  if (modules.length === 0) {
-    modulesListDiv.innerHTML =
-      '<div class="no-modules">No MoonBit modules found in the current directory.</div>';
-    return;
-  }
-
-  modulesListDiv.innerHTML = modules
-    .map(
-      (module, index) => `
+        `}]);k(_,"innerHTML",f(r,"join",[""]))}let e=At(st.val,"length")>0;return y(Z(e,()=>{let _=$(Lt.val,"classList");return!y(f(_,"contains",["expanded"]))}))&&Xo(),v()}function G(t,n){js(n,()=>"info");let e=P("document"),o=f(e,"createElement",["div"]);k(o,"className","message");let r=f(Rt(P("Date"),[]),"toLocaleTimeString",[]),a=`<span class="time">[${g(r)}]</span> ${g(t)}`;return k(o,"innerHTML",a),f(Ct.val,"appendChild",[o]),k(Ct.val,"scrollTop",$(Ct.val,"scrollHeight")),v()}function Xe(t){let n=t,e=n._1,_=n._0;if(_.$tag===1){let s=_._0;if(!j(s,z))return new h(new C(s))}else{let s=_._0,r=M(()=>{let c=`✗ Error publishing project_module: ${g($(s,"message"))}`;return G(c,v())});if(r.$tag===1)r._0;else return r;let a=M(()=>k(e,"textContent","✗ Error"));if(a.$tag===1)a._0;else return a;let i=M(()=>{let c=$(e,"style");return k(c,"background","#f44336")});if(i.$tag===1)i._0;else return i;let l=M(()=>{let c=P("setTimeout");return at(c,[()=>{k(e,"textContent","Publish");let d=$(e,"style");return k(d,"background",""),k(e,"disabled",!1),v()},3e3])});if(l.$tag===1)l._0;else return l}return new h(new C(v()))}function Me(t){let n=t;for(;;){let e=n;if(e.$tag===0){let _=e,o=_._2,s=_._1,r=_._0;if(y($(o,"ok"))){let a=M(()=>{let m=`✓ Successfully published project_module: ${g($($(r,"module"),"name"))}@${g($($(r,"module"),"version"))}`;return G(m,v())});if(a.$tag===1)a._0;else return a;let i=M(()=>k(s,"textContent","✓ Published"));if(i.$tag===1)i._0;else return i;let l=M(()=>{let m=$(s,"style");return k(m,"background","#45a049")});if(l.$tag===1)l._0;else return l;let c=M(()=>{let m=P("setTimeout");return at(m,[()=>{k(s,"textContent","Publish");let p=$(s,"style");return k(p,"background",""),k(s,"disabled",!1),v()},3e3])});if(c.$tag===1)c._0;else return c}else{let a=V(lt($(r,"error"),"message"),()=>$(o,"statusText")),i=M(()=>{let u=`✗ Failed to publish project_module: ${g(a)}`;return G(u,v())});if(i.$tag===1)i._0;else return i;if(y(lt(lt($(r,"error"),"metadata"),"process"))){let u=$($($(r,"error"),"metadata"),"process");if(y($(u,"stderr"))){let d=M(()=>{let p=`stderr: ${g($(u,"stderr"))}`;return G(p,v())});if(d.$tag===1)d._0;else return d}}let l=M(()=>k(s,"textContent","✗ Failed"));if(l.$tag===1)l._0;else return l;let c=M(()=>{let u=$(s,"style");return k(u,"background","#f44336")});if(c.$tag===1)c._0;else return c;let m=M(()=>{let u=P("setTimeout");return at(u,[()=>{k(s,"textContent","Publish");let b=$(s,"style");return k(b,"background",""),k(s,"disabled",!1),v()},3e3])});if(m.$tag===1)m._0;else return m}return new h(new C(z))}else{let _=e,o=_._3,s=_._2,r=_._1,a=_._0,i=q(()=>f(a,"json",[]),m=>{let u;t:{let d=Me(new qn(m,r,a)),p;if(d.$tag===1)p=d._0;else{u=d._0;break t}let b=p;if(b.$tag===1){let S=b._0;s(S);return}else return}o(u)},o),l;if(i.$tag===1)l=i._0;else return i;let c=l;if(c.$tag===1){let u=c._0;n=new qn(u,r,a);continue}else return new h(R)}}}function Rs(t,n){return bt((e,_)=>{let o=M(()=>{let u=P("document");return f(u,"querySelectorAll",[".publish-btn"])}),s;if(o.$tag===1)s=o._0;else return o;let r=pt(s,n),a=!y(r);if(y(a))return new h(new C(v()));let i=M(()=>k(r,"disabled",!0));if(i.$tag===1)i._0;else return i;let l=M(()=>k(r,"textContent","Publishing..."));if(l.$tag===1)l._0;else return l;let c=ft((u,d)=>{let p=q(()=>{let S=P("fetch"),T="/v1/moonbit/publish",W={_0:"method",_1:"POST"},E="application/json";return at(S,[T,L(new B([W,{_0:"headers",_1:L(new B([{_0:"Content-Type",_1:E}],1))},{_0:"body",_1:f(P("JSON"),"stringify",[L(new B([{_0:"module",_1:L(new B([{_0:"path",_1:t}],1))}],1))])}],3))])},S=>{let T;t:{let D=Me(new zn(S,r,u,d)),W;if(D.$tag===1)W=D._0;else{T=D._0;break t}let E=W;if(E.$tag===1){let it=E._0;u(it);return}else return}d(T)},d),b;if(p.$tag===1)b=p._0;else return p;let w=b;if(w.$tag===1){let T=w._0;return Me(new zn(T,r,u,d))}else return new h(R)},u=>{let d;t:{let p=Xe(new Hn(u,r)),b;if(p.$tag===1)b=p._0;else{d=p._0;break t}let w=b;if(w.$tag===1){let T=w._0;e(T);return}else return}_(d)},_),m;if(c.$tag===1)m=c._0;else return c;if(m===void 0)return new h(R);{let d=m;return Xe(new Hn(d,r))}})}function Ts(t){let n=j($(t,"length"),0);if(y(n)){let c=Bt.val;return k(c,"innerHTML",'<div class="no-modules">No MoonBit modules found in the current directory.</div>'),v()}let e=Bt.val,o=f(t,"map",[(c,m)=>{let u=g(F(V($(c,"name"),()=>"Unknown"))),d=g(F(V($(c,"version"),()=>"0.0.0"))),p;return y($(c,"description"))?p=`<div class="module-description">${g(F($(c,"description")))}</div>`:p="",`
     <div class="module-item">
       <div class="module-info">
         <div>
-          <span class="module-name">${escapeHtml(
-            module.name || "Unknown"
-          )}</span>
-          <span class="module-version">v${escapeHtml(
-            module.version || "0.0.0"
-          )}</span>
+          <span class="module-name">${u}</span>
+          <span class="module-version">v${d}</span>
         </div>
-        ${
-          module.description
-            ? `<div class="module-description">${escapeHtml(
-                module.description
-              )}</div>`
-            : ""
-        }
-        <div class="module-path">${escapeHtml(module.path || "")}</div>
+        ${g(p)}
+        <div class="module-path">${g(F(V($(c,"path"),()=>"")))}</div>
       </div>
       <div class="module-actions">
-        <button class="publish-btn" onclick="publishModule('${escapeHtml(
-          module.path
-        )}', ${index})">
+        <button class="publish-btn">
           Publish
         </button>
       </div>
     </div>
-  `
-    )
-    .join("");
-}
-
-async function publishModule(modulePath, moduleIndex) {
-  const buttons = document.querySelectorAll(".publish-btn");
-  const button = buttons[moduleIndex];
-
-  if (!button) return;
-
-  button.disabled = true;
-  button.textContent = "Publishing...";
-
-  try {
-    const response = await fetch("/v1/moonbit/publish", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        module: {
-          path: modulePath,
-        },
-      }),
-    });
-
-    const data = await response.json();
-
-    if (response.ok) {
-      addMessage(
-        `✓ Successfully published module: ${data.module.name}@${data.module.version}`
-      );
-      button.textContent = "✓ Published";
-      button.style.background = "#45a049";
-
-      // Reset button after 3 seconds
-      setTimeout(() => {
-        button.textContent = "Publish";
-        button.style.background = "";
-        button.disabled = false;
-      }, 3000);
-    } else {
-      const errorMsg = data.error?.message || response.statusText;
-      addMessage(`✗ Failed to publish module: ${errorMsg}`);
-
-      if (data.error?.metadata?.process) {
-        const process = data.error.metadata.process;
-        if (process.stderr) {
-          addMessage(`stderr: ${process.stderr}`);
-        }
-      }
-
-      button.textContent = "✗ Failed";
-      button.style.background = "#f44336";
-
-      // Reset button after 3 seconds
-      setTimeout(() => {
-        button.textContent = "Publish";
-        button.style.background = "";
-        button.disabled = false;
-      }, 3000);
-    }
-  } catch (error) {
-    addMessage(`✗ Error publishing module: ${error.message}`);
-    button.textContent = "✗ Error";
-    button.style.background = "#f44336";
-
-    // Reset button after 3 seconds
-    setTimeout(() => {
-      button.textContent = "Publish";
-      button.style.background = "";
-      button.disabled = false;
-    }, 3000);
-  }
-}
-
-refreshModulesBtn.addEventListener("click", loadModules);
-
-// Tools Management
-async function loadTools() {
-  try {
-    const toolsListDiv = document.getElementById("toolsList");
-    toolsListDiv.innerHTML = '<div class="loading">Loading tools...</div>';
-    const response = await fetch("/v1/tools");
-
-    if (!response.ok) {
-      throw new Error(`Failed to load tools: ${response.statusText}`);
-    }
-
-    const data = await response.json();
-    availableTools = data;
-    displayTools(data);
-  } catch (error) {
-    const toolsListDiv = document.getElementById("toolsList");
-    toolsListDiv.innerHTML = `<div class="no-modules">Error: ${escapeHtml(
-      error.message
-    )}</div>`;
-    addMessage(`✗ Failed to load tools: ${error.message}`);
-  }
-}
-
-function displayTools(tools) {
-  const toolsListDiv = document.getElementById("toolsList");
-  const toolEntries = Object.entries(tools);
-
-  if (toolEntries.length === 0) {
-    toolsListDiv.innerHTML = '<div class="no-modules">No tools available.</div>';
-    return;
-  }
-
-  toolsListDiv.innerHTML = toolEntries
-    .map(
-      ([toolName, toolInfo]) => `
+  `}]);k(e,"innerHTML",f(o,"join",[""]));let r=Bt.val,i=f(r,"querySelectorAll",[".publish-btn"]);return f(i,"forEach",[(c,m)=>f(c,"addEventListener",["click",()=>Rs($(pt(t,m),"path"),m)])]),v()}function Ye(t){let e=t._0;if(e.$tag===1){let o=e._0;if(!j(o,z))return new h(new C(o))}else{let o=e._0,s=M(()=>{let a=Bt.val,i=`<div class="no-modules">Error: ${g(F($(o,"message")))}</div>`;return k(a,"innerHTML",i)});if(s.$tag===1)s._0;else return s;let r=M(()=>{let a=`✗ Failed to load modules: ${g($(o,"message"))}`;return G(a,v())});if(r.$tag===1)r._0;else return r}return new h(new C(v()))}function ke(t){let n=t;for(;;){let e=n;if(e.$tag===0){let o=e._0,s=M(()=>Ts(V($(o,"modules"),()=>[])));if(s.$tag===1)s._0;else return s;return new h(new C(z))}else{let _=e,o=_._2,s=_._1,r=_._0,a=!y($(r,"ok"));if(y(a)){let m=P("Error"),u=`Failed to load modules: ${g($(r,"statusText"))}`,d=Ae(Rt(m,[u])),p;if(d.$tag===1)p=d._0;else return d;return new h(new C(p))}let i=q(()=>f(r,"json",[]),m=>{let u;t:{let d=ke(new Jn(m)),p;if(d.$tag===1)p=d._0;else{u=d._0;break t}let b=p;if(b.$tag===1){let S=b._0;s(S);return}else return}o(u)},o),l;if(i.$tag===1)l=i._0;else return i;let c=l;if(c.$tag===1){let u=c._0;n=new Jn(u);continue}else return new h(R)}}}function Ze(){return bt((t,n)=>{let e=ft((o,s)=>{let r=M(()=>{let c=Bt.val;return k(c,"innerHTML",'<div class="loading">Loading modules...</div>')});if(r.$tag===1)r._0;else return r;let a=q(()=>{let c=P("fetch");return at(c,["/v1/moonbit/modules"])},c=>{let m;t:{let u=ke(new Un(c,o,s)),d;if(u.$tag===1)d=u._0;else{m=u._0;break t}let p=d;if(p.$tag===1){let w=p._0;o(w);return}else return}s(m)},s),i;if(a.$tag===1)i=a._0;else return a;let l=i;if(l.$tag===1){let m=l._0;return ke(new Un(m,o,s))}else return new h(R)},o=>{let s;t:{let r=Ye(new Qn(o)),a;if(r.$tag===1)a=r._0;else{s=r._0;break t}let i=a;if(i.$tag===1){let c=i._0;t(c);return}else return}n(s)},n),_;if(e.$tag===1)_=e._0;else return e;if(_===void 0)return new h(R);{let s=_;return Ye(new Qn(s))}})}function Fs(t){let n=P("document"),_=f(n,"getElementById",["toolsList"]),o=f(P("Object"),"entries",[t]),s=j($(o,"length"),0);if(y(s))return k(_,"innerHTML",'<div class="no-modules">No tools available.</div>'),v();let a=f(o,"map",[l=>{let c=lt(l,"0"),m=lt(l,"1"),u=g(F(c)),d=g(F(c)),p;return y($(m,"enabled"))?p="checked":p="",`
     <div class="tool-item">
       <input
         type="checkbox"
-        id="tool-${escapeHtml(toolName)}"
-        data-tool-name="${escapeHtml(toolName)}"
-        ${toolInfo.enabled ? "checked" : ""}
+        id="tool-${u}"
+        data-tool-name="${d}"
+        ${g(p)}
       />
-      <label for="tool-${escapeHtml(toolName)}">${escapeHtml(toolName)}</label>
+      <label for="tool-${g(F(c))}">${g(F(c))}</label>
     </div>
-  `
-    )
-    .join("");
-}
-
-async function updateEnabledTools() {
-  const checkboxes = document.querySelectorAll('.tool-item input[type="checkbox"]');
-  const enabledTools = Array.from(checkboxes)
-    .filter((cb) => cb.checked)
-    .map((cb) => cb.getAttribute("data-tool-name"));
-
-  try {
-    const response = await fetch("/v1/enabled-tools", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(enabledTools),
-    });
-
-    if (response.ok) {
-      addMessage(`✓ Successfully updated enabled tools`);
-      await loadTools(); // Reload to show updated state
-    } else {
-      const data = await response.json();
-      const errorMsg = data.error?.message || response.statusText;
-      addMessage(`✗ Failed to update tools: ${errorMsg}`);
-    }
-  } catch (error) {
-    addMessage(`✗ Error updating tools: ${error.message}`);
-  }
-}
-
-const updateToolsBtn = document.getElementById("updateToolsBtn");
-if (updateToolsBtn) {
-  updateToolsBtn.addEventListener("click", updateEnabledTools);
-}
-
-// Todo List Management
-function getStatusIcon(status) {
-  switch (status) {
-    case "Pending":
-      return "⏳";
-    case "InProgress":
-      return "🔄";
-    case "Completed":
-      return "✅";
-    default:
-      return "❓";
-  }
-}
-
-function getPriorityIcon(priority) {
-  switch (priority) {
-    case "High":
-      return "🔴";
-    case "Medium":
-      return "🟡";
-    case "Low":
-      return "🟢";
-    default:
-      return "⚪";
-  }
-}
-
-function getStatusClass(status) {
-  switch (status) {
-    case "Pending":
-      return "pending";
-    case "InProgress":
-      return "in-progress";
-    case "Completed":
-      return "completed";
-    default:
-      return "";
-  }
-}
-
-function renderTodoList(todoData) {
-  const todoListDiv = document.getElementById("todoList");
-  if (!todoListDiv) return;
-
-  const todos = todoData.todos || [];
-
-  if (todos.length === 0) {
-    todoListDiv.innerHTML = '<div class="no-todos">No todos yet</div>';
-    return;
-  }
-
-  // Count todos by status
-  const statusCounts = {
-    Pending: 0,
-    InProgress: 0,
-    Completed: 0,
-  };
-
-  todos.forEach((todo) => {
-    if (statusCounts.hasOwnProperty(todo.status)) {
-      statusCounts[todo.status]++;
-    }
-  });
-
-  // Build summary text
-  const summaryParts = [`Total: ${todos.length}`];
-  if (statusCounts.Completed > 0)
-    summaryParts.push(`✅ Completed: ${statusCounts.Completed}`);
-  if (statusCounts.InProgress > 0)
-    summaryParts.push(`🔄 In Progress: ${statusCounts.InProgress}`);
-  if (statusCounts.Pending > 0)
-    summaryParts.push(`⏳ Pending: ${statusCounts.Pending}`);
-
-  const summaryText = summaryParts.join(" | ");
-
-  // Render todos
-  const todoItems = todos
-    .map(
-      (todo, index) => `
-    <div class="todo-item ${getStatusClass(todo.status)}">
+  `}]);return k(_,"innerHTML",f(a,"join",[""])),v()}function to(t){let e=t._0;if(e.$tag===1){let o=e._0;if(!j(o,z))return new h(new C(o))}else{let o=e._0,s=M(()=>{let l=P("document");return f(l,"getElementById",["toolsList"])}),r;if(s.$tag===1)r=s._0;else return s;let a=M(()=>{let l=`<div class="no-modules">Error: ${g(F($(o,"message")))}</div>`;return k(r,"innerHTML",l)});if(a.$tag===1)a._0;else return a;let i=M(()=>{let l=`✗ Failed to load tools: ${g($(o,"message"))}`;return G(l,v())});if(i.$tag===1)i._0;else return i}return new h(new C(v()))}function je(t){let n=t;for(;;){let e=n;if(e.$tag===0){let o=e._0,s=M(()=>(we.val=o,we.val));if(s.$tag===1)s._0;else return s;let r=M(()=>Fs(o));if(r.$tag===1)r._0;else return r;return new h(new C(z))}else{let _=e,o=_._2,s=_._1,r=_._0,a=!y($(r,"ok"));if(y(a)){let m=P("Error"),u=`Failed to load tools: ${g($(r,"statusText"))}`,d=Ae(Rt(m,[u])),p;if(d.$tag===1)p=d._0;else return d;return new h(new C(p))}let i=q(()=>f(r,"json",[]),m=>{let u;t:{let d=je(new Wn(m)),p;if(d.$tag===1)p=d._0;else{u=d._0;break t}let b=p;if(b.$tag===1){let S=b._0;s(S);return}else return}o(u)},o),l;if(i.$tag===1)l=i._0;else return i;let c=l;if(c.$tag===1){let u=c._0;n=new Wn(u);continue}else return new h(R)}}}function Yo(){return bt((t,n)=>{let e=ft((o,s)=>{let r=M(()=>{let u=P("document");return f(u,"getElementById",["toolsList"])}),a;if(r.$tag===1)a=r._0;else return r;let i=M(()=>k(a,"innerHTML",'<div class="loading">Loading tools...</div>'));if(i.$tag===1)i._0;else return i;let l=q(()=>{let u=P("fetch");return at(u,["/v1/tools"])},u=>{let d;t:{let p=je(new Kn(u,o,s)),b;if(p.$tag===1)b=p._0;else{d=p._0;break t}let w=b;if(w.$tag===1){let T=w._0;o(T);return}else return}s(d)},s),c;if(l.$tag===1)c=l._0;else return l;let m=c;if(m.$tag===1){let d=m._0;return je(new Kn(d,o,s))}else return new h(R)},o=>{let s;t:{let r=to(new Xn(o)),a;if(r.$tag===1)a=r._0;else{s=r._0;break t}let i=a;if(i.$tag===1){let c=i._0;t(c);return}else return}n(s)},n),_;if(e.$tag===1)_=e._0;else return e;if(_===void 0)return new h(R);{let s=_;return to(new Xn(s))}})}function no(t){let e=t._0;if(e.$tag===1){let o=e._0;if(!j(o,z))return new h(new C(o))}else{let o=e._0,s=M(()=>{let r=`✗ Error updating tools: ${g($(o,"message"))}`;return G(r,v())});if(s.$tag===1)s._0;else return s}return new h(new C(v()))}function pn(t){let n=t;t:for(;;){let e=n;switch(e.$tag){case 0:return new h(new C(z));case 1:{n=new Yn(void 0);continue t}case 2:{let _=e,o=_._1,s=_._0,r=V(lt($(s,"error"),"message"),()=>$(o,"statusText")),a=M(()=>{let i=`✗ Failed to update tools: ${g(r)}`;return G(i,v())});if(a.$tag===1)a._0;else return a;n=new Yn(void 0);continue t}default:{let _=e,o=_._2,s=_._1,r=_._0;if(y($(r,"ok"))){let a=M(()=>G("✓ Successfully updated enabled tools",v()));if(a.$tag===1)a._0;else return a;let i=q(()=>Yo(),m=>{let u;n:{let d=pn(new Zn(m)),p;if(d.$tag===1)p=d._0;else{u=d._0;break n}let b=p;if(b.$tag===1){let S=b._0;s(S);return}else return}o(u)},o),l;if(i.$tag===1)l=i._0;else return i;let c=l;if(c.$tag===1){let u=c._0;n=new Zn(u);continue t}else return new h(R)}else{let a=q(()=>f(r,"json",[]),c=>{let m;n:{let u=pn(new te(c,r)),d;if(u.$tag===1)d=u._0;else{m=u._0;break n}let p=d;if(p.$tag===1){let w=p._0;s(w);return}else return}o(m)},o),i;if(a.$tag===1)i=a._0;else return a;let l=i;if(l.$tag===1){let m=l._0;n=new te(m,r);continue t}else return new h(R)}}}}}function Gs(){return bt((t,n)=>{let e=M(()=>{let i=P("document");return f(i,"querySelectorAll",['.tool-item input[type="checkbox"]'])}),_;if(e.$tag===1)_=e._0;else return e;let o=M(()=>{let i=f(P("Array"),"from",[_]),c=f(i,"filter",[u=>$(u,"checked")]);return f(c,"map",[u=>f(u,"getAttribute",["data-tool-name"])])}),s;if(o.$tag===1)s=o._0;else return o;let r=ft((i,l)=>{let c=q(()=>{let d=P("fetch"),p="/v1/enabled-tools",w={_0:"method",_1:"POST"},S="application/json";return at(d,[p,L(new B([w,{_0:"headers",_1:L(new B([{_0:"Content-Type",_1:S}],1))},{_0:"body",_1:f(P("JSON"),"stringify",[s])}],3))])},d=>{let p;t:{let b=pn(new ne(d,i,l)),w;if(b.$tag===1)w=b._0;else{p=b._0;break t}let S=w;if(S.$tag===1){let D=S._0;i(D);return}else return}l(p)},l),m;if(c.$tag===1)m=c._0;else return c;let u=m;if(u.$tag===1){let p=u._0;return pn(new ne(p,i,l))}else return new h(R)},i=>{let l;t:{let c=no(new ee(i)),m;if(c.$tag===1)m=c._0;else{l=c._0;break t}let u=m;if(u.$tag===1){let p=u._0;t(p);return}else return}n(l)},n),a;if(r.$tag===1)a=r._0;else return r;if(a===void 0)return new h(R);{let l=a;return no(new ee(l))}})}function Bs(t){return j(t,"Pending")?"⏳":j(t,"InProgress")?"🔄":j(t,"Completed")?"✅":"❓"}function Ls(t){return j(t,"High")?"🔴":j(t,"Medium")?"🟡":j(t,"Low")?"🟢":"⚪"}function Ds(t){return j(t,"Pending")?"pending":j(t,"InProgress")?"in-progress":j(t,"Completed")?"completed":""}function Vs(t){let n=P("document"),_=f(n,"getElementById",["todoList"]),o=!y(_);if(y(o))return v();let s=V($(t,"todos"),()=>[]),r=j($(s,"length"),0);if(y(r))return k(_,"innerHTML",'<div class="no-todos">No todos yet</div>'),v();let a=L(new B([{_0:"Pending",_1:0},{_0:"InProgress",_1:0},{_0:"Completed",_1:0}],3));f(s,"forEach",[E=>(y(f(a,"hasOwnProperty",[$(E,"status")]))&&(pt(a,$(E,"status")),k(a,g($(E,"status")),Wo(pt(a,$(E,"status")),1))),v())]);let l=`Total: ${g($(s,"length"))}`,c=[l],m=St($(a,"Completed"))>0;if(y(m)){let E=`✅ Completed: ${g($(a,"Completed"))}`;f(c,"push",[E])}let u=St($(a,"InProgress"))>0;if(y(u)){let E=`🔄 In Progress: ${g($(a,"InProgress"))}`;f(c,"push",[E])}let d=St($(a,"Pending"))>0;if(y(d)){let E=`⏳ Pending: ${g($(a,"Pending"))}`;f(c,"push",[E])}let b=f(c,"join",[" | "]),S=f(s,"map",[(E,ct)=>{let it=g(Ds($(E,"status"))),yt=g(Bs($(E,"status"))),gt=g(Ls($(E,"priority"))),x=g(F($(E,"id"))),_t=g(F($(E,"content"))),vt;return y($(E,"notes"))?vt=`<div class="todo-notes">📝 ${g(F($(E,"notes")))}</div>`:vt="",`
+    <div class="todo-item ${it}">
       <div class="todo-header">
-        <span class="todo-status-icon">${getStatusIcon(todo.status)}</span>
-        <span class="todo-priority-icon">${getPriorityIcon(todo.priority)}</span>
-        <span class="todo-id">[${escapeHtml(todo.id)}]</span>
-        <span class="todo-content">${escapeHtml(todo.content)}</span>
+        <span class="todo-status-icon">${yt}</span>
+        <span class="todo-priority-icon">${gt}</span>
+        <span class="todo-id">[${x}]</span>
+        <span class="todo-content">${_t}</span>
       </div>
-      ${todo.notes ? `<div class="todo-notes">📝 ${escapeHtml(todo.notes)}</div>` : ""}
+      ${g(vt)}
     </div>
-  `
-    )
-    .join("");
-
-  todoListDiv.innerHTML = `
-    ${todoItems}
-    <div class="todo-summary">📊 ${summaryText}</div>
-  `;
-}
-
-function updateTodoList(todoData) {
-  currentTodos = todoData;
-  renderTodoList(todoData);
-}
-
-// System Prompt Management
-async function loadSystemPrompt() {
-  try {
-    const response = await fetch("/v1/system-prompt");
-
-    if (!response.ok) {
-      throw new Error(`Failed to load system prompt: ${response.statusText}`);
-    }
-
-    const systemPrompt = await response.json();
-    const systemPromptInput = document.getElementById("systemPromptInput");
-    if (systemPromptInput) {
-      systemPromptInput.value = systemPrompt || "";
-    }
-  } catch (error) {
-    addMessage(`✗ Failed to load system prompt: ${error.message}`);
-  }
-}
-
-async function saveSystemPrompt() {
-  const systemPromptInput = document.getElementById("systemPromptInput");
-  const systemPrompt = systemPromptInput.value.trim();
-
-  try {
-    const response = await fetch("/v1/system-prompt", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(systemPrompt || null),
-    });
-
-    if (response.ok) {
-      addMessage(`✓ Successfully saved system prompt`);
-    } else {
-      const data = await response.json();
-      const errorMsg = data.error?.message || response.statusText;
-      addMessage(`✗ Failed to save system prompt: ${errorMsg}`);
-    }
-  } catch (error) {
-    addMessage(`✗ Error saving system prompt: ${error.message}`);
-  }
-}
-
-async function clearSystemPrompt() {
-  try {
-    const response = await fetch("/v1/system-prompt", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(null),
-    });
-
-    if (response.ok) {
-      const systemPromptInput = document.getElementById("systemPromptInput");
-      if (systemPromptInput) {
-        systemPromptInput.value = "";
-      }
-      addMessage(`✓ Successfully cleared system prompt`);
-    } else {
-      const data = await response.json();
-      const errorMsg = data.error?.message || response.statusText;
-      addMessage(`✗ Failed to clear system prompt: ${errorMsg}`);
-    }
-  } catch (error) {
-    addMessage(`✗ Error clearing system prompt: ${error.message}`);
-  }
-}
-
-const saveSystemPromptBtn = document.getElementById("saveSystemPromptBtn");
-if (saveSystemPromptBtn) {
-  saveSystemPromptBtn.addEventListener("click", saveSystemPrompt);
-}
-
-const clearSystemPromptBtn = document.getElementById("clearSystemPromptBtn");
-if (clearSystemPromptBtn) {
-  clearSystemPromptBtn.addEventListener("click", clearSystemPrompt);
-}
-
-// Pretty-print utilities based on cmd/jsonl2md formatting logic
-function escapeHtml(text) {
-  const div = document.createElement("div");
-  div.textContent = text;
-  return div.innerHTML;
-}
-
-function formatTimestamp(timestamp) {
-  if (!timestamp) return "";
-  const date = new Date(timestamp);
-  return date.toLocaleTimeString();
-}
-
-function formatToolCallArguments(name, args) {
-  if (args.path) {
-    return `<span class="tool-name">&lt;${name} path="${escapeHtml(
-      args.path
-    )}"&gt;</span>`;
-  } else if (args.command) {
-    return `<span class="tool-name">&lt;${name} command="${escapeHtml(
-      args.command
-    )}"&gt;</span>`;
-  } else {
-    return `<span class="tool-name">&lt;${name}&gt;</span>`;
-  }
-}
-
-function formatMessageRole(message) {
-  if (message.role === "user") return "User";
-  if (message.role === "assistant") return "Assistant";
-  if (message.role === "system") return "System";
-  if (message.role === "tool") return "Tool";
-  return message.role;
-}
-
-function extractMessageContent(message) {
-  if (typeof message.content === "string") {
-    return message.content;
-  }
-  if (Array.isArray(message.content)) {
-    return message.content
-      .filter((part) => part.type === "text")
-      .map((part) => part.text)
-      .join("");
-  }
-  return "";
-}
-
-function formatLogEntry(data) {
-  const desc = data.desc || {};
-  const timestamp = data.time ? formatTimestamp(data.time) : "";
-
-  // Handle different message types
-  switch (desc.msg) {
-    case "ModelLoaded": {
-      const modelName = Array.isArray(desc.name) ? desc.name[0] : desc.name;
-      return `
+  `}]),D=f(S,"join",[""]),W=`
+    ${g(D)}
+    <div class="todo-summary">📊 ${g(b)}</div>
+  `;return k(_,"innerHTML",W),v()}function Os(t){return Pe.val=t,Pe.val,Vs(t),v()}function eo(t){let e=t._0;if(e.$tag===1){let o=e._0;if(!j(o,z))return new h(new C(o))}else{let o=e._0,s=M(()=>{let r=`✗ Failed to load system prompt: ${g($(o,"message"))}`;return G(r,v())});if(s.$tag===1)s._0;else return s}return new h(new C(v()))}function Ee(t){let n=t;for(;;){let e=n;if(e.$tag===0){let o=e._0,s=M(()=>{let a=P("document");return f(a,"getElementById",["systemPromptInput"])}),r;if(s.$tag===1)r=s._0;else return s;if(y(r)){let a=M(()=>k(r,"value",V(o,()=>"")));if(a.$tag===1)a._0;else return a}return new h(new C(z))}else{let _=e,o=_._2,s=_._1,r=_._0,a=!y($(r,"ok"));if(y(a)){let m=P("Error"),u=`Failed to load system prompt: ${g($(r,"statusText"))}`,d=Ae(Rt(m,[u])),p;if(d.$tag===1)p=d._0;else return d;return new h(new C(p))}let i=q(()=>f(r,"json",[]),m=>{let u;t:{let d=Ee(new oe(m)),p;if(d.$tag===1)p=d._0;else{u=d._0;break t}let b=p;if(b.$tag===1){let S=b._0;s(S);return}else return}o(u)},o),l;if(i.$tag===1)l=i._0;else return i;let c=l;if(c.$tag===1){let u=c._0;n=new oe(u);continue}else return new h(R)}}}function xs(){return bt((t,n)=>{let e=ft((o,s)=>{let r=q(()=>{let l=P("fetch");return at(l,["/v1/system-prompt"])},l=>{let c;t:{let m=Ee(new _e(l,o,s)),u;if(m.$tag===1)u=m._0;else{c=m._0;break t}let d=u;if(d.$tag===1){let b=d._0;o(b);return}else return}s(c)},s),a;if(r.$tag===1)a=r._0;else return r;let i=a;if(i.$tag===1){let c=i._0;return Ee(new _e(c,o,s))}else return new h(R)},o=>{let s;t:{let r=eo(new re(o)),a;if(r.$tag===1)a=r._0;else{s=r._0;break t}let i=a;if(i.$tag===1){let c=i._0;t(c);return}else return}n(s)},n),_;if(e.$tag===1)_=e._0;else return e;if(_===void 0)return new h(R);{let s=_;return eo(new re(s))}})}function oo(t){let e=t._0;if(e.$tag===1){let o=e._0;if(!j(o,z))return new h(new C(o))}else{let o=e._0,s=M(()=>{let r=`✗ Error saving system prompt: ${g($(o,"message"))}`;return G(r,v())});if(s.$tag===1)s._0;else return s}return new h(new C(v()))}function Ce(t){let n=t;t:for(;;){let e=n;switch(e.$tag){case 0:return new h(new C(z));case 1:{let _=e,o=_._1,s=_._0,r=V(lt($(s,"error"),"message"),()=>$(o,"statusText")),a=M(()=>{let i=`✗ Failed to save system prompt: ${g(r)}`;return G(i,v())});if(a.$tag===1)a._0;else return a;n=new se(void 0);continue t}default:{let _=e,o=_._2,s=_._1,r=_._0;if(y($(r,"ok"))){let a=M(()=>G("✓ Successfully saved system prompt",v()));if(a.$tag===1)a._0;else return a;n=new se(void 0);continue t}else{let a=q(()=>f(r,"json",[]),c=>{let m;n:{let u=Ce(new ae(c,r)),d;if(u.$tag===1)d=u._0;else{m=u._0;break n}let p=d;if(p.$tag===1){let w=p._0;s(w);return}else return}o(m)},o),i;if(a.$tag===1)i=a._0;else return a;let l=i;if(l.$tag===1){let m=l._0;n=new ae(m,r);continue t}else return new h(R)}}}}}function Is(){return bt((t,n)=>{let e=M(()=>{let i=P("document");return f(i,"getElementById",["systemPromptInput"])}),_;if(e.$tag===1)_=e._0;else return e;let o=M(()=>f($(_,"value"),"trim",[])),s;if(o.$tag===1)s=o._0;else return o;let r=ft((i,l)=>{let c=q(()=>{let d=P("fetch"),p="/v1/system-prompt",w={_0:"method",_1:"POST"},S="application/json";return at(d,[p,L(new B([w,{_0:"headers",_1:L(new B([{_0:"Content-Type",_1:S}],1))},{_0:"body",_1:f(P("JSON"),"stringify",[V(s,()=>ht)])}],3))])},d=>{let p;t:{let b=Ce(new ie(d,i,l)),w;if(b.$tag===1)w=b._0;else{p=b._0;break t}let S=w;if(S.$tag===1){let D=S._0;i(D);return}else return}l(p)},l),m;if(c.$tag===1)m=c._0;else return c;let u=m;if(u.$tag===1){let p=u._0;return Ce(new ie(p,i,l))}else return new h(R)},i=>{let l;t:{let c=oo(new ce(i)),m;if(c.$tag===1)m=c._0;else{l=c._0;break t}let u=m;if(u.$tag===1){let p=u._0;t(p);return}else return}n(l)},n),a;if(r.$tag===1)a=r._0;else return r;if(a===void 0)return new h(R);{let l=a;return oo(new ce(l))}})}function _o(t){let e=t._0;if(e.$tag===1){let o=e._0;if(!j(o,z))return new h(new C(o))}else{let o=e._0,s=M(()=>{let r=`✗ Error clearing system prompt: ${g($(o,"message"))}`;return G(r,v())});if(s.$tag===1)s._0;else return s}return new h(new C(v()))}function Re(t){let n=t;t:for(;;){let e=n;switch(e.$tag){case 0:return new h(new C(z));case 1:{let _=e,o=_._1,s=_._0,r=V(lt($(s,"error"),"message"),()=>$(o,"statusText")),a=M(()=>{let i=`✗ Failed to clear system prompt: ${g(r)}`;return G(i,v())});if(a.$tag===1)a._0;else return a;n=new le(void 0);continue t}default:{let _=e,o=_._2,s=_._1,r=_._0;if(y($(r,"ok"))){let a=M(()=>{let c=P("document");return f(c,"getElementById",["systemPromptInput"])}),i;if(a.$tag===1)i=a._0;else return a;if(y(i)){let c=M(()=>k(i,"value",""));if(c.$tag===1)c._0;else return c}let l=M(()=>G("✓ Successfully cleared system prompt",v()));if(l.$tag===1)l._0;else return l;n=new le(void 0);continue t}else{let a=q(()=>f(r,"json",[]),c=>{let m;n:{let u=Re(new ue(c,r)),d;if(u.$tag===1)d=u._0;else{m=u._0;break n}let p=d;if(p.$tag===1){let w=p._0;s(w);return}else return}o(m)},o),i;if(a.$tag===1)i=a._0;else return a;let l=i;if(l.$tag===1){let m=l._0;n=new ue(m,r);continue t}else return new h(R)}}}}}function Ns(){return bt((t,n)=>{let e=ft((o,s)=>{let r=q(()=>{let l=P("fetch"),c="/v1/system-prompt",u={_0:"method",_1:"POST"},d="application/json";return at(l,[c,L(new B([u,{_0:"headers",_1:L(new B([{_0:"Content-Type",_1:d}],1))},{_0:"body",_1:f(P("JSON"),"stringify",[ht])}],3))])},l=>{let c;t:{let m=Re(new me(l,o,s)),u;if(m.$tag===1)u=m._0;else{c=m._0;break t}let d=u;if(d.$tag===1){let b=d._0;o(b);return}else return}s(c)},s),a;if(r.$tag===1)a=r._0;else return r;let i=a;if(i.$tag===1){let c=i._0;return Re(new me(c,o,s))}else return new h(R)},o=>{let s;t:{let r=_o(new $e(o)),a;if(r.$tag===1)a=r._0;else{s=r._0;break t}let i=a;if(i.$tag===1){let c=i._0;t(c);return}else return}n(s)},n),_;if(e.$tag===1)_=e._0;else return e;if(_===void 0)return new h(R);{let s=_;return _o(new $e(s))}})}function As(t){let n=!y(t);if(y(n))return"";let e=Rt(P("Date"),[t]);return f(e,"toLocaleTimeString",[])}function qs(t,n){return y($(n,"path"))?`<span class="tool-name">&lt;${g(t)} path="${g(F($(n,"path")))}"&gt;</span>`:y($(n,"command"))?`<span class="tool-name">&lt;${g(t)} command="${g(F($(n,"command")))}"&gt;</span>`:`<span class="tool-name">&lt;${g(t)}&gt;</span>`}function zs(t){let n=V($(t,"desc"),()=>L(new B([],0))),e;y($(t,"time"))?e=As($(t,"time")):e="";let _=$(n,"msg");if(j(_,"ModelLoaded")){let s=y(f(P("Array"),"isArray",[$(n,"name")]))?pt($(n,"name"),0):$(n,"name"),r;return y(e)?r=`<span class="timestamp">${g(e)}</span>`:r="",`
         <div class="log-entry model-loaded">
           <div class="log-header">
             <span class="log-type">System Information</span>
-            ${timestamp ? `<span class="timestamp">${timestamp}</span>` : ""}
+            ${g(r)}
           </div>
-          <div class="log-content">Model: ${escapeHtml(modelName)}</div>
+          <div class="log-content">Model: ${g(F(s))}</div>
         </div>
-      `;
-    }
-
-    case "UserMessage": {
-      const content = desc.content.trim();
-      const firstLine = content.split("\n").find((line) => line.trim());
-      const title = firstLine ? `User: ${firstLine}` : "User";
-
-      return `
+      `}else if(j(_,"UserMessage")){let r=f($(n,"content"),"trim",[]),i=f(r,"split",[`
+`]),c=f(i,"find",[b=>f(b,"trim",[])]),m;y(c)?m=`User: ${g(c)}`:m="User";let u=g(F(m)),d;return y(e)?d=`<span class="timestamp">${g(e)}</span>`:d="",`
         <div class="log-entry message-added">
           <div class="log-header">
-            <span class="log-type">${escapeHtml(title)}</span>
-            ${timestamp ? `<span class="timestamp">${timestamp}</span>` : ""}
+            <span class="log-type">${u}</span>
+            ${g(d)}
           </div>
           <div class="log-content">
             <details open>
               <summary>Show content</summary>
-              <pre>${escapeHtml(content)}</pre>
+              <pre>${g(F(r))}</pre>
             </details>
           </div>
         </div>
-      `;
-    }
-
-    case "SystemPromptSet": {
-      // Don't render system prompt messages in the UI
-      return "";
-    }
-
-    case "AssistantMessage": {
-      const content = (desc.content || "").trim();
-      const firstLine = content.split("\n").find((line) => line.trim());
-      const title = firstLine ? `Assistant: ${firstLine}` : "Assistant";
-
-      let toolCallsHtml = "";
-      if (desc.tool_calls && desc.tool_calls.length > 0) {
-        toolCallsHtml = desc.tool_calls
-          .map((toolCall) => {
-            const args = JSON.parse(toolCall.function.arguments || "{}");
-            return `
+      `}else{if(j(_,"SystemPromptSet"))return"";if(j(_,"AssistantMessage")){let i=f(V($(n,"content"),()=>""),"trim",[]),c=f(i,"split",[`
+`]),u=f(c,"find",[E=>f(E,"trim",[])]),d;y(u)?d=`Assistant: ${g(u)}`:d="Assistant";let b="";if(y(Z($(n,"tool_calls"),()=>At($(n,"tool_calls"),"length")>0))){let E=$(n,"tool_calls"),it=f(E,"map",[gt=>{let x=f(P("JSON"),"parse",[V($($(gt,"function"),"arguments"),()=>"{}")]);return`
             <div class="tool-call">
               <div class="tool-header">
-                ${formatToolCallArguments(toolCall.function.name, args)}
+                ${g(qs($($(gt,"function"),"name"),x))}
               </div>
               <details>
                 <summary>Show arguments</summary>
-                <pre class="tool-args">${escapeHtml(
-                  JSON.stringify(args, null, 2)
-                )}</pre>
+                <pre class="tool-args">${g(F(f(P("JSON"),"stringify",[x,ht,2])))}</pre>
               </details>
             </div>
-          `;
-          })
-          .join("");
-      }
-
-      return `
-        <div class="log-entry request-completed">
-          <div class="log-header">
-            <span class="log-type">${escapeHtml(title)}</span>
-            ${timestamp ? `<span class="timestamp">${timestamp}</span>` : ""}
-          </div>
-          ${
-            content
-              ? `<div class="log-content">
+          `}]);b=f(it,"join",[""])}let w=g(F(d)),S;y(e)?S=`<span class="timestamp">${g(e)}</span>`:S="";let T=g(S),D;return y(i)?D=`<div class="log-content">
                   <details open>
                     <summary>Show content</summary>
-                    <pre>${escapeHtml(content)}</pre>
+                    <pre>${g(F(i))}</pre>
                   </details>
-                </div>`
-              : ""
-          }
-          ${toolCallsHtml}
-        </div>
-      `;
-    }
-
-    case "PostToolCall": {
-      // Extract tool name from tool_call structure
-      const toolCall = desc.tool_call;
-      const name = toolCall && toolCall.function ? toolCall.function.name : (desc.name || "unknown");
-      const text = desc.rendered || desc.text || "";
-      const hasError = desc.error !== undefined;
-      const hasResult = desc.result !== undefined;
-
-      let titlePrefix = "Tool call result";
-      if (hasError) {
-        titlePrefix = "❌ Tool call error";
-      }
-
-      let titleSuffix = `&lt;${name}&gt;`;
-      if (hasResult && desc.result) {
-        const result = desc.result;
-        // Handle Result type: [operation_type, value] for tools like todo, execute_command
-        const resultValue = Array.isArray(result) && result.length > 1 ? result[1] : result;
-        if (
-          name === "execute_command" &&
-          resultValue &&
-          resultValue.command
-        ) {
-          titleSuffix = `&lt;${name} command="${escapeHtml(
-            resultValue.command
-          )}"&gt;`;
-          if (resultValue.status !== 0) {
-            titlePrefix = "❌ Tool call error";
-          }
-        } else if (resultValue && resultValue.path) {
-          titleSuffix = `&lt;${name} path="${escapeHtml(resultValue.path)}"&gt;`;
-        }
-      } else if (hasError && desc.error) {
-        // Error information is in desc.error
-        const errorValue = Array.isArray(desc.error) && desc.error.length > 1 ? desc.error[1] : desc.error;
-        // Error details are already in titlePrefix
-      }
-
-      return `
-        <div class="log-entry post-tool-call ${hasError ? "error" : ""}">
+                </div>`:D="",`
+        <div class="log-entry request-completed">
           <div class="log-header">
-            <span class="log-type">${titlePrefix}: ${titleSuffix}</span>
-            ${timestamp ? `<span class="timestamp">${timestamp}</span>` : ""}
+            <span class="log-type">${w}</span>
+            ${T}
+          </div>
+          ${g(D)}
+          ${g(b)}
+        </div>
+      `}else if(j(_,"PostToolCall")){let l=$(n,"tool_call"),c=y(Z(l,()=>$(l,"function")))?$($(l,"function"),"name"):V($(n,"name"),()=>"unknown"),m=V(V($(n,"rendered"),()=>$(n,"text")),()=>""),d=!j($(n,"error"),v()),b=!j($(n,"result"),v()),S="Tool call result";y(d)&&(S="❌ Tool call error");let D=`&lt;${g(c)}&gt;`;if(y(Z(b,()=>$(n,"result")))){let x=$(n,"result"),_t=y(Z(f(P("Array"),"isArray",[x]),()=>At(x,"length")>1))?pt(x,1):x,Tt=j(c,"execute_command");if(y(Z(Z(Tt,()=>_t),()=>$(_t,"command")))){D=`&lt;${g(c)} command="${g(F($(_t,"command")))}"&gt;`;let yn=!j($(_t,"status"),0);y(yn)&&(S="❌ Tool call error")}else y(Z(_t,()=>$(_t,"path")))&&(D=`&lt;${g(c)} path="${g(F($(_t,"path")))}"&gt;`)}else y(Z(d,()=>$(n,"error")))&&(y(Z(f(P("Array"),"isArray",[$(n,"error")]),()=>At($(n,"error"),"length")>1))?pt($(n,"error"),1):$(n,"error"));let W;y(d)?W="error":W="";let E=g(W),ct=g(S),it=g(D),yt;return y(e)?yt=`<span class="timestamp">${g(e)}</span>`:yt="",`
+        <div class="log-entry post-tool-call ${E}">
+          <div class="log-header">
+            <span class="log-type">${ct}: ${it}</span>
+            ${g(yt)}
           </div>
           <div class="log-content">
             <details open>
               <summary>Output</summary>
-              <pre class="tool-output">${escapeHtml(text)}</pre>
+              <pre class="tool-output">${g(F(m))}</pre>
             </details>
           </div>
         </div>
-      `;
-    }
-
-    default:
-      return `
+      `}else{let l=g(F(V($(n,"msg"),()=>"Unknown"))),c;return y(e)?c=`<span class="timestamp">${g(e)}</span>`:c="",`
         <div class="log-entry generic">
           <div class="log-header">
-            <span class="log-type">${escapeHtml(desc.msg || "Unknown")}</span>
-            ${timestamp ? `<span class="timestamp">${timestamp}</span>` : ""}
+            <span class="log-type">${l}</span>
+            ${g(c)}
           </div>
           <div class="log-content">
             <details>
               <summary>Show details</summary>
-              <pre>${escapeHtml(JSON.stringify(desc, null, 2))}</pre>
+              <pre>${g(F(f(P("JSON"),"stringify",[n,ht,2])))}</pre>
             </details>
           </div>
         </div>
-      `;
-  }
-}
-
-function addMessage(text, type = "info") {
-  const msg = document.createElement("div");
-  msg.className = "message";
-  const time = new Date().toLocaleTimeString();
-  msg.innerHTML = `<span class="time">[${time}]</span> ${text}`;
-  messagesDiv.appendChild(msg);
-  messagesDiv.scrollTop = messagesDiv.scrollHeight;
-}
-
-function connect() {
-  eventSource = new EventSource("/v1/events");
-
-  eventSource.onopen = () => {
-    statusDiv.textContent = "Status: Connected";
-    statusDiv.style.color = "green";
-    addMessage("✓ Connected to server");
-  };
-
-  eventSource.addEventListener(
-    "maria.queued_messages.synchronized",
-    (event) => {
-      const data = JSON.parse(event.data);
-      if (!Array.isArray(data)) {
-        console.error(
-          "Expected array for maria.queued_messages.synchronized event, got:",
-          data
-        );
-        return;
-      }
-      queuedMessages = data;
-      updateQueueDisplay();
-      addMessage(`✓ Queue synchronized: ${queuedMessages.length} message(s)`);
-    }
-  );
-
-  eventSource.addEventListener("maria", (event) => {
-    const data = JSON.parse(event.data);
-    const desc = data.desc || {};
-
-    console.log("Received maria event:", desc);
-
-    if (desc.msg === "TokenCounted") {
-      // There are too many of these events; ignore them to reduce noise
-      return;
-    }
-
-    // Update task status based on events
-    if (desc.msg === "PreConversation") {
-      updateTaskStatus(true);
-    } else if (desc.msg === "PostConversation" || desc.msg === "Failed" || desc.msg === "Cancelled") {
-      updateTaskStatus(false);
-    }
-
-    // Handle PostToolCall event for todo tool (only on success, not error)
-    if (desc.msg === "PostToolCall" && desc.tool_call && !desc.error) {
-      const toolName = desc.tool_call.function ? desc.tool_call.function.name : null;
-      if (toolName === "todo" && desc.result) {
-        // Result format: ["Read"|"Write", {...}]
-        if (Array.isArray(desc.result) && desc.result.length === 2) {
-          const operation = desc.result[0]; // "Read" or "Write"
-          const todoData = desc.result[1];
-          // Check if the result contains a todo list structure
-          if (todoData && todoData.todos) {
-            updateTodoList(todoData);
-          }
-        }
-      }
-    }
-
-    // Handle queue events
-    if (desc.msg === "MessageQueued") {
-      queuedMessages.push({
-        id: desc.message ? desc.message.id : data.id,
-        message: desc.message,
-      });
-      updateQueueDisplay();
-    } else if (desc.msg === "MessageUnqueued") {
-      const unqueuedId = desc.message ? desc.message.id : data.id;
-      queuedMessages = queuedMessages.filter((item) => item.id !== unqueuedId);
-      updateQueueDisplay();
-    }
-
-    const formattedHtml = formatLogEntry(data);
-    const logDiv = document.createElement("div");
-    logDiv.innerHTML = formattedHtml;
-    messagesDiv.appendChild(logDiv);
-    messagesDiv.scrollTop = messagesDiv.scrollHeight;
-  });
-
-  eventSource.onerror = (error) => {
-    statusDiv.textContent = "Status: Error/Disconnected";
-    statusDiv.style.color = "red";
-    addMessage("✗ Connection error");
-  };
-}
-
-sendBtn.addEventListener("click", async () => {
-  const message = messageInput.value.trim();
-  if (!message) {
-    addMessage("⚠ Please enter a message");
-    return;
-  }
-
-  try {
-    const response = await fetch("/v1/message", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        message: {
-          role: "user",
-          content: message,
-        },
-      }),
-    });
-
-    if (response.ok) {
-      addMessage(`✓ Sent: ${message}`);
-      messageInput.value = "";
-    } else {
-      addMessage(`✗ Failed to send message: ${response.statusText}`);
-    }
-  } catch (error) {
-    addMessage(`✗ Error: ${error.message}`);
-  }
-});
-
-messageInput.addEventListener("keypress", (e) => {
-  if (e.isComposing) return;
-  if (e.key === "Enter") {
-    sendBtn.click();
-  }
-});
-
-cancelBtn.addEventListener("click", async () => {
-  if (!isTaskRunning) {
-    return;
-  }
-
-  try {
-    const response = await fetch("/v1/cancel", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (response.ok) {
-      addMessage("✓ Task cancellation requested");
-      updateTaskStatus(false);
-    } else {
-      const data = await response.json();
-      const errorMsg = data.error?.message || response.statusText;
-      addMessage(`✗ Failed to cancel task: ${errorMsg}`);
-    }
-  } catch (error) {
-    addMessage(`✗ Error cancelling task: ${error.message}`);
-  }
-});
-
-// Auto-connect when DOM is fully loaded
-document.addEventListener("DOMContentLoaded", () => {
-  // Initialize queue panel elements
-  queuePanel = document.getElementById("queuePanel");
-  queueHeader = document.getElementById("queueHeader");
-  queueList = document.getElementById("queueList");
-  queueCount = document.getElementById("queueCount");
-  queueToggle = document.getElementById("queueToggle");
-
-  // Setup queue panel event listener
-  if (queueHeader) {
-    queueHeader.addEventListener("click", toggleQueuePanel);
-  }
-
-  connect();
-  loadModules();
-  loadTools();
-  loadSystemPrompt();
-});
+      `}}}function Hs(){let t=P("EventSource"),n="/v1/events";Et.val=Rt(t,[n]),Et.val;let e=Et.val;k(e,"onopen",()=>{let u=xt.val;k(u,"textContent","Status: Connected");let p=$(xt.val,"style");return k(p,"color","green"),G("✓ Connected to server",v()),v()});let o=Et.val;f(o,"addEventListener",["maria.queued_messages.synchronized",u=>{let d=f(P("JSON"),"parse",[$(u,"data")]),p=!y(f(P("Array"),"isArray",[d]));if(y(p)){let w=P("console");return f(w,"error",["Expected array for maria.queued_messages.synchronized event, got:",d]),v()}st.val=d,st.val,kn();let b=`✓ Queue synchronized: ${g($(st.val,"length"))} message(s)`;return G(b,v()),v()}]);let a=Et.val;f(a,"addEventListener",["maria",u=>{let d=f(P("JSON"),"parse",[$(u,"data")]),p=V($(d,"desc"),()=>L(new B([],0))),b=P("console");f(b,"log",["Received maria event:",p]);let S=$(p,"msg"),D=j(S,"TokenCounted");if(y(D))return v();let W=$(p,"msg"),ct=j(W,"PreConversation");if(y(ct))Se(!0);else{let kt=$(p,"msg"),I=j(kt,"PostConversation");y(V(V(I,()=>{let O=$(p,"msg");return j(O,"Failed")}),()=>{let O=$(p,"msg");return j(O,"Cancelled")}))&&Se(!1)}let it=$(p,"msg"),gt=j(it,"PostToolCall");if(y(Z(Z(gt,()=>$(p,"tool_call")),()=>!y($(p,"error"))))){let kt=y($($(p,"tool_call"),"function"))?$($($(p,"tool_call"),"function"),"name"):ht,I=j(kt,"todo");if(y(Z(I,()=>$(p,"result")))&&y(Z(f(P("Array"),"isArray",[$(p,"result")]),()=>j($($(p,"result"),"length"),2)))){pt($(p,"result"),0);let O=pt($(p,"result"),1);y(Z(O,()=>$(O,"todos")))&&Os(O)}}let x=$(p,"msg"),vt=j(x,"MessageQueued");if(y(vt))f(st.val,"push",[L(new B([{_0:"id",_1:y($(p,"message"))?$($(p,"message"),"id"):$(d,"id")},{_0:"message",_1:$(p,"message")}],2))]),kn();else{let kt=$(p,"msg"),I=j(kt,"MessageUnqueued");if(y(I)){let O=y($(p,"message"))?$($(p,"message"),"id"):$(d,"id"),rt=st.val,H=ut=>!j($(ut,"id"),O);st.val=f(rt,"filter",[H]),st.val,kn()}}let Tt=zs(d),Mt=P("document"),Dt=f(Mt,"createElement",["div"]);return k(Dt,"innerHTML",Tt),f(Ct.val,"appendChild",[Dt]),k(Ct.val,"scrollTop",$(Ct.val,"scrollHeight")),v()}]);let c=Et.val;return k(c,"onerror",u=>{let d=xt.val;k(d,"textContent","Status: Error/Disconnected");let b=$(xt.val,"style");return k(b,"color","red"),G("✗ Connection error",v()),v()}),v()}function ro(t){let e=t._0;if(e.$tag===1){let o=e._0;if(!j(o,z))return new h(new C(o))}else{let o=e._0,s=M(()=>{let r=`✗ Error: ${g($(o,"message"))}`;return G(r,v())});if(s.$tag===1)s._0;else return s}return new h(new C(v()))}function so(t){let n=t,e=n._1,_=n._0;if(y($(_,"ok"))){let o=M(()=>{let r=`✓ Sent: ${g(e)}`;return G(r,v())});if(o.$tag===1)o._0;else return o;let s=M(()=>{let r=tn.val;return k(r,"value","")});if(s.$tag===1)s._0;else return s}else{let o=M(()=>{let s=`✗ Failed to send message: ${g($(_,"statusText"))}`;return G(s,v())});if(o.$tag===1)o._0;else return o}return new h(new C(z))}function ao(t){let e=t._0;if(e.$tag===1){let o=e._0;if(!j(o,z))return new h(new C(o))}else{let o=e._0,s=M(()=>{let r=`✗ Error cancelling task: ${g($(o,"message"))}`;return G(r,v())});if(s.$tag===1)s._0;else return s}return new h(new C(v()))}function Te(t){let n=t;t:for(;;){let e=n;switch(e.$tag){case 0:return new h(new C(z));case 1:{let _=e,o=_._1,s=_._0,r=V(lt($(s,"error"),"message"),()=>$(o,"statusText")),a=M(()=>{let i=`✗ Failed to cancel task: ${g(r)}`;return G(i,v())});if(a.$tag===1)a._0;else return a;n=new de(void 0);continue t}default:{let _=e,o=_._2,s=_._1,r=_._0;if(y($(r,"ok"))){let a=M(()=>G("✓ Task cancellation requested",v()));if(a.$tag===1)a._0;else return a;let i=M(()=>Se(!1));if(i.$tag===1)i._0;else return i;n=new de(void 0);continue t}else{let a=q(()=>f(r,"json",[]),c=>{let m;n:{let u=Te(new pe(c,r)),d;if(u.$tag===1)d=u._0;else{m=u._0;break n}let p=d;if(p.$tag===1){let w=p._0;s(w);return}else return}o(m)},o),i;if(a.$tag===1)i=a._0;else return a;let l=i;if(l.$tag===1){let m=l._0;n=new pe(m,r);continue t}else return new h(R)}}}}}function Zo(t){Et.val=ht;let n=P("document"),e="messages";Ct.val=f(n,"getElementById",[e]);let _=P("document"),o="status";xt.val=f(_,"getElementById",[o]);let s=P("document"),r="messageInput";tn.val=f(s,"getElementById",[r]);let a=P("document"),i="sendBtn";Sn.val=f(a,"getElementById",[i]);let l=P("document"),c="cancelBtn";sn.val=f(l,"getElementById",[c]);let m=P("document"),u="modulesList";Bt.val=f(m,"getElementById",[u]);let d=P("document"),p="refreshModulesBtn";ze.val=f(d,"getElementById",[p]),an.val=!1,we.val=L(new B([],0)),Pe.val=L(new B([{_0:"todos",_1:[]},{_0:"created_at",_1:ht},{_0:"updated_at",_1:ht}],3)),st.val=[];let b=ze.val;f(b,"addEventListener",["click",Ze]);let S=P("document"),T="updateToolsBtn";if(Pn.val=f(S,"getElementById",[T]),y(Pn.val)){let I=Pn.val;f(I,"addEventListener",["click",Gs])}let D=P("document"),W="saveSystemPromptBtn";if(hn.val=f(D,"getElementById",[W]),y(hn.val)){let I=hn.val;f(I,"addEventListener",["click",Is])}let E=P("document"),ct="clearSystemPromptBtn";if(wn.val=f(E,"getElementById",[ct]),y(wn.val)){let I=wn.val;f(I,"addEventListener",["click",Ns])}let it=Sn.val;f(it,"addEventListener",["click",()=>bt((I,O)=>{let rt=M(()=>f($(tn.val,"value"),"trim",[])),H;if(rt.$tag===1)H=rt._0;else return rt;let ut=!y(H);if(y(ut)){let N=M(()=>G("⚠ Please enter a message",v()));if(N.$tag===1)N._0;else return N;return new h(new C(v()))}let nt=ft((N,J)=>{let X=q(()=>{let et=P("fetch"),ot="/v1/message",jt={_0:"method",_1:"POST"},Ft="application/json",Jt={_0:"headers",_1:L(new B([{_0:"Content-Type",_1:Ft}],1))},vn=P("JSON"),t_="user";return at(et,[ot,L(new B([jt,Jt,{_0:"body",_1:f(vn,"stringify",[L(new B([{_0:"message",_1:L(new B([{_0:"role",_1:t_},{_0:"content",_1:H}],2))}],1))])}],3))])},et=>{let ot;t:{let mt=so(new fe(et,H)),jt;if(mt.$tag===1)jt=mt._0;else{ot=mt._0;break t}let Ft=jt;if(Ft.$tag===1){let vn=Ft._0;N(vn);return}else return}J(ot)},J),Q;if(X.$tag===1)Q=X._0;else return X;let Y=Q;if(Y.$tag===1){let ot=Y._0;return so(new fe(ot,H))}else return new h(R)},N=>{let J;t:{let X=ro(new ye(N)),Q;if(X.$tag===1)Q=X._0;else{J=X._0;break t}let Y=Q;if(Y.$tag===1){let ot=Y._0;I(ot);return}else return}O(J)},O),K;if(nt.$tag===1)K=nt._0;else return nt;if(K===void 0)return new h(R);{let J=K;return ro(new ye(J))}})]);let x=tn.val;f(x,"addEventListener",["keypress",I=>{if(y($(I,"isComposing")))return v();let O=$(I,"key"),H=j(O,"Enter");return y(H)&&f(Sn.val,"click",[]),v()}]);let Tt=sn.val;f(Tt,"addEventListener",["click",()=>bt((I,O)=>{let rt=!y(an.val);if(y(rt))return new h(new C(v()));let H=ft((nt,K)=>{let N=q(()=>{let Q=P("fetch"),Y="/v1/cancel",ot={_0:"method",_1:"POST"},mt="application/json";return at(Q,[Y,L(new B([ot,{_0:"headers",_1:L(new B([{_0:"Content-Type",_1:mt}],1))}],2))])},Q=>{let Y;t:{let et=Te(new be(Q,nt,K)),ot;if(et.$tag===1)ot=et._0;else{Y=et._0;break t}let mt=ot;if(mt.$tag===1){let Ft=mt._0;nt(Ft);return}else return}K(Y)},K),J;if(N.$tag===1)J=N._0;else return N;let X=J;if(X.$tag===1){let Y=X._0;return Te(new be(Y,nt,K))}else return new h(R)},nt=>{let K;t:{let N=ao(new ge(nt)),J;if(N.$tag===1)J=N._0;else{K=N._0;break t}let X=J;if(X.$tag===1){let Y=X._0;I(Y);return}else return}O(K)},O),ut;if(H.$tag===1)ut=H._0;else return H;if(ut===void 0)return new h(R);{let K=ut;return ao(new ge(K))}})]);let Dt=P("document");return f(Dt,"addEventListener",["DOMContentLoaded",()=>{let I=P("document"),O="queuePanel";Lt.val=f(I,"getElementById",[O]),Lt.val;let rt=P("document"),H="queueHeader";Ut.val=f(rt,"getElementById",[H]),Ut.val;let ut=P("document"),nt="queueList";Nt.val=f(ut,"getElementById",[nt]),Nt.val;let K=P("document"),N="queueCount";rn.val=f(K,"getElementById",[N]),rn.val;let J=P("document"),X="queueToggle";if(ve.val=f(J,"getElementById",[X]),ve.val,y(Ut.val)){let Q=Ut.val;f(Q,"addEventListener",["click",Xo])}return Hs(),Ze(),Yo(),xs(),v()}]),L(new B([],0))}Zo({});})();

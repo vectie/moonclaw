@@ -1,0 +1,39 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "vectie/moonclaw-rabbita-job/main/source_brief"
+
+import {
+  "moonbit-community/rabbita/js",
+}
+
+// Values
+pub fn initialize(@js.Value) -> @js.Value
+
+pub fn source_brief_excerpt(@js.Value, @js.Value, @js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn source_brief_get_bytes(@js.Value) -> @js.Value
+
+pub fn source_brief_import_value(@js.Value, @js.Value) -> @js.Value
+
+pub fn source_brief_init(@js.Value) -> @js.Value
+
+pub fn source_brief_move_value(@js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn source_brief_packet(@js.Value, @js.Value) -> @js.Value
+
+pub fn source_brief_put_value(@js.Value, @js.Value, @js.Value, @js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn source_brief_remove(@js.Value, @js.Value) -> @js.Value
+
+pub fn source_brief_remove_source(@js.Value, @js.Value) -> @js.Value
+
+pub fn source_brief_set_budget(@js.Value, @js.Value) -> @js.Value
+
+pub fn source_brief_source(@js.Value, @js.Value) -> @js.Value
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

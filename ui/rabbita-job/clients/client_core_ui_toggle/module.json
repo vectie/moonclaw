@@ -1,0 +1,34 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Toggle",
+    "toggleVariants"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "@radix-ui/react-toggle",
+    "class-variance-authority",
+    "../../lib/utils"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/toggle.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../",
+  "names": [
+    [
+      "jsx"
+    ],
+    [
+      "*"
+    ],
+    [
+      "cva"
+    ],
+    [
+      "cn"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

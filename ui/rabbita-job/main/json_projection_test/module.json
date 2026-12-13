@@ -1,0 +1,13 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [
+    "node:test",
+    "node:assert/strict",
+    "./json-input.js",
+    "./json-projection.js",
+    "./json-cohort.js"
+  ],
+  "dynamic": {},
+  "target": "json-projection.test.mjs"
+}

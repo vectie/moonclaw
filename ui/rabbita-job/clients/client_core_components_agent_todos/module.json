@@ -1,0 +1,56 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "AgentTodos"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "lucide-react",
+    "react",
+    "../lib/utils",
+    "./ui/badge",
+    "./ui/collapsible",
+    "./ui/scroll-area",
+    "./ui/separator"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/agent-todos.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "CheckCircle2",
+      "ChevronDown",
+      "Circle",
+      "Clock"
+    ],
+    [
+      "Fragment",
+      "useState"
+    ],
+    [
+      "cn"
+    ],
+    [
+      "Badge"
+    ],
+    [
+      "Collapsible",
+      "CollapsibleContent",
+      "CollapsibleTrigger"
+    ],
+    [
+      "ScrollArea"
+    ],
+    [
+      "Separator"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

@@ -1,0 +1,22 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "BEGIN",
+    "END",
+    "LIMITS",
+    "parseCSV",
+    "readTableFile",
+    "columnLabel",
+    "matchingRecords",
+    "validateTablePacket",
+    "readTablePacket",
+    "composeTable",
+    "removeTable"
+  ],
+  "imports": [
+    "./book-outcome.js",
+    "./source-brief.js"
+  ],
+  "dynamic": {},
+  "target": "table-input.js"
+}

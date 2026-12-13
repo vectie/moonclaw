@@ -37,10 +37,8 @@ jobs:
         with:
           submodules: true
 
-      - name: Cargo cache
-        uses: Swatinem/rust-cache@v2
+      - name: Install MoonBit
+        uses: ./.github/actions/install-moonbit
 
-      - name: Consistency test  
-        run: | 
-          cargo run --quiet
-        working-directory: ./internal/tiktoken/tiktoken_lexer_rs/
+      - name: Compare token splitters with reference fixtures
+        run: moon test internal/tiktoken --target native

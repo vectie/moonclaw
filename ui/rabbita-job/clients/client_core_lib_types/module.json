@@ -1,0 +1,15 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "CompletionItemKind"
+  ],
+  "imports": [],
+  "dynamic": {},
+  "target": "core/src/lib/types.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [],
+  "methods": [],
+  "runtime": "browser"
+}

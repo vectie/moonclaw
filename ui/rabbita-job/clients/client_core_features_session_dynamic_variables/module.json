@@ -1,0 +1,17 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "add",
+    "get",
+    "updateRanges"
+  ],
+  "imports": [],
+  "dynamic": {},
+  "target": "core/src/features/session/dynamic-variables.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../",
+  "names": [],
+  "methods": [],
+  "runtime": "browser"
+}

@@ -1,0 +1,47 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "AppSidebar"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "lucide-react",
+    "react-router",
+    "./nav-tasks",
+    "./ui/sidebar"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/app-sidebar.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "SquareTerminal"
+    ],
+    [
+      "Link"
+    ],
+    [
+      "NavTasks"
+    ],
+    [
+      "Sidebar",
+      "SidebarContent",
+      "SidebarFooter",
+      "SidebarGroup",
+      "SidebarHeader",
+      "SidebarMenu",
+      "SidebarMenuButton",
+      "SidebarMenuItem",
+      "SidebarRail",
+      "useSidebar"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

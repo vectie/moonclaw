@@ -149,13 +149,19 @@ fn render_command_outputs(dispatch : Emit[Msg], snapshot : UiSnapshot) -> Html {
 
 ///|
 #cfg(target="js")
-extern "js" fn browser_download_command_output(
+fn browser_download_command_output(
   base : String,
   run : String,
   id : String,
   ticket : Int32,
-) -> @js.Promise[@js.Value] =
-  #| (base, run, id, ticket) => globalThis.__moonclawTransport.download(base, run, id, ticket, "command-outputs")
+) -> @js.Promise[@js.Value] {
+  @browser_services.browser_download_command_output(
+    @host.v(base),
+    @host.v(run),
+    @host.v(id),
+    @host.v(ticket),
+  ).cast()
+}
 
 ///|
 fn download_command_output(

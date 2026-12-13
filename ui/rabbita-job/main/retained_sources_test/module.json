@@ -1,0 +1,16 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [
+    "node:test",
+    "node:assert/strict",
+    "node:crypto",
+    "./book-outcome.js",
+    "./artifact-rework.js",
+    "./retained-sources.js",
+    "./source-brief.js",
+    "./source-brief-controls.js"
+  ],
+  "dynamic": {},
+  "target": "retained-sources.test.mjs"
+}

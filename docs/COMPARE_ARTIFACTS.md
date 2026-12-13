@@ -71,8 +71,6 @@ redirect output only to a fresh file, never an input or retained artifact.
 
 ## Focused tests
 
-Use the round BUILD guide's exact toolchain, dependency graph, external target,
-native lock and disk-reserve checks. Tests cover exact producer records, stale
 and broken indexes, cross-run lineage, reverse/identical comparisons, missing and
 malformed inputs, archived JSON, byte/line limits, binary/encoding rejection,
 Unicode, ending-only edits, repeated-line ties and exhaustive small-input

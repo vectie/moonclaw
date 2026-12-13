@@ -1,0 +1,17 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [
+    "node:test",
+    "node:assert/strict",
+    "node:crypto",
+    "node:fs/promises",
+    "./json-input.js",
+    "./json-changes.js",
+    "./json-changes-controls.js",
+    "./json-input-controls.js",
+    "./json-input.js"
+  ],
+  "dynamic": {},
+  "target": "json-changes.test.mjs"
+}

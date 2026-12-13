@@ -16,6 +16,8 @@ pub fn mcp_servers(String) -> Array[@json.Json] raise
 
 pub fn read_resource(String) -> String? raise
 
+pub fn read_resource_bytes(String) -> Bytes? raise
+
 pub async fn read_skill(String, @json.Json) -> @json.Json
 
 pub fn response_json(String, Int32) -> Result[@json.Json, String]

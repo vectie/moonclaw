@@ -778,7 +778,7 @@ preserves original source positions and recorded status distinctions. See
 ## Local feedback on exported artifacts
 
 [Keep reviewer notes on exact exported revisions](docs/ARTIFACT_REVIEW_NOTES.md)
-with the dependency-free `python3 tools/artifact_review.py` workflow. Reopen
+with the native `moon run cmd/artifact_review --` workflow. Reopen
 verified copies, record inspected or needs-changes notes, and export a readable
 handoff without changing runtime status or implying acceptance.
 

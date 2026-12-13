@@ -732,43 +732,21 @@ fn resolve_gateway_base(
 
 ///|
 #cfg(target="js")
-extern "js" fn browser_host_gateway_base() -> String =
-  #| () => {
-  #|   const runtime = globalThis.__MOONCLAW_RUNTIME_CONFIG__;
-  #|   const meta =
-  #|     typeof document === "undefined"
-  #|       ? null
-  #|       : document.querySelector('meta[name="moonclaw-gateway-base"]');
-  #|   const candidates = [
-  #|     globalThis.__MOONCLAW_GATEWAY_BASE__,
-  #|     globalThis.__MOONCLAW_RUNTIME_BASE__,
-  #|     runtime?.gatewayBase,
-  #|     runtime?.gateway_base,
-  #|     meta?.content,
-  #|   ];
-  #|   const selected = candidates.find(
-  #|     (candidate) => typeof candidate === "string" && candidate.trim() !== "",
-  #|   );
-  #|   return selected ?? "";
-  #| }
+fn browser_host_gateway_base() -> String {
+  @browser_services.browser_host_gateway_base().cast()
+}
 
 ///|
 #cfg(target="js")
-extern "js" fn browser_explicit_gateway_base() -> String =
-  #| () => {
-  #|   const search = globalThis.location?.search ?? "";
-  #|   const params = new URLSearchParams(search);
-  #|   return (
-  #|     params.get("moonclaw_gateway_base") ??
-  #|     params.get("gateway_base") ??
-  #|     ""
-  #|   );
-  #| }
+fn browser_explicit_gateway_base() -> String {
+  @browser_services.browser_explicit_gateway_base().cast()
+}
 
 ///|
 #cfg(target="js")
-extern "js" fn browser_current_origin() -> String =
-  #| () => globalThis.location?.origin ?? ""
+fn browser_current_origin() -> String {
+  @browser_services.browser_current_origin().cast()
+}
 
 ///|
 fn gateway_base_url() -> String {

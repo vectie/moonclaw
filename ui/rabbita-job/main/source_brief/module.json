@@ -1,0 +1,24 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "FILE_LIMIT",
+    "SOURCE_LIMIT",
+    "EXCERPT_LIMIT",
+    "BEGIN",
+    "END",
+    "byteLength",
+    "linesOf",
+    "findLines",
+    "readLocalFiles",
+    "validatePacket",
+    "readPacket",
+    "composeBrief",
+    "removeBrief"
+  ],
+  "imports": [
+    "./book-outcome.js",
+    "./retained-sources.js"
+  ],
+  "dynamic": {},
+  "target": "source-brief.js"
+}

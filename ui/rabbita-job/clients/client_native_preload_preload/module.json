@@ -1,0 +1,20 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [
+    "electron"
+  ],
+  "dynamic": {},
+  "target": "native/src/preload/preload.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "contextBridge",
+      "ipcRenderer"
+    ]
+  ],
+  "methods": [],
+  "runtime": "desktop"
+}

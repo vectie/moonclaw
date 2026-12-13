@@ -1,0 +1,17 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [
+    "node:test",
+    "node:assert/strict",
+    "node:crypto",
+    "node:fs/promises",
+    "./json-input.js",
+    "./json-input-controls.js",
+    "./table-input-controls.js",
+    "./table-input.js",
+    "./book-outcome.js"
+  ],
+  "dynamic": {},
+  "target": "json-input.test.mjs"
+}

@@ -1,0 +1,63 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Layout"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "@moonclaw/core/app/hooks.js",
+    "@moonclaw/core/components/app-sidebar.js",
+    "@moonclaw/core/components/ui/button.js",
+    "@moonclaw/core/components/ui/sidebar.js",
+    "@moonclaw/core/components/ui/tooltip.js",
+    "@moonclaw/core/features/api/apiSlice.js",
+    "@moonclaw/core/features/session/tasksSlice.js",
+    "lucide-react",
+    "react-router"
+  ],
+  "dynamic": {},
+  "target": "native/src/renderer/layout.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "useAppSelector"
+    ],
+    [
+      "AppSidebar"
+    ],
+    [
+      "Button"
+    ],
+    [
+      "SidebarInset",
+      "SidebarProvider",
+      "SidebarTrigger"
+    ],
+    [
+      "Tooltip",
+      "TooltipContent",
+      "TooltipTrigger"
+    ],
+    [
+      "useEventsQuery"
+    ],
+    [
+      "selectActiveTaskId",
+      "selectTasks"
+    ],
+    [
+      "RotateCw"
+    ],
+    [
+      "Outlet"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

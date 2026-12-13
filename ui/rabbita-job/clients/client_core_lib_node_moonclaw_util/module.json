@@ -1,0 +1,26 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "getApi",
+    "shutdown"
+  ],
+  "imports": [
+    "fs/promises",
+    "path"
+  ],
+  "dynamic": {},
+  "target": "core/src/lib/node/moonclaw-util.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../",
+  "names": [
+    [
+      "default"
+    ],
+    [
+      "default"
+    ]
+  ],
+  "methods": [],
+  "runtime": "desktop"
+}

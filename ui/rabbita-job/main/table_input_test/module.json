@@ -1,0 +1,18 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [
+    "node:test",
+    "node:assert/strict",
+    "node:crypto",
+    "node:fs/promises",
+    "./table-input.js",
+    "./table-input-controls.js",
+    "./book-outcome.js",
+    "./source-brief.js",
+    "./source-brief-controls.js",
+    "./retained-sources.js"
+  ],
+  "dynamic": {},
+  "target": "table-input.test.mjs"
+}

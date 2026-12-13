@@ -1,0 +1,1104 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+let tools : Array[String] = [
+  "compare_artifacts", "export_artifacts", "search_artifacts", "import_artifacts",
+]
+
+///|
+async fn build() -> Map[String, String] {
+  let output = @shell.Cmd(
+    "moon",
+    [
+      "build",
+      "--target",
+      "native",
+      "--output-json",
+      ..tools.map(t => "cmd/" + t),
+    ],
+    stderr=Inherit,
+  ).output()
+  output.check()
+  let bins : Map[String, String] = Map([])
+  for line in output.stdout().split("\n") {
+    if (@json.parse(line) catch { _ => continue })
+      is {
+        "$message_type": String("artifact"),
+        "package": String(pkg),
+        "path": String(path),
+        ..
+      } {
+      for t in tools {
+        if pkg == "vectie/moonclaw/cmd/" + t {
+          bins[t] = path
+        }
+      }
+    }
+  }
+  guard bins.length() == tools.length() else { fail("Missing artifact binary") }
+  bins
+}
+
+///|
+type Fields = Map[String, Json]
+
+///|
+fn sha(raw : Bytes) -> String {
+  "sha256:" + @crypto.bytes_to_hex_string(@crypto.sha256(raw))
+}
+
+///|
+fn field(row : Json, key : String) -> Json raise {
+  guard row is Object(obj) && obj.get(key) is Some(v) else {
+    fail("Missing " + key)
+  }
+  v
+}
+
+///|
+fn text(row : Json, key : String) -> String raise {
+  guard field(row, key) is String(v) else { fail("Expected text in " + key) }
+  v
+}
+
+///|
+fn rows(row : Json, key : String) -> Array[Json] raise {
+  guard field(row, key) is Array(v) else { fail("Expected array in " + key) }
+  v
+}
+
+///|
+async fn snapshot(root : String) -> Map[String, String] {
+  let result : Map[String, String] = Map([])
+  async fn scan(rel : String) -> Unit {
+    for item in @fs.readdir(root + "/" + rel, include_hidden=true, sort=true) {
+      let name = rel + item
+      let path = root + "/" + name
+      match @fs.kind(path, follow_symlink=false) {
+        Directory => scan(name + "/")
+        Regular => result[name] = sha(@fs.read_file(path).binary())
+        SymLink => result[name] = "link:" + @fs.realpath(path)
+        _ => fail("Unexpected file " + path)
+      }
+    }
+  }
+  scan("")
+  result
+}
+
+///|
+async fn copy_tree(src : String, dst : String) -> Unit {
+  @fs.mkdir(dst)
+  for item in @fs.readdir(src, include_hidden=true) {
+    let from = src + "/" + item
+    let to = dst + "/" + item
+    match @fs.kind(from, follow_symlink=false) {
+      Directory => copy_tree(from, to)
+      Regular =>
+        @fs.write_file(to, @fs.read_file(from).binary(), create_mode=CreateNew)
+      _ => fail("Nonregular packet member")
+    }
+  }
+}
+
+///|
+priv struct Suite {
+  out : String
+  tool : String
+  bins : Map[String, String]
+  calls : Array[Json]
+}
+
+///|
+async fn Suite::run(
+  self : Suite,
+  label : String,
+  args : Array[String],
+  tool? : String,
+  refuse~ : Bool = false,
+  watch? : String,
+) -> String {
+  let target = tool.unwrap_or(self.tool)
+  let before = match watch {
+    Some(dir) => snapshot(dir)
+    None => Map([])
+  }
+  let result = @shell.Cmd(self.bins[target], args, cwd=self.out).output(
+    timeout_ms=30000,
+    max_output_bytes=20000000,
+  )
+  @fs.write_file(
+    self.out + "/" + label + ".stdout",
+    result.stdout_bytes(),
+    create_mode=CreateNew,
+  )
+  @fs.write_file(
+    self.out + "/" + label + ".stderr",
+    result.stderr(),
+    create_mode=CreateNew,
+  )
+  self.calls.push({
+    "case": label,
+    "args": ToJson::to_json(args),
+    "tool": target,
+    "exit": result.exit_code(),
+    "stdout_sha256": sha(result.stdout_bytes()),
+    "stderr_sha256": sha(@utf8.encode(result.stderr())),
+  })
+  @fs.write_file(
+    self.out + "/cli-receipts.json",
+    Json::array(self.calls).stringify(indent=2),
+  )
+  if watch is Some(dir) && snapshot(dir) != before {
+    fail("Changed source " + dir + " in " + label)
+  }
+  guard result.exit_code() == (if refuse { 1 } else { 0 }) &&
+    (!refuse || (result.stdout_bytes().is_empty() && result.stderr() != "")) else {
+    fail(target + " " + label + " unexpected result " + result.stderr())
+  }
+  @utf8.decode(result.stdout_bytes())
+}
+
+///|
+async fn Suite::json(
+  self : Suite,
+  label : String,
+  args : Array[String],
+  tool? : String,
+  watch? : String,
+) -> Json {
+  @json.parse(self.run(label, args, tool?, watch?), reject_duplicate_keys=true)
+}
+
+///|
+async fn Suite::reject(
+  self : Suite,
+  label : String,
+  args : Array[String],
+  absent? : String,
+  watch? : String,
+) -> Unit {
+  ignore(self.run(label, args, refuse=true, watch?))
+  if absent is Some(path) && @fs.exists(path) {
+    fail(label + " left partial output")
+  }
+}
+
+///|
+async fn Suite::checksums(
+  self : Suite,
+  label : String,
+  path : String,
+  changed~ : Bool = false,
+) -> Unit {
+  let result = @shell.Cmd("sha256sum", ["-c", "SHA256SUMS"], cwd=path).output()
+  @fs.write_file(self.out + "/" + label + ".stdout", result.stdout_bytes())
+  @fs.write_file(self.out + "/" + label + ".stderr", result.stderr())
+  guard result.exit_code() == (if changed { 1 } else { 0 }) else {
+    fail("Checksum failure " + label)
+  }
+}
+
+///|
+priv struct Fixture {
+  row : Json
+  raw : Bytes
+  data : Bytes
+}
+
+///|
+async fn artifact(
+  store : String,
+  id : String,
+  data : Bytes,
+  file~ : String = "report.txt",
+  changes~ : Fields = Map([]),
+  compare~ : Bool = false,
+) -> Fixture {
+  let dir = store + "/artifacts/" + id
+  @fs.mkdir(dir, recursive=true)
+  let path = dir + "/" + file
+  @fs.write_file(path, data, create_mode=CreateNew)
+  let row : Fields = {
+    "id": Json::string(id),
+    "run_id": Json::string("run-" + id),
+    "job_id": "job-output",
+    "artifact_type": "report",
+    "logical_key": "release",
+    "version": 1,
+    "status": "Active",
+    "path": Json::string(path),
+    "content_type": "text/plain",
+    "metadata": { "fixture": "synthetic local input" },
+    "created_at": 123,
+    "scope": ["review"],
+    "future_field": { "preserved": true },
+  }
+  if compare {
+    row.remove("future_field")
+    row["job_id"] = "job-review"
+    row["logical_key"] = "result"
+    row["scope"] = []
+    row["metadata"] = { "fixture": "synthetic producer-shaped input" }
+  }
+  for key, value in changes {
+    row[key] = value
+  }
+  let raw = @utf8.encode(Json::object(row).stringify(indent=2) + "\n")
+  @fs.write_file(dir + "/record.json", raw, create_mode=CreateNew)
+  { row: Json::object(row), raw, data, }
+}
+
+///|
+async fn bad_index(store : String) -> Unit {
+  @fs.mkdir(store + "/index")
+  @fs.write_file(store + "/index/artifacts.json", "{broken index")
+}
+
+///|
+async fn tombstone(store : String, id : String) -> Unit {
+  @fs.mkdir(store + "/index/deleted-artifacts")
+  @fs.write_file(store + "/index/deleted-artifacts/" + id + ".json", "{}")
+}
+
+///|
+async fn sparse(path : String, bytes : Int64) -> Unit {
+  let f = @fs.open(path, mode=ReadWrite)
+  defer f.close()
+  f.write_at(b"\x00", position=bytes - 1L)
+  assert_eq(f.size(), bytes)
+}
+
+///|
+async fn check_entry(root : String, entry : Json, fixture : Fixture) -> Unit {
+  let row = field(entry, "record")
+  for key in ["id", "run_id", "version"] {
+    assert_true(field(row, key) == field(fixture.row, key))
+  }
+  assert_true(
+    @fs.read_file(root + "/" + text(entry, "content_path")).binary() ==
+    fixture.data,
+  )
+  assert_true(
+    @fs.read_file(root + "/" + text(entry, "record_path")).binary() ==
+    fixture.raw,
+  )
+  assert_eq(text(entry, "content_sha256"), sha(fixture.data))
+  assert_eq(text(entry, "record_sha256"), sha(fixture.raw))
+  assert_true(
+    field(entry, "content_bytes") == ToJson::to_json(fixture.data.length()),
+  )
+}
+
+///|
+async fn compare_fixture(
+  store : String,
+  id : String,
+  data : Bytes,
+  version : Int32,
+  changes~ : Fields = Map([]),
+) -> Json {
+  changes["created_at"] = ToJson::to_json(version * 100)
+  if !changes.contains("version") {
+    changes["version"] = ToJson::to_json(version)
+  }
+  artifact(store, id, data, file="content.txt", compare=true, changes~).row
+}
+
+///|
+async fn comparisons(s : Suite) -> Unit {
+  let store = s.out + "/store"
+  let before = b"# Review\nOld\nStable\n"
+  let after = @utf8.encode("# Review\nNew 🌙\nStable\nAdded")
+  let a = compare_fixture(store, "old", before, 1)
+  let b = compare_fixture(store, "new", after, 2)
+  bad_index(store)
+  let args = [store, "old", "new"]
+  let raw = s.run("forward", args, watch=store)
+  let report = @json.parse(raw)
+  let left = field(report, "left")
+  let right = field(report, "right")
+  assert_true(field(left, "record") == a && field(right, "record") == b)
+  assert_eq(text(left, "content_sha256"), sha(before))
+  assert_eq(text(right, "content_sha256"), sha(after))
+  assert_true(field(right, "content_bytes") == ToJson::to_json(after.length()))
+  assert_true(
+    report
+    is {
+      "diff": { "added_lines": 2, "removed_lines": 1, "unchanged_lines": 2, .. },
+      ..
+    },
+  )
+  assert_eq(s.run("repeat", args, watch=store), raw)
+  assert_true(
+    s.json("reverse", [store, "new", "old"], watch=store)
+    is { "diff": { "added_lines": 1, "removed_lines": 2, .. }, .. },
+  )
+  assert_true(
+    s.json("identical", [store, "old", "old"], watch=store)
+    is { "diff": { "identical": True, .. }, .. },
+  )
+  let md = s.run("markdown", [..args, "--markdown"], watch=store)
+  assert_true(
+    md.contains("version 2") &&
+    md.contains("no final newline") &&
+    md.contains("Right line 2 added"),
+  )
+  ignore(compare_fixture(store, "empty", b"", 3))
+  ignore(compare_fixture(store, "lf", b"a\n", 4))
+  ignore(compare_fixture(store, "crlf", b"a\r\n", 5))
+  ignore(compare_fixture(store, "no-final", b"a", 6))
+  ignore(compare_fixture(store, "bom", b"\xef\xbb\xbfa\n", 7))
+  assert_true(
+    s.json("empty", [store, "empty", "empty"], watch=store)
+    is { "diff": { "left_lines": 0, .. }, .. },
+  )
+  assert_true(
+    s.json("ending", [store, "crlf", "lf"], watch=store)
+    is { "diff": { "removed_lines": 1, .. }, .. },
+  )
+  for (label, id) in [("final-newline", "no-final"), ("bom", "bom")] {
+    assert_true(
+      s.json(label, [store, id, "lf"], watch=store)
+      is { "diff": { "identical": False, .. }, .. },
+    )
+  }
+  ignore(
+    compare_fixture(
+      store, "inert", b"<script>x</script>\n![x](https://example.test)\n", 8,
+    ),
+  )
+  let escaped = s.run(
+    "inert",
+    [store, "empty", "inert", "--markdown"],
+    watch=store,
+  )
+  assert_true(
+    !escaped.contains("<script>") &&
+    !escaped.contains("![x](") &&
+    escaped.contains("&lt;script&gt;"),
+  )
+  ignore(compare_fixture(store, "invalid-utf8", b"\xff", 9))
+  ignore(compare_fixture(store, "nul", b"a\x00b", 10))
+  ignore(
+    compare_fixture(store, "binary", b"not a PNG", 11, changes={
+      "content_type": "image/png",
+    }),
+  )
+  ignore(
+    compare_fixture(store, "other", b"different", 12, changes={
+      "logical_key": "another-output",
+    }),
+  )
+  ignore(
+    compare_fixture(store, "fractional", b"x", 1, changes={
+      "version": 1.5,
+      "created_at": 150,
+    }),
+  )
+  ignore(compare_fixture(store, "oversize", b"x".repeat(1048577), 13))
+  ignore(compare_fixture(store, "too-many-lines", b"a\n".repeat(2001), 14))
+  ignore(
+    compare_fixture(store, "wrong-id", b"x", 15, changes={
+      "id": "different-id",
+    }),
+  )
+  ignore(
+    compare_fixture(store, "missing-content", b"x", 16, changes={
+      "path": Json::string(store + "/absent.txt"),
+    }),
+  )
+  ignore(
+    compare_fixture(store, "outside", b"x", 17, changes={
+      "path": field(a, "path"),
+    }),
+  )
+  ignore(compare_fixture(store, "deleted", b"x", 18))
+  tombstone(store, "deleted")
+  ignore(compare_fixture(store, "malformed", b"x", 19))
+  @fs.write_file(store + "/artifacts/malformed/record.json", "{broken")
+  for
+    id in [
+      "invalid-utf8", "nul", "binary", "other", "fractional", "oversize", "too-many-lines",
+      "wrong-id", "missing-content", "outside", "deleted", "malformed", "absent",
+    ] {
+    s.reject("reject-" + id, [store, "old", id], watch=store)
+  }
+  s.reject("reject-traversal", [store, "../old", "new"], watch=store)
+  s.reject("reject-arguments", [], watch=store)
+  s.reject("reject-option", [store, "old", "new", "--unknown"], watch=store)
+  ignore(s.run("help", ["--help"], watch=store))
+}
+
+///|
+async fn export_fixture(
+  store : String,
+  id : String,
+  data : Bytes,
+  file~ : String = "report.txt",
+  changes~ : Fields = Map([]),
+) -> Fixture {
+  changes["artifact_type"] = "result"
+  artifact(store, id, data, file~, changes~)
+}
+
+///|
+async fn exports(s : Suite) -> Unit {
+  let store = s.out + "/store"
+  let fixtures = [
+    export_fixture(store, "old", b"\xef\xbb\xbfline one\r\n", changes={
+      "status": "Archived",
+    }),
+    export_fixture(store, "new", @utf8.encode("line two 🌙\n"), changes={
+      "version": 2,
+    }),
+    export_fixture(
+      store,
+      "binary",
+      b"\x89PNG\r\n\x00\xff\xfe",
+      file="image.bin",
+      changes={ "job_id": "different-job", "content_type": "image/png" },
+    ),
+    export_fixture(store, "empty", b"", file="same 🌙.txt"),
+    export_fixture(store, "collision", b"x", file="same 🌙.txt"),
+  ]
+  bad_index(store)
+  let ids = fixtures.map(f => text(f.row, "id"))
+  let dst = s.out + "/selected"
+  let manifest = s.json("selected", [store, dst, ..ids], watch=store)
+  assert_eq(text(manifest, "schema"), "moonclaw.artifact-export.v1")
+  let total = fixtures.fold(init=0, fn(n, f) { n + f.data.length() })
+  assert_true(field(manifest, "total_content_bytes") == ToJson::to_json(total))
+  assert_true(
+    @json.parse(@fs.read_file(dst + "/manifest.json").text()) == manifest,
+  )
+  let entries = rows(manifest, "artifacts")
+  assert_eq(entries.length(), fixtures.length())
+  for i, entry in entries {
+    check_entry(dst, entry, fixtures[i])
+  }
+  let paths = entries.map(e => text(e, "content_path"))
+  assert_eq(Set::from_array(paths).length(), paths.length())
+  assert_true(
+    paths.contains("files/4-same__.txt") && paths.contains("files/5-same__.txt"),
+  )
+  let readme = @fs.read_file(dst + "/README.txt").text()
+  assert_true(
+    readme.contains("revision 2") &&
+    readme.contains("Archived") &&
+    readme.contains("sha256sum -c SHA256SUMS"),
+  )
+  let portable = s.out + "/relocated-copy"
+  copy_tree(dst, portable)
+  s.checksums("portable-checksums", portable)
+  @fs.write_file(portable + "/" + paths[0], "changed review copy")
+  s.checksums("changed-copy-checksums", portable, changed=true)
+  let repeat = s.out + "/repeat"
+  assert_true(s.json("repeat", [store, repeat, ..ids], watch=store) == manifest)
+  assert_true(snapshot(repeat) == snapshot(dst))
+  s.reject("existing-export", [store, dst, "old"], watch=store)
+  assert_true(snapshot(repeat) == snapshot(dst))
+  s.reject(
+    "inside-store",
+    [store, store + "/export", "old"],
+    watch=store,
+    absent=store + "/export",
+  )
+  @fs.symlink(s.out + "/store-alias", target=store)
+  s.reject(
+    "inside-store-alias",
+    [store, s.out + "/store-alias/export", "old"],
+    watch=store,
+    absent=store + "/export",
+  )
+  let existing = s.out + "/existing.txt"
+  @fs.write_file(existing, "keep")
+  s.reject("existing-file", [store, existing, "old"], watch=store)
+  assert_eq(@fs.read_file(existing).text(), "keep")
+  async fn refuse(label : String, selection : Array[String]) -> Unit {
+    let path = s.out + "/reject-" + label
+    s.reject(label, [store, path, ..selection], watch=store, absent=path)
+  }
+  refuse("duplicate", ["old", "old"])
+  refuse("missing", ["old", "absent"])
+  refuse("traversal", ["../old"])
+  refuse("too-many", Array::make(33, "old"))
+  ignore(export_fixture(store, "wrong-id", b"x", changes={ "id": "another" }))
+  ignore(export_fixture(store, "fractional", b"x", changes={ "version": 1.5 }))
+  ignore(
+    export_fixture(store, "outside", b"x", changes={
+      "path": field(fixtures[0].row, "path"),
+    }),
+  )
+  ignore(
+    export_fixture(store, "missing-content", b"x", changes={
+      "path": Json::string(store + "/artifacts/missing-content/absent"),
+    }),
+  )
+  for id in ["wrong-id", "fractional", "outside", "missing-content"] {
+    refuse(id, ["old", id])
+  }
+  ignore(export_fixture(store, "malformed", b"x"))
+  @fs.write_file(store + "/artifacts/malformed/record.json", "{broken")
+  ignore(export_fixture(store, "deleted", b"x"))
+  tombstone(store, "deleted")
+  ignore(export_fixture(store, "large", b""))
+  sparse(store + "/artifacts/large/report.txt", 16777217L)
+  for id in ["malformed", "deleted", "large"] {
+    refuse(id, [id])
+  }
+  ignore(s.run("help", ["--help"], watch=store))
+  s.reject("usage", [], watch=store)
+  s.reject(
+    "missing-selection",
+    [store, s.out + "/empty-selection"],
+    watch=store,
+    absent=s.out + "/empty-selection",
+  )
+}
+
+///|
+async fn main {
+  guard @env.args() is [_, root] && root.has_prefix("/") && !@fs.exists(root) else {
+    fail("Supply a fresh absolute output path")
+  }
+  let bins = build()
+  @fs.mkdir(root, permission=0o700)
+  for
+    (tool, count) in [
+      ("compare_artifacts", 27),
+      ("export_artifacts", 20),
+      ("search_artifacts", 32),
+      ("import_artifacts", 34),
+    ] {
+    let out = @fs.realpath(root) + "/" + tool
+    @fs.mkdir(out)
+    let s : Suite = { out, tool, bins, calls: [], }
+    match tool {
+      "compare_artifacts" => comparisons(s)
+      "export_artifacts" => exports(s)
+      "search_artifacts" => searches(s)
+      "import_artifacts" => imports(s)
+      _ => fail("Unknown suite")
+    }
+    assert_eq(s.calls.length(), count)
+    if @fs.exists(out + "/store") {
+      @fs.write_file(
+        out + "/fixture-hashes.json",
+        ToJson::to_json(snapshot(out + "/store")).stringify(indent=2),
+      )
+    }
+    println(tool + " passed " + count.to_string())
+  }
+}
+
+///|
+fn ids(result : Json) -> Array[String] raise {
+  rows(result, "matches").map(m => text(field(m, "record"), "id"))
+}
+
+///|
+async fn searches(s : Suite) -> Unit {
+  let store = s.out + "/store"
+  let fixtures = [
+    artifact(store, "a-old", @utf8.encode("before\r\nrelease ready 🌙\r\n"), changes={
+      "status": "Archived",
+    }),
+    artifact(
+      store,
+      "b-new",
+      @utf8.encode("release ready 🌙\nrelease ready again\n"),
+      changes={ "version": 2 },
+    ),
+    artifact(store, "c-other", b"release ready\n", changes={
+      "job_id": "other-job",
+    }),
+    artifact(store, "d-binary", b"\x00\xff", changes={
+      "content_type": "image/png",
+    }),
+    artifact(store, "e-empty", b""),
+  ]
+  bad_index(store)
+  let query = [store, "--job", "job-output", "--text", "release ready"]
+  let result = s.json("search", query, watch=store)
+  let hit = field(result, "search")
+  assert_true(
+    hit
+    is {
+      "schema": "moonclaw.artifact-search.v1",
+      "matching_artifacts": 2,
+      "truncated": False,
+      "issues": [],
+      "excluded_nontext": 1,
+      "matches": [
+        { "lines": [{ "line": 2, .. }, ..], .. },
+        { "matching_lines": 2, .. },
+      ],
+      ..
+    },
+  )
+  assert_true(ids(hit) == ["a-old", "b-new"])
+  assert_true(field(result, "export") is Null)
+  let display = s.run("text", [..query, "--format", "text"], watch=store)
+  assert_true(
+    display.contains("line 2:") &&
+    display.contains("revision 2") &&
+    display.contains("Runtime evidence only"),
+  )
+  let selection = s.out + "/selected"
+  let output = s.json(
+    "search-export",
+    [..query, "--export", selection],
+    watch=store,
+  )
+  assert_true(field(output, "search") == hit)
+  let manifest = field(output, "export")
+  assert_true(
+    @json.parse(@fs.read_file(selection + "/manifest.json").text()) == manifest,
+  )
+  let entries = rows(manifest, "artifacts")
+  assert_eq(entries.length(), 2)
+  for i, entry in entries {
+    let found = rows(hit, "matches")[i]
+    for key in ["content_sha256", "record_sha256"] {
+      assert_eq(text(entry, key), text(found, key))
+    }
+    check_entry(selection, entry, fixtures[i])
+  }
+  s.checksums("export-checksums", selection)
+  async fn search(label : String, args : Array[String]) -> Json {
+    field(s.json(label, args, watch=store), "search")
+  }
+  assert_true(
+    search("catalog", [store])
+    is {
+      "matching_artifacts": 5,
+      "excluded_nontext": 0,
+      "matches": [_, _, _, { "content_bytes": 2, .. }, ..],
+      ..
+    },
+  )
+  assert_true(
+    ids(
+      search("exact-filters", [
+        store, "--job", "job-output", "--run", "run-b-new", "--type", "report", "--key",
+        "release", "--scope", "review", "--status", "active",
+      ]),
+    ) ==
+    ["b-new"],
+  )
+  assert_true(
+    ids(search("archived", [store, "--status", "archived"])) == ["a-old"],
+  )
+  for (name, pattern) in [("case-sensitive", "Release"), ("literal", "ready.*")] {
+    assert_true(
+      search(name, [store, "--text", pattern])
+      is { "matching_artifacts": 0, .. },
+    )
+  }
+  assert_true(
+    search("limited", [..query, "--limit", "1"])
+    is { "truncated": True, "matching_artifacts": 2, "matches": [_], .. },
+  )
+  for
+    (name, options) in [
+      ("truncated-export", [..query, "--limit", "1"]),
+      ("empty-export", [store, "--text", "no-such-output"]),
+    ] {
+    let dst = s.out + "/" + name
+    s.reject(name, [..options, "--export", dst], watch=store, absent=dst)
+  }
+  s.reject("destination-exists", [..query, "--export", selection], watch=store)
+  s.reject(
+    "export-inside-source",
+    [..query, "--export", store + "/export"],
+    watch=store,
+    absent=store + "/export",
+  )
+  ignore(
+    artifact(store, "e-json", @utf8.encode("{\"message\":\"invoice 🌙\"}"), changes={
+      "content_type": "Application/Vnd.Example+Json; charset=utf-8",
+    }),
+  )
+  assert_true(
+    ids(search("json-mime", [store, "--text", "invoice 🌙"])) == ["e-json"],
+  )
+  @fs.mkdir(s.out + "/empty-store")
+  assert_true(
+    search("empty-store", [s.out + "/empty-store"])
+    is { "matching_artifacts": 0, .. },
+  )
+  ignore(artifact(store, "f-bad-utf8", b"\xff"))
+  ignore(
+    artifact(store, "g-missing", b"x", changes={
+      "path": Json::string(store + "/artifacts/g-missing/absent"),
+    }),
+  )
+  ignore(artifact(store, "h-malformed", b"x"))
+  @fs.write_file(store + "/artifacts/h-malformed/record.json", "{broken")
+  ignore(artifact(store, "i-deleted", b"release ready"))
+  tombstone(store, "i-deleted")
+  let partial = search("partial", query)
+  assert_true(partial is { "matching_artifacts": 2, "deleted_records": 1, .. })
+  let problems = rows(partial, "issues").map(issue => text(issue, "artifact_id"))
+  assert_true(
+    problems.length() == 3 &&
+    ["f-bad-utf8", "g-missing", "h-malformed"]
+    .iter()
+    .all(id => problems.contains(id)),
+  )
+  s.reject(
+    "partial-export",
+    [..query, "--export", s.out + "/incomplete"],
+    watch=store,
+    absent=s.out + "/incomplete",
+  )
+  ignore(artifact(store, "j-large", b""))
+  sparse(store + "/artifacts/j-large/report.txt", 16777217L)
+  assert_true(
+    rows(search("large", query), "issues").any(issue => {
+      issue is { "artifact_id": "j-large", .. }
+    }),
+  )
+  ignore(
+    artifact(store, "k-control", b"needle\x1b[31m\n", changes={
+      "job_id": "fake\nrow",
+    }),
+  )
+  let escaped = s.run(
+    "escaped",
+    [store, "--text", "needle", "--format", "text"],
+    watch=store,
+  )
+  assert_true(!escaped.contains("\u{1b}") && !escaped.contains("fake\nrow"))
+  for
+    (name, argv) in [
+      ("unknown-option", [store, "--unknown", "x"]),
+      ("duplicate-option", [store, "--text", "a", "--text", "b"]),
+      ("missing-value", [store, "--text"]),
+      ("empty-text", [store, "--text", ""]),
+      ("multiline", [store, "--text", "a\nb"]),
+      ("invalid-status", [store, "--status", "completed"]),
+      ("invalid-limit", [store, "--limit", "33"]),
+      ("missing-root", [s.out + "/missing"]),
+      ("usage", []),
+    ] {
+    s.reject(name, argv, watch=store)
+  }
+  ignore(s.run("help", ["--help"], watch=store))
+  let bounds = s.out + "/bounds-store"
+  for i in 0..<4 {
+    let f = artifact(bounds, "large-" + i.to_string(), b"", changes={
+      "job_id": "large",
+    })
+    sparse(text(f.row, "path"), 16777216L)
+  }
+  ignore(artifact(bounds, "tiny", b"x", changes={ "job_id": "small" }))
+  s.reject("total-read-limit", [bounds], watch=bounds)
+  assert_true(
+    s.json("narrow-large-store", [bounds, "--job", "small"], watch=bounds)
+    is {
+      "search": {
+        "matching_artifacts": 1,
+        "matches": [{ "content_bytes": 1, .. }],
+        ..
+      },
+      ..
+    },
+  )
+  let crowded = s.out + "/crowded-store"
+  @fs.mkdir(crowded + "/artifacts", recursive=true)
+  for i in 0..<2049 {
+    @fs.write_file(
+      crowded + "/artifacts/" + i.to_string(),
+      b"",
+      create_mode=CreateNew,
+    )
+  }
+  s.reject("directory-entry-limit", [crowded], watch=crowded)
+  assert_eq(@fs.readdir(crowded + "/artifacts").length(), 2049)
+}
+
+///|
+fn obj(value : Json) -> Fields raise {
+  guard value is Object(data) else { fail("Expected object") }
+  data
+}
+
+///|
+fn moved(row : Json, path : String) -> Json raise {
+  let changed = obj(row).copy()
+  changed["path"] = Json::string(path)
+  Json::object(changed)
+}
+
+///|
+async fn imports(s : Suite) -> Unit {
+  let producer = s.out + "/producer"
+  let fixtures : Array[Fixture] = []
+  for
+    i, (id, data, mime) in [
+      ("old", b"draft\r\n", "text/plain"),
+      ("new", @utf8.encode("ready 🌙\nexact result\n"), "text/plain"),
+      ("binary", b"\x00\xff\xfe\x80\r\n", "application/octet-stream"),
+      ("empty", b"", "text/plain"),
+    ] {
+    let changes : Fields = {
+      "logical_key": "review",
+      "version": ToJson::to_json(i + 1),
+      "content_type": Json::string(mime),
+      "metadata": { "fixture": "synthetic producer" },
+      "scope": ["inspection"],
+      "future_field": { "preserve": ["🌙", 7] },
+    }
+    if id == "old" {
+      changes["status"] = "Archived"
+      changes["archived_at"] = 124
+    }
+    fixtures.push(
+      artifact(producer, id, data, file="report 🌙.txt", changes~),
+    )
+  }
+  let names = fixtures.map(f => text(f.row, "id"))
+  let original = s.out + "/export-before-copy"
+  let manifest = s.json(
+    "export",
+    [producer, original, ..names],
+    tool="export_artifacts",
+    watch=producer,
+  )
+  let packet = s.out + "/received-packet"
+  copy_tree(original, packet)
+  @fs.rename(producer, s.out + "/producer-retained-offline")
+  let before = snapshot(packet)
+  let inspection = s.out + "/inspection"
+  let result = s.json("import", [packet, inspection], watch=packet)
+  let source = @fs.read_file(packet + "/manifest.json").binary()
+  assert_eq(text(result, "schema"), "moonclaw.artifact-import.v1")
+  assert_eq(text(result, "source_manifest_sha256"), sha(source))
+  assert_true(
+    @json.parse(@fs.read_file(inspection + "/import.json").text()) == result,
+  )
+  assert_true(
+    @fs.read_file(inspection + "/provenance/manifest.json").binary() == source,
+  )
+  let entries = rows(result, "artifacts")
+  let exported = rows(manifest, "artifacts")
+  assert_eq(entries.length(), fixtures.length())
+  for i, entry in entries {
+    let f = fixtures[i]
+    let dir = inspection + "/artifacts/" + names[i]
+    let path = dir + "/content.bin"
+    assert_true(
+      field(entry, "record") == moved(field(exported[i], "record"), path),
+    )
+    let stored = @fs.read_file(dir + "/record.json").binary()
+    assert_true(@json.parse(@utf8.decode(stored)) == moved(f.row, path))
+    assert_true(@fs.read_file(path).binary() == f.data)
+    assert_true(
+      @fs.read_file(inspection + "/" + text(entry, "original_record_path")).binary() ==
+      f.raw,
+    )
+    assert_eq(text(entry, "record_sha256"), sha(stored))
+    assert_eq(text(entry, "original_record_sha256"), sha(f.raw))
+    assert_eq(text(entry, "content_sha256"), sha(f.data))
+  }
+  assert_false(
+    @fs.exists(inspection + "/definitions.json") ||
+    @fs.exists(inspection + "/index"),
+  )
+  let preserved = snapshot(inspection)
+  let query = [inspection, "--text", "ready 🌙"]
+  let search = s.json(
+    "search",
+    query,
+    tool="search_artifacts",
+    watch=inspection,
+  )
+  assert_true(
+    search
+    is {
+      "search": {
+        "matching_artifacts": 1,
+        "matches": [{ "record": { "id": "new", .. }, .. }],
+        "issues": [],
+        ..
+      },
+      ..
+    },
+  )
+  let report = s.run(
+    "inspect-text",
+    [inspection, "--format", "text"],
+    tool="search_artifacts",
+    watch=inspection,
+  )
+  assert_true(
+    report.contains("revision 2") &&
+    report.contains("Archived") &&
+    report.contains("Runtime evidence only"),
+  )
+  let comparison = s.json(
+    "compare",
+    [inspection, "old", "new"],
+    tool="compare_artifacts",
+    watch=inspection,
+  )
+  assert_eq(
+    text(field(comparison, "left"), "content_sha256"),
+    sha(fixtures[0].data),
+  )
+  assert_eq(
+    text(field(comparison, "right"), "content_sha256"),
+    sha(fixtures[1].data),
+  )
+  let selected = s.json(
+    "search-export",
+    [..query, "--export", s.out + "/selected-again"],
+    tool="search_artifacts",
+    watch=inspection,
+  )
+  assert_eq(
+    text(rows(field(selected, "export"), "artifacts")[0], "content_sha256"),
+    sha(fixtures[1].data),
+  )
+  let again = s.out + "/all-again"
+  let reexported = s.json(
+    "reexport",
+    [inspection, again, ..names],
+    tool="export_artifacts",
+    watch=inspection,
+  )
+  assert_true(
+    rows(reexported, "artifacts").map(e => text(e, "content_sha256")) ==
+    exported.map(e => text(e, "content_sha256")),
+  )
+  s.checksums("reexport-checksums", again)
+  s.reject("reuse-destination", [packet, inspection], watch=packet)
+  assert_true(snapshot(inspection) == preserved)
+  s.reject(
+    "nested-destination",
+    [packet, packet + "/nested"],
+    watch=packet,
+    absent=packet + "/nested",
+  )
+  for
+    label in [
+      "unknown-schema", "empty-selection", "too-many", "fractional-total", "incorrect-total",
+      "oversized-total", "fractional-length", "oversized-content", "negative-length",
+      "wrong-length", "traversal", "absolute-member", "record-digest", "content-digest",
+      "record-conflict", "fractional-version", "duplicate-id", "changed-content",
+      "changed-record", "missing-member", "outside-symlink", "relocated-record-limit",
+    ] {
+    let variant = s.out + "/packet-" + label
+    copy_tree(packet, variant)
+    mutate(variant, packet, label)
+    let destination = s.out + "/refused-" + label
+    s.reject(label, [variant, destination], watch=variant, absent=destination)
+  }
+  assert_true(
+    @fs.read_file(s.out + "/relocated-record-limit.stderr")
+    .text()
+    .contains("Relocated artifact record exceeds"),
+  )
+  s.reject("usage", [])
+  s.reject(
+    "missing-packet",
+    [s.out + "/absent", s.out + "/never-created"],
+    absent=s.out + "/never-created",
+  )
+  ignore(s.run("help", ["--help"]))
+  assert_true(snapshot(packet) == before)
+}
+
+///|
+/// Exercise one invalid condition per fresh copy, so even a failed
+/// validation cannot poison a later input.
+async fn mutate(dir : String, packet : String, label : String) -> Unit {
+  let path = dir + "/manifest.json"
+  let source = @json.parse(@fs.read_file(path).text())
+  let manifest = obj(source)
+  let entries = rows(source, "artifacts")
+  let second = obj(entries[1])
+  let record = obj(second["record"])
+  guard manifest["total_content_bytes"] is Number(total, ..) else {
+    fail("Missing length")
+  }
+  let bad = Json::string("sha256:" + "0".repeat(64))
+  match label {
+    "unknown-schema" => manifest["schema"] = "other.v1"
+    "empty-selection" => manifest["artifacts"] = []
+    "too-many" =>
+      manifest["artifacts"] = Json::array(
+        Array::makei(entries.length() * 9, i => entries[i % entries.length()]),
+      )
+    "fractional-total" =>
+      manifest["total_content_bytes"] = Json::number(total + 0.5)
+    "incorrect-total" =>
+      manifest["total_content_bytes"] = Json::number(total + 1.0)
+    "oversized-total" => manifest["total_content_bytes"] = 67108865
+    "fractional-length" => second["content_bytes"] = 1.5
+    "oversized-content" => second["content_bytes"] = 16777217
+    "negative-length" => second["content_bytes"] = Json::number(-1.0)
+    "wrong-length" => second["content_bytes"] = 1
+    "traversal" => second["content_path"] = "../outside"
+    "absolute-member" => second["record_path"] = "/etc/passwd"
+    "record-digest" => second["record_sha256"] = bad
+    "content-digest" => second["content_sha256"] = bad
+    "record-conflict" => record["job_id"] = "different-job"
+    "fractional-version" => record["version"] = 2.5
+    "duplicate-id" => record["id"] = "old"
+    "changed-content"
+    | "changed-record"
+    | "missing-member"
+    | "outside-symlink" => {
+      let relative_path = text(
+        entries[1],
+        if label == "changed-record" {
+          "record_path"
+        } else {
+          "content_path"
+        },
+      )
+      let file = dir + "/" + relative_path
+      if label.has_prefix("changed") {
+        @fs.write_file(file, b"x", create_mode=OpenOrCreate, append=true)
+      } else {
+        @fs.rename(file, file + ".retained")
+        if label == "outside-symlink" {
+          @fs.symlink(file, target=packet + "/" + relative_path)
+        }
+      }
+      return
+    }
+    "relocated-record-limit" => {
+      let entry = obj(entries[0])
+      let record_path = dir + "/" + text(entries[0], "record_path")
+      let content = @fs.read_file(dir + "/" + text(entries[0], "content_path")).binary()
+      let row = @json.parse(@fs.read_file(record_path).text())
+      let fields = obj(row)
+      fields["path"] = "/x"
+      fields["metadata"] = { "padding": "" }
+      let padding = 262144 - @utf8.encode(row.stringify()).length()
+      fields["metadata"] = { "padding": "x".repeat(padding) }
+      let raw = @utf8.encode(row.stringify())
+      assert_eq(raw.length(), 262144)
+      @fs.write_file(record_path, raw)
+      @fs.write_file(dir + "/files/1-x", content)
+      entry["record"] = row
+      entry["record_sha256"] = Json::string(sha(raw))
+      entry["content_path"] = "files/1-x"
+    }
+    _ => fail("Unknown packet mutation")
+  }
+  @fs.write_file(path, source.stringify())
+}

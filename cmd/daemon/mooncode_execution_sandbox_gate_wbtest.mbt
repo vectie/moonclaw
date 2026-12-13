@@ -34,101 +34,19 @@ async fn[T] mooncode_with_fake_moonfort(
     let capture = @pathx.join(infrastructure, "capture.json")
     let executor_config = @pathx.join(infrastructure, "executor.json")
     @fsx.write_to_file(executor_config, "{}")
-    let bridge = @pathx.join(infrastructure, "fake_moonfort.py")
-    @fsx.write_to_file(
-      bridge,
-      (
-        #|import hashlib
-        #|import json
-        #|import os
-        #|import pathlib
-        #|import sys
-        #|
-        #|mode = sys.argv[1]
-        #|pending = pathlib.Path(sys.argv[2])
-        #|capture = pathlib.Path(sys.argv[3])
-        #|consumed = pathlib.Path(sys.argv[4])
-        #|request = json.load(sys.stdin)
-        #|if mode == "publish":
-        #|    grant = request["grant"]
-        #|    canonical = dict(grant)
-        #|    canonical["allowed_egress"] = sorted(canonical["allowed_egress"])
-        #|    canonical["allowed_commands"] = sorted(canonical["allowed_commands"])
-        #|    encoded = json.dumps(canonical, separators=(",", ":"), ensure_ascii=False).encode()
-        #|    digest = hashlib.sha256(encoded).hexdigest()
-        #|    target = pending / (grant["approval_id"] + ".json")
-        #|    spent = consumed / (grant["approval_id"] + ".json")
-        #|    if target.exists() or spent.exists():
-        #|        print(json.dumps({
-        #|            "protocol_version": 3,
-        #|            "approval_id": grant["approval_id"],
-        #|            "approval_digest": digest,
-        #|            "published": False,
-        #|            "error": {"code": "replay", "message": "spent grant"},
-        #|        }))
-        #|        raise SystemExit(0)
-        #|    target.write_text(json.dumps(grant))
-        #|    print(json.dumps({
-        #|        "protocol_version": 3,
-        #|        "approval_id": grant["approval_id"],
-        #|        "approval_digest": digest,
-        #|        "published": True,
-        #|    }))
-        #|else:
-        #|    approval_id = request["approval_id"]
-        #|    grant_path = pending / (approval_id + ".json")
-        #|    spent_path = consumed / (approval_id + ".json")
-        #|    grant_path.rename(spent_path)
-        #|    grant = json.loads(spent_path.read_text())
-        #|    canonical = dict(grant)
-        #|    canonical["allowed_egress"] = sorted(canonical["allowed_egress"])
-        #|    canonical["allowed_commands"] = sorted(canonical["allowed_commands"])
-        #|    encoded = json.dumps(canonical, separators=(",", ":"), ensure_ascii=False).encode()
-        #|    digest = hashlib.sha256(encoded).hexdigest()
-        #|    capture.write_text(json.dumps({
-        #|        "invocation": request,
-        #|        "grant": grant,
-        #|        "approval_digest": digest,
-        #|        "executor_config": os.environ.get("MOONFORT_EXECUTOR_CONFIG"),
-        #|    }))
-        #|    print(json.dumps({
-        #|        "protocol_version": 3,
-        #|        "approval_id": approval_id,
-        #|        "receipt": {
-        #|            "run_id": grant["request_id"],
-        #|            "approval_id": approval_id,
-        #|            "approval_digest": digest,
-        #|            "command_digest": "c" * 64,
-        #|            "backend": grant["backend"],
-        #|            "enforcement": "Enforced" if grant["enforcement_requirement"] == "RequireEnforced" else "Degraded",
-        #|            "status": "Exited",
-        #|            "profile_digest": "d" * 64,
-        #|            "exit_code": 0,
-        #|            "output": "configured MoonFort moon check passed",
-        #|            "output_truncated": False,
-        #|            "unverified_limits": [] if grant["enforcement_requirement"] == "RequireEnforced" else ["shared-kernel"],
-        #|            "changed_paths": [],
-        #|            "changes": [],
-        #|            "artifacts": [],
-        #|            "cleanup_verified": True,
-        #|        },
-        #|    }))
-        #|
-      ),
-    )
-    let python = @fsx.resolve("/usr/bin/python3")
+    let bridge = @execution_sandbox_fixture.install_bridge(infrastructure)
     let config = {
       ..@execution_sandbox.local_sandbox_executor_config(
-        python,
-        python,
+        bridge,
+        bridge,
         @fsx.resolve(executor_config),
         @fsx.resolve(receipts),
         "book",
         allow_degraded=true,
       ),
       allowed_commands: ["moon", "shell-compat"],
-      grant_publisher_args: [bridge, "publish", pending, capture, consumed],
-      executor_args: [bridge, "execute", pending, capture, consumed],
+      grant_publisher_args: ["publish", pending, consumed, "capture", capture],
+      executor_args: ["execute", pending, consumed, "capture", capture],
     }
     body(config, capture)
   })

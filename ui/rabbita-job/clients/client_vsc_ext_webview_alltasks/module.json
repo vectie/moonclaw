@@ -1,0 +1,54 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "default"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "@moonclaw/core/app/hooks.js",
+    "@moonclaw/core/components/ui/card.js",
+    "@moonclaw/core/components/ui/scroll-area.js",
+    "@moonclaw/core/features/session/tasksSlice.js",
+    "@moonclaw/core/lib/task-utils.js",
+    "lucide-react",
+    "react-router"
+  ],
+  "dynamic": {},
+  "target": "vsc-ext-webview/src/AllTasks.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "useAppSelector"
+    ],
+    [
+      "Card",
+      "CardDescription",
+      "CardHeader",
+      "CardTitle"
+    ],
+    [
+      "ScrollArea"
+    ],
+    [
+      "selectTasks"
+    ],
+    [
+      "getTaskIcon"
+    ],
+    [
+      "Clock",
+      "Folder"
+    ],
+    [
+      "useNavigate"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

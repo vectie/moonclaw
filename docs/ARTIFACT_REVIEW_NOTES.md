@@ -17,12 +17,12 @@ to preview and import selected note edits without hand-writing JSON.
 
 ## Complete local workflow
 
-Use Python 3.9+ with its standard library. No package installation, daemon,
+Run from the MoonClaw root with MoonBit. No daemon,
 provider, executor configuration or original runtime store is needed. Begin
 with an existing packet made by `cmd/export_artifacts`:
 
 ```sh
-python3 tools/artifact_review.py create review-folder --reviewer 'Alex' > review-initial.json
+moon run cmd/artifact_review -- create review-folder --reviewer 'Alex' > review-initial.json
 ```
 
 Open the copied files with an appropriate trusted viewer. Save `changes.json`:
@@ -37,9 +37,9 @@ Open the copied files with an appropriate trusted viewer. Save `changes.json`:
 Apply the notes to a new worksheet and generate a readable handoff:
 
 ```sh
-python3 tools/artifact_review.py annotate review-folder review-initial.json --changes changes.json > review-updated.json
-python3 tools/artifact_review.py report review-folder review-updated.json --markdown > review-folder/reviewer-notes.md
-python3 tools/artifact_review.py report review-folder review-updated.json > reopened-review.json
+moon run cmd/artifact_review -- annotate review-folder review-initial.json --changes changes.json > review-updated.json
+moon run cmd/artifact_review -- report review-folder review-updated.json --markdown > review-folder/reviewer-notes.md
+moon run cmd/artifact_review -- report review-folder review-updated.json > reopened-review.json
 ```
 
 Use actual artifact IDs from the initial worksheet. Place Markdown beside the
@@ -90,7 +90,7 @@ and covered by its exact digest. Known fields are compared; absent/null optional
 logical keys and archive timestamps normalize to null. A missing logical key
 is labeled explicitly rather than guessed from a filename. Duplicate JSON keys, nonfinite JSON numbers,
 unsafe/duplicate portable paths, symlink members/directories, incorrect totals,
-unsupported states and unknown edit IDs refuse. Python 3.9+ is required.
+unsupported states and unknown edit IDs refuse.
 
 Only numbered `records/N.json` and safe `files/N-name` producer paths are read.
 Nothing is extracted, executed, uploaded, promoted or written to the runtime.
@@ -108,16 +108,16 @@ IDs or original copies. Review any proposed external sharing separately.
 
 ## Focused verification
 
-`python3 scripts/test-artifact-review.py` exercises the full create → annotate →
-Markdown → relocated reopen workflow on real synthetic export-format files.
-It verifies three distinct revisions/outputs including archived and binary
-content, links, note preservation, repeatability, unchanged source hashes and
-visible refusal of changed or malformed evidence. All fixtures and CLI outputs
-are retained in the printed evidence directory; `MOONCLAW_REVIEW_EVIDENCE` can
-select a new directory. This qualifies the Python workflow, not a native export
-producer rerun, browser, live runtime/provider, authenticated reviewer or whole
-product release. R50 remains the last fully verified cumulative checkpoint;
-R51–55 are separate.
+From the repository root, choose a fresh absolute path for the replay results.
+
+```sh
+moon test cmd/artifact_review internal/book_runtime --target native
+moon run scripts/verify-artifact-review.mbtx -- "$PWD/_build/review-evidence"
+```
+
+The [offline suite](../testdata/artifact-review/README.md) runs 333 native commands
+against synthetic packets. It checks successful output, refused operations and
+input integrity. Export, runtime, provider and viewer checks are separate.
 
 ## Continue inspection after outputs are revised
 

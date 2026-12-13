@@ -1,0 +1,33 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Tooltip",
+    "TooltipContent",
+    "TooltipProvider",
+    "TooltipTrigger"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "@radix-ui/react-tooltip",
+    "../../lib/utils"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/tooltip.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "*"
+    ],
+    [
+      "cn"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

@@ -1,0 +1,229 @@
+// Public types preserved from the TypeScript API.
+import type * as comlink from "comlink";
+import type { OpenDialogReturnValue } from "electron";
+export type QueuedMessage = {
+    id: string;
+    content: string;
+};
+export type Task = TaskOverview & {
+    todos: Todo[];
+    chatInput: string;
+    inputQueue: QueuedMessage[];
+    events: TaskEvent[];
+    eventIds: Record<string, true>;
+};
+export type Status = "idle" | "generating" | "stopped";
+export type TaskOverview = {
+    id: string;
+    name: string | null;
+    status: Status;
+    created: number;
+    cwd: string;
+};
+export type TaskEvent = {
+    id: string;
+    created: number;
+    desc: TaskEventDesc;
+};
+export type TaskEventDesc = AssistantMessageEvent | PreToolCallEvent | PostToolCallEvent | UserMessageEvent | PostConversationEvent | MessageUnqueuedEvent;
+type MessageUnqueuedEvent = {
+    msg: "MessageUnqueued";
+    message: {
+        id: string;
+    };
+};
+type PostConversationEvent = {
+    msg: "PostConversation";
+};
+type ToolCallFunction = {
+    name: string;
+    arguments: string;
+};
+type ToolCall = {
+    id: string;
+    function: ToolCallFunction;
+};
+export type AssistantMessageEvent = {
+    msg: "AssistantMessage";
+    content: string;
+    tool_calls: ToolCall[];
+    usage?: {
+        completion_tokens: number;
+        prompt_tokens: number;
+        prompt_tokens_details?: {
+            cached_tokens: number;
+        };
+        total_tokens: number;
+    };
+};
+export type ExecuteCommandTool = {
+    name: "execute_command";
+    result: [
+        "Completed",
+        {
+            command: string;
+            status: number;
+            stdout: string;
+            stderr: string;
+            max_output_lines: number;
+        }
+    ];
+    error?: unknown;
+};
+export type ListFilesTool = {
+    name: "list_files";
+    result: {
+        path: string;
+        entries: {
+            name: string;
+            kind: string;
+            is_hidden: boolean;
+        }[];
+        total_count: number;
+        file_count: number;
+        directory_count: number;
+    };
+};
+export type ReadFileTool = {
+    name: "read_file";
+    result: {
+        path: string;
+        content: string;
+        start_line: number;
+        end_line: number;
+    };
+};
+export type MetaWriteToFileTool = {
+    name: "meta_write_to_file";
+    result: {
+        path: string;
+        message: string;
+        diff?: string;
+    };
+};
+export type TodoTool = {
+    name: "todo";
+    result: [
+        "Read" | "Write",
+        {
+            todos: Todo[];
+        }
+    ];
+};
+export type Todo = {
+    content: string;
+    created_at: string;
+    id: string;
+    priority: "High" | "Medium" | "Low";
+    status: "Pending" | "Completed" | "InProgress";
+    updated_at: string;
+};
+type UnknownTool = {
+    name: string;
+};
+export type PreToolCallEvent = {
+    msg: "PreToolCall";
+    tool_call: ToolCall;
+};
+type PostToolCallBase = {
+    msg: "PostToolCall";
+    tool_call: ToolCall;
+    rendered?: string;
+    text?: string;
+    result?: unknown;
+    error?: unknown;
+};
+export type PostToolCallEvent = PostToolCallBase & (ExecuteCommandTool | ListFilesTool | ReadFileTool | MetaWriteToFileTool | TodoTool | UnknownTool);
+export type AssistantMessage = {
+    role: "assistant";
+    tool_calls: ToolCall[];
+};
+export type ToolMessage = {
+    role: "tool";
+    tool_call_id: string;
+};
+export type UserMessageEvent = {
+    msg: "UserMessage";
+    content: string;
+};
+export type DaemonTaskSyncEvent = {
+    tasks: TaskOverview[];
+};
+export type DaemonTaskChangeEvent = {
+    task: TaskOverview;
+};
+export type WebRAL = {
+    platform: "web";
+};
+export type VscodeApi = {
+    getUrl(): string;
+    getDynamicVariables(query: string): Promise<ChatDynamicVariableInfo[]>;
+};
+export type WebviewApi = {
+    navigate(path: string): void;
+};
+export type VSCWebviewRAL = {
+    platform: "vsc-webview";
+    vscodeApi: comlink.Remote<VscodeApi>;
+};
+export type ElectronAPI = {
+    selectDirectory: () => Promise<OpenDialogReturnValue>;
+    getUrl: () => Promise<string>;
+    moonclawReady: () => Promise<void>;
+    reloadApp: () => Promise<void>;
+    openPathInFileExplorer: (path: string) => Promise<void>;
+};
+export type ElectronRAL = {
+    platform: "electron";
+    electronAPI: ElectronAPI;
+};
+export type RAL = WebRAL | ElectronRAL | VSCWebviewRAL;
+export type ResultTuple<T> = [T, undefined] | [undefined, Error];
+export declare const CompletionItemKind: {
+    readonly Method: 0;
+    readonly Function: 1;
+    readonly Constructor: 2;
+    readonly Field: 3;
+    readonly Variable: 4;
+    readonly Class: 5;
+    readonly Struct: 6;
+    readonly Interface: 7;
+    readonly Module: 8;
+    readonly Property: 9;
+    readonly Event: 10;
+    readonly Operator: 11;
+    readonly Unit: 12;
+    readonly Value: 13;
+    readonly Constant: 14;
+    readonly Enum: 15;
+    readonly EnumMember: 16;
+    readonly Keyword: 17;
+    readonly Text: 18;
+    readonly Color: 19;
+    readonly File: 20;
+    readonly Reference: 21;
+    readonly Customcolor: 22;
+    readonly Folder: 23;
+    readonly TypeParameter: 24;
+    readonly User: 25;
+    readonly Issue: 26;
+    readonly Tool: 27;
+    readonly Snippet: 28;
+};
+export type CompletionItemKind = (typeof CompletionItemKind)[keyof typeof CompletionItemKind];
+type ChatDynamicVariableInfoBase = {
+    name: string;
+    itemKind: CompletionItemKind;
+};
+export type ChatDynamicVariableInfo = ChatDynamicVariableInfoBase & ({
+    kind: "command";
+} | {
+    kind: "file" | "symbol";
+    uri: string;
+});
+export type ChatDynamicVariable = {
+    info: ChatDynamicVariableInfo;
+    start: number;
+    end: number;
+};
+export {};

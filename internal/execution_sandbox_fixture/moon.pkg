@@ -1,7 +1,21 @@
 import {
+  "moonbitlang/async/fs",
+  "moonbitlang/async/semaphore",
+  "moonbitlang/async/shell",
+  "moonbitlang/core/json",
   "vectie/moonlib/fsx",
   "vectie/moonlib/pathx",
   "vectie/moonclaw/internal/execution_sandbox",
 }
 
 supported_targets = "native"
+
+options(
+  "pre-build": [
+    {
+      "input": "bridge.mbtx",
+      "output": "bridge.generated.mbt",
+      "command": "moon tool embed --text --name fixture_source --input $input --output $output",
+    },
+  ],
+)

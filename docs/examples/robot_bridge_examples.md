@@ -3,22 +3,24 @@
 These examples show the current structured contract for a custom board + DDS
 robot bridge.
 
+Follow the [native bridge build instructions](../custom_robot_bridge_start.md#build-the-native-bridge) and adjust the example executable paths to your installation.
+
 ## Example `moonclaw.json`
 
 Use:
 
-- [robot_dds_moonclaw.json](/Users/kq/Workspace/moonclaw/docs/examples/robot_dds_moonclaw.json)
+- [robot_dds_moonclaw.json](robot_dds_moonclaw.json)
 
 Key points:
 
 - target id: `robot-main`
 - execution mode: `robot.dds`
-- bridge command: `scripts/robot_dds_bridge.py`
+- bridge command: the executable built from [scripts/robot_dds_bridge](../../scripts/robot_dds_bridge/main.mbt)
 - the starter bridge defaults to `MOONCLAW_ROBOT_DRY_RUN=true`
 - keep `MOONCLAW_ROBOT_ALLOW_MOTION=false` until you intentionally enable hardware motion
 - use `ROBOT_ALLOWED_ACTIONS` to narrow what a target may do
-- hook commands can be pointed at one example script:
-  - [robot_hook_example.py](/Users/kq/Workspace/moonclaw/scripts/robot_hook_example.py)
+- hook commands can be pointed at one example executable:
+  - [robot_hook_example](../../scripts/robot_hook_example/main.mbt)
 
 ## Example `moonclaw.jobs.json`
 
@@ -121,9 +123,9 @@ These env vars are supported:
 
 For a working local example, point them all at:
 
-- [robot_hook_example.py](/Users/kq/Workspace/moonclaw/scripts/robot_hook_example.py)
+- [robot_hook_example](../../scripts/robot_hook_example/main.mbt)
 
-That script reads JSON from stdin and returns simple JSON results, so you can
+That executable reads JSON from stdin and returns simple JSON results, so you can
 exercise the full bridge path before wiring your real board runtime.
 
 ## Example Actions

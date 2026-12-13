@@ -1,0 +1,23 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [
+    "/styles.css"
+  ],
+  "dynamic": {
+    "load_0": "/main.js"
+  },
+  "target": "bootstrap.js",
+  "mounts": {
+    "installBookOutcome": "./book-outcome.js",
+    "installProcedures": "./procedure-controls.js",
+    "installBlockedRecovery": "./blocked-recovery-controls.js",
+    "installRework": "./artifact-rework-controls.js",
+    "installSourceBrief": "./source-brief-controls.js",
+    "installObservedCases": "./observed-case-controls.js",
+    "installTableInput": "./table-input-controls.js",
+    "installTableChanges": "./table-changes-controls.js",
+    "installJSONInput": "./json-input-controls.js",
+    "installJSONChanges": "./json-changes-controls.js"
+  }
+}

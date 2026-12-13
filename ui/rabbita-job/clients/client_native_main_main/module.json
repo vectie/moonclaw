@@ -1,0 +1,44 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [
+    "@moonclaw/core/lib/node/moonclaw-setup.js",
+    "@moonclaw/core/lib/node/moonclaw-util.js",
+    "electron",
+    "electron-squirrel-startup",
+    "path",
+    "./shellEnv"
+  ],
+  "dynamic": {},
+  "target": "native/src/main/main.js",
+  "commonJS": false,
+  "dirname": true,
+  "prefix": "../../../",
+  "names": [
+    [
+      "setupMoonclawProcess"
+    ],
+    [
+      "getApi",
+      "shutdown"
+    ],
+    [
+      "app",
+      "BrowserWindow",
+      "dialog",
+      "ipcMain",
+      "shell"
+    ],
+    [
+      "default"
+    ],
+    [
+      "default"
+    ],
+    [
+      "getResolvedShellEnv"
+    ]
+  ],
+  "methods": [],
+  "runtime": "desktop"
+}

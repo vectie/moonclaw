@@ -1,0 +1,49 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Layout"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "@moonclaw/core/app/hooks.js",
+    "@moonclaw/core/components/app-sidebar.js",
+    "@moonclaw/core/components/ui/sidebar.js",
+    "@moonclaw/core/features/api/apiSlice.js",
+    "@moonclaw/core/features/session/tasksSlice.js",
+    "react-router"
+  ],
+  "dynamic": {},
+  "target": "web/src/layout.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "useAppSelector"
+    ],
+    [
+      "AppSidebar"
+    ],
+    [
+      "SidebarInset",
+      "SidebarProvider",
+      "SidebarTrigger"
+    ],
+    [
+      "useEventsQuery"
+    ],
+    [
+      "selectActiveTaskId",
+      "selectTasks"
+    ],
+    [
+      "Outlet"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

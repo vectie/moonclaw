@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub async fn install_bridge(String) -> String
+
 pub async fn[T] with_fixture_moonfort(String, Map[String, String], async (@execution_sandbox.SandboxExecutorConfig) -> T) -> T
 
 // Errors

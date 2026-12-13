@@ -1,0 +1,108 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "vectie/moonclaw-rabbita-job/main/host"
+
+import {
+  "moonbit-community/rabbita/js",
+}
+
+// Values
+pub let absent : @js.Value
+
+pub fn accessor(@js.Value, String, @js.Value) -> @js.Value
+
+pub fn async_iterator(@js.Value) -> @js.Value
+
+pub fn call(@js.Value, String, FixedArray[@js.Value]) -> @js.Value
+
+pub fn call_void(@js.Value, String, FixedArray[@js.Value]) -> Unit
+
+pub fn checked(() -> @js.Value) -> @js.Value raise
+
+pub fn coalesce(@js.Value, () -> @js.Value) -> @js.Value
+
+pub fn combine(@js.Value, @js.Value) -> @js.Value
+
+pub fn create(String, FixedArray[@js.Value]) -> @js.Value
+
+pub fn default_value(@js.Value, () -> @js.Value) -> @js.Value
+
+pub fn entries(@js.Value) -> FixedArray[@js.Value]
+
+pub fn exists(@js.Value) -> Bool
+
+pub fn fallback(@js.Value, () -> @js.Value) -> @js.Value
+
+pub let fallthrough : @js.Value
+
+pub fn global_value(String) -> @js.Value
+
+pub fn invoke(@js.Value, FixedArray[@js.Value]) -> @js.Value
+
+pub fn lookup(@js.Value, @js.Value) -> @js.Value
+
+pub fn make(@js.Value, FixedArray[@js.Value]) -> @js.Value
+
+pub fn merge(FixedArray[@js.Value]) -> @js.Value
+
+pub fn number(@js.Value) -> Double
+
+pub fn obj(Array[(String, @js.Value)]) -> @js.Value
+
+pub fn opt(@js.Value, String) -> @js.Value
+
+pub fn optional_invoke(@js.Value, FixedArray[@js.Value]) -> @js.Value
+
+pub fn optional_lookup(@js.Value, @js.Value) -> @js.Value
+
+pub fn optional_method(@js.Value, String, FixedArray[@js.Value]) -> @js.Value
+
+pub fn promise(async () -> @js.Value) -> @js.Value
+
+pub fn prop(@js.Value, String) -> @js.Value
+
+pub fn put(@js.Value, String, @js.Value) -> @js.Value
+
+pub fn reject(@js.Value) -> @js.Value raise
+
+pub fn same(@js.Value, @js.Value) -> Bool
+
+pub fn scalar(@js.Value, String) -> Double
+
+pub fn sequence(FixedArray[@js.Value]) -> @js.Value
+
+pub fn spread(FixedArray[@js.Value]) -> @js.Value
+
+pub fn string(@js.Value) -> String
+
+pub fn then_value(@js.Value, () -> @js.Value) -> @js.Value
+
+pub fn throw_value(@js.Value) -> @js.Value
+
+pub fn truthy(@js.Value) -> Bool
+
+pub fn type_name(@js.Value) -> String
+
+pub fn undef() -> @js.Value
+
+pub fn[T] v(T) -> @js.Value
+
+pub async fn wait(() -> @js.Value) -> @js.Value
+
+pub fn without(@js.Value, Array[String]) -> @js.Value
+
+pub async fn wrap_async(async () -> @js.Value) -> Result[@js.Value, @js.Value]
+
+pub fn wrap_constructor((@js.Value) -> @js.Value) -> @js.Value
+
+pub fn wrap_exception(() -> @js.Value) -> Result[@js.Value, @js.Value]
+
+pub fn wrap_method((@js.Value, @js.Value) -> @js.Value) -> @js.Value
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @js {type Value as V}
+
+// Traits

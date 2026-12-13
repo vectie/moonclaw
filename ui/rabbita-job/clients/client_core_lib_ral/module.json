@@ -1,0 +1,16 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "RAL",
+    "install"
+  ],
+  "imports": [],
+  "dynamic": {},
+  "target": "core/src/lib/ral.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [],
+  "methods": [],
+  "runtime": "browser"
+}

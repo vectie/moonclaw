@@ -44,6 +44,16 @@ pub async fn storage_file(path : String, create~ : Bool = false) -> @fs.File? {
 /// Only fixed owner-derived Book-local/suite paths are supplied by callers.
 /// Native open walks every component without symlink following; reads pin that fd.
 pub fn read_resource(path : String) -> String? raise {
+  match read_resource_bytes(path) {
+    Some(content) => Some(@encoding/utf8.decode(content))
+    None => None
+  }
+}
+
+///|
+/// Read a canonical absolute regular file without following symlinks.
+/// Missing files return None. Unstable files and files over 16 MiB fail.
+pub fn read_resource_bytes(path : String) -> Bytes? raise {
   let bytes = @encoding/utf8.encode(path)
   let fd = resource_open(bytes, bytes.length())
   if fd == -1 {
@@ -58,5 +68,5 @@ pub fn read_resource(path : String) -> String? raise {
   if status.val != 0 {
     fail("Book resource is invalid, changed, or exceeds 16 MiB")
   }
-  Some(@encoding/utf8.decode(content))
+  Some(content)
 }

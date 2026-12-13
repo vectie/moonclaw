@@ -15,7 +15,7 @@ native/host evidence-export and redaction workflow.
 
 ## End-to-end local use
 
-Use Python 3.9+ and its standard library. Start with two existing portable export
+Run from the MoonClaw root with MoonBit. Start with two existing portable export
 folders, and a worksheet bound to the exact previous packet. The operator must
 inspect the outputs and decide their correspondence; logical keys, filenames,
 versions and equal content do not make that choice automatically.
@@ -32,11 +32,11 @@ Create `mapping.json` using actual exact artifact IDs from each packet:
 The target packet is always the first packet argument:
 
 ```sh
-python3 tools/artifact_review.py carry-notes new-packet old-packet old-review.json mapping.json > carry-forward.json
-python3 tools/artifact_review.py carried-report new-packet old-packet carry-forward.json --markdown > carry-review.md
-python3 tools/artifact_review.py carried-report new-packet old-packet carry-forward.json > carry-review.json
-python3 tools/artifact_review.py carried-worksheet new-packet old-packet carry-forward.json > new-review.json
-python3 tools/artifact_review.py report new-packet new-review.json --markdown > new-packet/reviewer-notes.md
+moon run cmd/artifact_review -- carry-notes new-packet old-packet old-review.json mapping.json > carry-forward.json
+moon run cmd/artifact_review -- carried-report new-packet old-packet carry-forward.json --markdown > carry-review.md
+moon run cmd/artifact_review -- carried-report new-packet old-packet carry-forward.json > carry-review.json
+moon run cmd/artifact_review -- carried-worksheet new-packet old-packet carry-forward.json > new-review.json
+moon run cmd/artifact_review -- report new-packet new-review.json --markdown > new-packet/reviewer-notes.md
 ```
 
 Inspect `carry-review.md`: each mapping shows both exact artifact/run/job/revision
@@ -57,8 +57,8 @@ ordinary existing worksheet edit contract:
 ```
 
 ```sh
-python3 tools/artifact_review.py annotate new-packet new-review.json --changes new-observations.json > new-review-updated.json
-python3 tools/artifact_review.py collect new-packet new-review-updated.json > new-feedback.json
+moon run cmd/artifact_review -- annotate new-packet new-review.json --changes new-observations.json > new-review-updated.json
+moon run cmd/artifact_review -- collect new-packet new-review-updated.json > new-feedback.json
 ```
 
 `annotate` replaces the whole note only when explicitly chosen. Keep the saved
@@ -106,7 +106,7 @@ not send or upload anything.
   worksheet refuses, even for artifacts outside the chosen mapping.
 
 Inputs and runtime state are never written. Redirect to new filenames: the shell
-can truncate an input before Python runs. Check exit status before using output;
+can truncate an input before the command runs. Check exit status before using output;
 I/O errors can leave a partial redirected file. Success exits 0, validation/read
 failure 1 with no successful stdout, argument errors 2. Work from stable saved
 files; sequential verification is not a concurrent-edit atomic snapshot. The
@@ -116,23 +116,13 @@ than ambiguous relative links across the two packet directories.
 
 ## Focused verification
 
+From the repository root, choose a fresh absolute path for the replay results.
+
 ```sh
-PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-artifact-review.py
-PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-artifact-review-collection.py
-PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-artifact-review-progress.py
-PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-artifact-review-coverage.py
-PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-artifact-review-transfer.py
+moon test cmd/artifact_review internal/book_runtime --target native
+moon run scripts/verify-artifact-review.mbtx -- "$PWD/_build/review-evidence"
 ```
 
-Eight new real-file CLI journeys cover selected carry, unchanged/changed bytes,
-blank targets, complete source retention, relocated reopening, ordinary
-annotate/collect continuation, explicit correspondence, incorrect source and
-length refusal. Each CLI invocation verifies input bytes unchanged. Fixtures,
-stdout and stderr are retained in the printed directory; set
-`MOONCLAW_TRANSFER_EVIDENCE` to a fresh directory to choose it. The 33 existing
-review/collection/progress/coverage tests are regressed.
-
-Synthetic export-format packets exercise Python stdlib behavior. Native export,
-MoonBit/runtime, browser/viewer, actual user identity, provider and full product
-were not run. No dependency installation, network or Moon invocation is needed.
-R50 remains the last fully verified cumulative checkpoint; R51–55 are separate.
+The [offline suite](../testdata/artifact-review/README.md) runs 333 native commands
+against synthetic packets. It checks successful output, refused operations and
+input integrity. Export, runtime, provider and viewer checks are separate.

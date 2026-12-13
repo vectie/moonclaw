@@ -1,0 +1,177 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/compress/gzip",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/encoding/base64",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+async fn build() -> String {
+  let result = @shell.Cmd(
+    "moon",
+    ["build", "cmd/artifact_review", "--target", "native", "--output-json"],
+    stderr=Inherit,
+  ).output()
+  result.check()
+  for line in result.stdout().split("\n") {
+    if (@json.parse(line) catch { _ => continue })
+      is {
+        "$message_type": String("artifact"),
+        "package": String("vectie/moonclaw/cmd/artifact_review"),
+        "path": String(path),
+        ..
+      } {
+      return path
+    }
+  }
+  fail("Missing native review binary")
+}
+
+///|
+fn local_path(root : String, name : String) -> String raise {
+  guard name.split("/").all(s => !s.is_empty() && s != "." && s != "..") &&
+    !name.contains("\\") &&
+    !name.contains(":") &&
+    !name.contains("\u{0}") else {
+    fail("Unexpected fixture path")
+  }
+  root + "/" + name
+}
+
+///|
+async fn run(binary : String, dir : String, record : Json) -> Unit {
+  guard record
+    is {
+      "test": String(name),
+      "files": Object(files),
+      "args": Array(args),
+      "code": Number(code, ..),
+      "out": String(expected),
+      ..
+    } else {
+    fail("Invalid review case")
+  }
+  let argv : Array[String] = []
+  for arg in args {
+    guard arg is String(s) else { fail("Invalid argument") }
+    argv.push(
+      if s.has_prefix("$ROOT/") {
+        local_path(dir, s[6:].to_owned())
+      } else {
+        s
+      },
+    )
+  }
+  @fs.mkdir(dir)
+  let inputs : Map[String, Bytes] = Map([])
+  for key, value in files {
+    let path = local_path(dir, key)
+    @fs.mkdir(
+      path[:path.rev_find("/").unwrap()],
+      recursive=true,
+      allow_exist=true,
+    )
+    let data = match value {
+      String(s) => @base64.decode(s)
+      { "link": String(s), .. } => @base64.decode(s)
+      _ => fail("Invalid input")
+    }
+    if value is String(_) {
+      @fs.write_file(path, data, create_mode=CreateNew)
+    } else {
+      @fs.write_file(path + ".target", data, create_mode=CreateNew)
+      @fs.symlink(path, target=path + ".target")
+    }
+    inputs[path] = data
+  }
+  let result = @shell.Cmd(binary, argv, cwd=dir).output(
+    timeout_ms=20000,
+    max_output_bytes=20 * 1024 * 1024,
+  )
+  @fs.write_file(
+    dir + "/actual.stdout",
+    result.stdout_bytes(),
+    create_mode=CreateNew,
+  )
+  @fs.write_file(dir + "/actual.stderr", result.stderr(), create_mode=CreateNew)
+  @fs.write_file(
+    dir + "/request.json",
+    (
+      {
+        "test": name,
+        "arguments": ToJson::to_json(argv),
+        "exit": result.exit_code(),
+      } : Json).stringify(indent=2),
+  )
+  for path, data in inputs {
+    guard @fs.read_file(path).binary() == data else {
+      fail(name + " changed " + path)
+    }
+  }
+  guard result.exit_code() == code.to_int() else {
+    fail("Wrong exit: " + name + " in " + dir)
+  }
+  if code != 0 {
+    guard result.stdout_bytes().is_empty() && result.stderr() != "" else {
+      fail("Partial or silent refusal: " + name)
+    }
+  } else if args.contains(Json::string("--help")) {
+    guard result.stdout().contains("collection-report") &&
+      result.stdout().contains("--focus") else {
+      fail("Missing CLI help")
+    }
+  } else if expected.has_prefix("{") {
+    guard @json.parse(result.stdout(), reject_duplicate_keys=true) ==
+      @json.parse(expected, reject_duplicate_keys=true) else {
+      fail("JSON mismatch: " + name + " in " + dir)
+    }
+  } else {
+    guard result.stdout_bytes() == @utf8.encode(expected) else {
+      fail("Output bytes differ: " + name + " in " + dir)
+    }
+  }
+}
+
+///|
+async fn main {
+  guard @env.args() is [_, root] && root.has_prefix("/") && !@fs.exists(root) else {
+    fail(
+      "Usage: moon run scripts/verify-artifact-review.mbtx -- FRESH_ABSOLUTE_DIRECTORY",
+    )
+  }
+  let binary = build()
+  let cases = @utf8.decode(
+    @gzip.decompress(
+      @fs.read_file("testdata/artifact-review/cases.jsonl.gz").binary(),
+      max_output_bytes=20000000,
+    ),
+  )
+  @fs.mkdir(root, permission=0o700)
+  let mut n = 0
+  let names : Set[String] = Set([])
+  for line in cases.split("\n") {
+    if line.is_empty() {
+      continue
+    }
+    let record = @json.parse(line, reject_duplicate_keys=true)
+    guard record is { "test": String(name), .. } else {
+      fail("Missing workflow label")
+    }
+    if name != "help" {
+      names.insert(name)
+    }
+    n += 1
+    run(binary, root + "/" + n.to_string(), record)
+  }
+  guard n == 333 && names.length() == 51 else {
+    fail("Incomplete review suite")
+  }
+  println(
+    "Verified \{n} native invocations across \{names.length()} workflows in \{root}",
+  )
+}

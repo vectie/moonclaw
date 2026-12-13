@@ -1,5 +1,13 @@
 # Runtime handoff
 
+## Token splitting regression · 2026-12-13
+
+The [scalar reference](../../internal/tiktoken/README.md) compares three
+splitters independently of the production regex engine. For o200k, try
+both choices of the optional prefix before taking the uppercase-only
+alternative. Otherwise a combining mark followed by an uppercase letter
+can merge into a single piece. Snapshot updates alone cannot check this.
+
 ## Resuming approved requests · 2026-12-12
 
 Keep the original submission response. Use `proposal deliver` to follow
@@ -192,3 +200,94 @@ The November29 actual Tencent weekly run confirms live quota exhaustion, not a
 report algorithm fault: safe event provider_quota_exhausted, retryable=false,
 HTTP429, resume_after=2026-11-30T00:00:00+08:00. Model-route readiness only checks
 configuration; it cannot establish an available account balance.
+
+## Build tools · 2026-12-13
+
+Use [the MoonBit build tools](../../scripts/README.md). Standalone and
+workspace builds can place binaries in different directories. The release
+builder now reads the compiler's artifact record and checks a clean stage.
+The source package keeps the checkout's generated version and omits its
+pre-build rule so consumers do not pick up an unrelated commit.
+The inline tests in internal/git still import internal/mock. Keep that
+package in the library stage even when separate test files are excluded.
+
+## Native offline artifact review (2026-12-13)
+
+Run `moon run cmd/artifact_review -- --help` and see
+[the replay suite](../../testdata/artifact-review/README.md). Packet contents may
+be binary. Keep no-follow reads pinned through `read_resource_bytes`. Compare
+reviewer names with full Unicode case folding. Preserve number spellings during
+validation and serialize optional digests explicitly as strings or null. A direct
+optional conversion wraps present values in an array and breaks coverage reports.
+
+## Offline journal verification (2026-12-13)
+
+The shared journal parser treats null or missing step IDs as run-level. The
+original JSON keeps explicit null. CSV follows the same rule. The [offline
+suite](../../testdata/offline-cli/README.md) covers null, empty and invalid
+step IDs, real CSV reconstruction and cross-command reopen.
+
+## Unicode terminal width and protocol fixtures (2026-12-13)
+
+The width adapter uses moonbit-community/unicodewidth 0.2.1. Unicode 16
+normalization vectors and their expected widths stay in a compressed fixture.
+Each normalization row contains the original, NFC, NFD, NFKC and NFKD forms
+paired with narrow and CJK widths. Keep the version and fixtures aligned.
+
+The offline sandbox tests compile the embedded source of
+`internal/execution_sandbox_fixture/bridge.mbtx` once per test process
+with MoonBit. Each deployment receives its own private executable and approval
+directory. The simulated responses are protocol fixtures. Real local fixture
+commands report degraded enforcement. Never configure this helper as a service.
+
+## Robot bridge executables · 2026-12-13
+
+Build the three native [robot tools](../custom_robot_bridge_start.md#build-the-native-bridge)
+and point target configuration at their absolute executable paths. The main
+bridge starts in stub mode. A custom backend defaults to dry-run. Invalid
+dry-run settings, missing publish or result helpers, and attempts to lower
+the required motion class cannot enable dispatch. A failed hook stops the
+sequence. The synthetic example hook validates the JSON contract only.
+It provides no board, DDS or physical-motion evidence.
+
+## SDK package generation · 2026-12-13
+
+Node and Python both consume the native SDK. The Maria entry point passes
+`--maria` to select the original two event types and their method prefix.
+Regenerate the Python bootstrap and Pydantic definitions in `sdk/python`
+with `moon run build.mbtx`. Its generated example prints JSON events.
+Use `npm test` in `sdk/nodejs` and `moon run smoke.mbtx -- python INTERPRETER`
+in `sdk` to run the compiled examples with a synthetic agent. A wheel can
+contain platform-specific executables even with a generic Python tag.
+Check its bin directory and executable permissions on each target.
+
+## Operator browser runtime · 2026-12-13
+
+The [Rabbita UI](../../ui/rabbita-job/README.md) owns the shared browser
+runtime and the two small daemon and server consoles. Rebuild from the UI
+directory with `npm run build` and verify with `npm run browser:check`.
+The plugin needs `mainPkgDir: "main"` now that this project includes
+foreign libraries. Limit its resolver to the application entry. The
+installed version otherwise starts a MoonBit build per JavaScript import.
+
+The stream tests inject an isolated clock and EventSource into the same
+MoonBit functions used by the app. The optional preimage comparison still
+accepts `STREAM_DRAIN_BASELINE_SOURCE`. Native authenticated fixtures retain
+their separate opt-in gates. The ordinary tests use simulated browser and
+transport objects and have no authority to perform external work.
+
+## Client bindings · 2026-12-13
+
+Run `npm --prefix ui/rabbita-job run clients` after editing a React or
+Electron client package. The single project has two independent linkers,
+`build-browser.mbtx` for the gateway and standalone consoles and
+`build-clients.mbtx` for the other clients. Each supports `--check`.
+Preserve variadic calls when adding editor commands. The editor calls
+`executeCommand` with no trailing arguments as well as with data.
+Keep the registration and disposal test in `client_core_components_commands`.
+
+The native renderer consumes the core Tailwind stylesheet through the
+workspace package. Its own package does not declare Tailwind directly.
+The development server resolves Express from the core package for the same
+reason. The checked-in type declarations preserve the existing author-facing
+contracts. Client implementation checks run through MoonBit and the linker.

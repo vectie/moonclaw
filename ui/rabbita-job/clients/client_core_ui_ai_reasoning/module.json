@@ -1,0 +1,56 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Reasoning",
+    "ReasoningContent",
+    "ReasoningTrigger"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "@radix-ui/react-use-controllable-state",
+    "lucide-react",
+    "react",
+    "../../../../lib/utils",
+    "../../collapsible",
+    "./response"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/shadcn-io/ai/reasoning.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../../../",
+  "names": [
+    [
+      "Fragment",
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "useControllableState"
+    ],
+    [
+      "BrainIcon",
+      "ChevronDownIcon"
+    ],
+    [
+      "createContext",
+      "memo",
+      "useContext",
+      "useEffect",
+      "useState"
+    ],
+    [
+      "cn"
+    ],
+    [
+      "Collapsible",
+      "CollapsibleContent",
+      "CollapsibleTrigger"
+    ],
+    [
+      "Response"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

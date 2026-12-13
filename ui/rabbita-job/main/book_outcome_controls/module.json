@@ -1,0 +1,12 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "bindBookOutcome",
+    "installBookOutcome"
+  ],
+  "imports": [
+    "./book-outcome.js"
+  ],
+  "dynamic": {},
+  "target": "book-outcome-controls.js"
+}

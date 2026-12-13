@@ -1,0 +1,29 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "default"
+  ],
+  "imports": [
+    "@tailwindcss/vite",
+    "@vitejs/plugin-react",
+    "vite"
+  ],
+  "dynamic": {},
+  "target": "native/vite.renderer.config.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../",
+  "names": [
+    [
+      "default"
+    ],
+    [
+      "default"
+    ],
+    [
+      "defineConfig"
+    ]
+  ],
+  "methods": [],
+  "runtime": "tools"
+}

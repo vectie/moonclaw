@@ -1,0 +1,29 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [
+    "react/jsx-runtime",
+    "react",
+    "react-dom/client",
+    "./index.css"
+  ],
+  "dynamic": {},
+  "target": "core/main.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../",
+  "names": [
+    [
+      "jsx"
+    ],
+    [
+      "StrictMode"
+    ],
+    [
+      "createRoot"
+    ],
+    []
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

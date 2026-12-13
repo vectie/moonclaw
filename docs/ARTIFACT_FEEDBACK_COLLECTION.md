@@ -14,14 +14,14 @@ export/redaction, acceptance, owner recovery controls or runtime execution.
 
 ## End-to-end local workflow
 
-Use Python 3.9+ and its standard library. Start with one existing
+Run from the MoonClaw root with MoonBit. Start with one existing
 [portable export](EXPORT_ARTIFACTS.md) and separate worksheets created against
 that exact packet. Reviewers use `create`, inspect the copied content in their
 chosen trusted viewer, and save notes with `annotate`, as before:
 
 ```sh
-python3 tools/artifact_review.py create review-folder --reviewer 'Alex' > alex-blank.json
-python3 tools/artifact_review.py create review-folder --reviewer 'Bea' > bea-blank.json
+moon run cmd/artifact_review -- create review-folder --reviewer 'Alex' > alex-blank.json
+moon run cmd/artifact_review -- create review-folder --reviewer 'Bea' > bea-blank.json
 ```
 
 After each reviewer has returned their final annotated worksheet, collect the
@@ -29,13 +29,13 @@ explicit files. These are local files: this command does not request reviews,
 send messages or fetch attachments.
 
 ```sh
-python3 tools/artifact_review.py collect review-folder alex-review.json bea-review.json --title 'Report feedback' > feedback.json
-python3 tools/artifact_review.py collection-report review-folder feedback.json > feedback-all.json
-python3 tools/artifact_review.py collection-report review-folder feedback.json --markdown > review-folder/feedback.md
-python3 tools/artifact_review.py collection-report review-folder feedback.json --focus needs-changes --markdown > review-folder/change-requests.md
-python3 tools/artifact_review.py collection-report review-folder feedback.json --focus mixed-states
-python3 tools/artifact_review.py collection-report review-folder feedback.json --focus pending
-python3 tools/artifact_review.py collection-report review-folder feedback.json --artifact revision-new
+moon run cmd/artifact_review -- collect review-folder alex-review.json bea-review.json --title 'Report feedback' > feedback.json
+moon run cmd/artifact_review -- collection-report review-folder feedback.json > feedback-all.json
+moon run cmd/artifact_review -- collection-report review-folder feedback.json --markdown > review-folder/feedback.md
+moon run cmd/artifact_review -- collection-report review-folder feedback.json --focus needs-changes --markdown > review-folder/change-requests.md
+moon run cmd/artifact_review -- collection-report review-folder feedback.json --focus mixed-states
+moon run cmd/artifact_review -- collection-report review-folder feedback.json --focus pending
+moon run cmd/artifact_review -- collection-report review-folder feedback.json --artifact revision-new
 ```
 
 Use actual artifact IDs from the packet/worksheet. `--artifact` is exact and
@@ -91,7 +91,7 @@ on it. To incorporate updated feedback, select one intended worksheet per
 reviewer and explicitly run `collect` again to a fresh filename:
 
 ```sh
-python3 tools/artifact_review.py collect review-folder alex-updated.json bea-review.json --title 'Report feedback, second pass' > feedback-next.json
+moon run cmd/artifact_review -- collect review-folder alex-updated.json bea-review.json --title 'Report feedback, second pass' > feedback-next.json
 ```
 
 Keep earlier collections if their history matters. Combining two worksheet
@@ -142,25 +142,16 @@ accepted, promoted into MoonBook or written to runtime state.
 
 ## Focused verification
 
+From the repository root, choose a fresh absolute path for the replay results.
+
 ```sh
-python3 scripts/test-artifact-review.py
-python3 scripts/test-artifact-review-collection.py
+moon test cmd/artifact_review internal/book_runtime --target native
+moon run scripts/verify-artifact-review.mbtx -- "$PWD/_build/review-evidence"
 ```
 
-The nine new real-file CLI tests exercise collection, exact source retention,
-relocated reopen without source worksheet paths, all view types, exact-ID and
-empty selections, readable local links, explicit recollection with new feedback,
-reviewer ordering and duplicates, stale/wrong packet refusal and bounded inputs.
-Every test invocation checks its input files remain unchanged. Fixtures and
-stdout/stderr are retained in the printed directory; set
-`MOONCLAW_COLLECTION_EVIDENCE` to a new directory to choose its location.
-
-This verifies the Python workflow with synthetic export-format packets and
-worksheets produced by the existing CLI. It does not rerun the native exporter,
-compile MoonBit, launch a real browser/viewer, authenticate reviewers or qualify
-the full product, provider, remote, deployment or hardware lanes. No dependency
-installation or network is needed. R50 remains the last fully verified cumulative
-checkpoint; R51–55 remain separate.
+The [offline suite](../testdata/artifact-review/README.md) runs 333 native commands
+against synthetic packets. It checks successful output, refused operations and
+input integrity. Export, runtime, provider and viewer checks are separate.
 
 ## Compare feedback passes
 

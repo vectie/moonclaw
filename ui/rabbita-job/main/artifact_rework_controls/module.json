@@ -1,0 +1,13 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "mountRework",
+    "bindRework",
+    "installRework"
+  ],
+  "imports": [
+    "./artifact-rework.js"
+  ],
+  "dynamic": {},
+  "target": "artifact-rework-controls.js"
+}

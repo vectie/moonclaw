@@ -1,0 +1,5 @@
+import {
+  "vectie/moonclaw-rabbita-job/main/host",
+}
+
+supported_targets = "js"

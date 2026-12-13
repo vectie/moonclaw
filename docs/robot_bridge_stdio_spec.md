@@ -124,8 +124,8 @@ Later add:
 
 ## Suggested Next Adapter For `../sdk`
 
-For the SDK in `/Users/kq/Workspace/sdk`, the next real adapter should be a new
-C++ or Python bridge executable that:
+Use the [MoonBit starter](custom_robot_bridge_start.md) with dedicated board
+and DDS helpers. The adapter should perform the following steps.
 
 1. accepts stdin JSON
 2. maps actions onto SDK high-level commands

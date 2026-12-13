@@ -1,0 +1,22 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "createAppSlice"
+  ],
+  "imports": [
+    "@reduxjs/toolkit"
+  ],
+  "dynamic": {},
+  "target": "core/src/app/createAppSlice.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "asyncThunkCreator",
+      "buildCreateSlice"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

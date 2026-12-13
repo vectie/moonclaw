@@ -1,0 +1,353 @@
+///|
+/// Link the browser entry points once so that all controllers share one JS runtime.
+#export_name("components")
+pub fn components() -> @host.V {
+  @host.obj([
+    (
+      "artifact_rework",
+      @host.obj([("initialize", @host.v(@artifact_rework.initialize))]),
+    ),
+    (
+      "artifact_rework_controls",
+      @host.obj([("initialize", @host.v(@artifact_rework_controls.initialize))]),
+    ),
+    (
+      "blocked_recovery",
+      @host.obj([
+        (
+          "ctor__BlockedRecovery__Object__1",
+          @host.v(@blocked_recovery.blocked_recovery_init),
+        ),
+        (
+          "method__BlockedRecovery__observe__2",
+          @host.v(@blocked_recovery.blocked_recovery_observe),
+        ),
+        (
+          "method__BlockedRecovery__edit__1",
+          @host.v(@blocked_recovery.blocked_recovery_edit),
+        ),
+        (
+          "method__BlockedRecovery__adopt__0",
+          @host.v(@blocked_recovery.blocked_recovery_adopt),
+        ),
+        (
+          "method__BlockedRecovery__request__0",
+          @host.v(@blocked_recovery.blocked_recovery_request),
+        ),
+        (
+          "method__BlockedRecovery__prepare__0",
+          @host.v(@blocked_recovery.blocked_recovery_prepare),
+        ),
+        (
+          "method__BlockedRecovery__sending__1",
+          @host.v(@blocked_recovery.blocked_recovery_sending),
+        ),
+        (
+          "method__BlockedRecovery__acknowledged__0",
+          @host.v(@blocked_recovery.blocked_recovery_acknowledged),
+        ),
+        ("initialize", @host.v(@blocked_recovery.initialize)),
+      ]),
+    ),
+    (
+      "blocked_recovery_controls",
+      @host.obj([("initialize", @host.v(@blocked_recovery_controls.initialize))]),
+    ),
+    (
+      "book_outcome",
+      @host.obj([
+        (
+          "ctor__OutcomeSession__Object__1",
+          @host.v(@book_outcome.outcome_session_init),
+        ),
+        (
+          "method__OutcomeSession__edit__2",
+          @host.v(@book_outcome.outcome_session_edit),
+        ),
+        (
+          "method__OutcomeSession__cancel__0",
+          @host.v(@book_outcome.outcome_session_cancel),
+        ),
+        (
+          "method__OutcomeSession__transaction__1",
+          @host.v(@book_outcome.outcome_session_transaction),
+        ),
+        (
+          "method__OutcomeSession__keepPrevious__0",
+          @host.v(@book_outcome.outcome_session_keep_previous),
+        ),
+        (
+          "method__OutcomeSession__freeze__2",
+          @host.v(@book_outcome.outcome_session_freeze),
+        ),
+        (
+          "method__OutcomeSession__export__2",
+          @host.v(@book_outcome.outcome_session_export_value),
+        ),
+        (
+          "method__OutcomeSession__open__2",
+          @host.v(@book_outcome.outcome_session_open_value),
+        ),
+        (
+          "method__OutcomeSession__receive__2",
+          @host.v(@book_outcome.outcome_session_receive),
+        ),
+        (
+          "method__OutcomeSession__restore__2",
+          @host.v(@book_outcome.outcome_session_restore),
+        ),
+        ("initialize", @host.v(@book_outcome.initialize)),
+      ]),
+    ),
+    (
+      "book_outcome_controls",
+      @host.obj([("initialize", @host.v(@book_outcome_controls.initialize))]),
+    ),
+    ("bootstrap", @host.obj([("initialize", @host.v(@bootstrap.initialize))])),
+    (
+      "json_changes",
+      @host.obj([
+        (
+          "ctor__JSONChanges__Object__2",
+          @host.v(@json_changes.j_s_o_n_changes_init),
+        ),
+        (
+          "method__JSONChanges__inspect__rest",
+          @host.v(@json_changes.j_s_o_n_changes_inspect),
+        ),
+        (
+          "method__JSONChanges__add__rest",
+          @host.v(@json_changes.j_s_o_n_changes_add),
+        ),
+        (
+          "method__JSONChanges__remove__1",
+          @host.v(@json_changes.j_s_o_n_changes_remove),
+        ),
+        (
+          "method__JSONChanges__packet__3",
+          @host.v(@json_changes.j_s_o_n_changes_packet),
+        ),
+        ("initialize", @host.v(@json_changes.initialize)),
+      ]),
+    ),
+    (
+      "json_changes_controls",
+      @host.obj([("initialize", @host.v(@json_changes_controls.initialize))]),
+    ),
+    (
+      "json_cohort",
+      @host.obj([("initialize", @host.v(@json_cohort.initialize))]),
+    ),
+    (
+      "json_input",
+      @host.obj([
+        (
+          "ctor__JSONSelection__Object__1",
+          @host.v(@json_input.j_s_o_n_selection_init),
+        ),
+        (
+          "method__JSONSelection__selected__0",
+          @host.v(@json_input.j_s_o_n_selection_selected),
+        ),
+        (
+          "method__JSONSelection__add__1",
+          @host.v(@json_input.j_s_o_n_selection_add),
+        ),
+        (
+          "method__JSONSelection__remove__1",
+          @host.v(@json_input.j_s_o_n_selection_remove),
+        ),
+        (
+          "method__JSONSelection__move__2",
+          @host.v(@json_input.j_s_o_n_selection_move_value),
+        ),
+        (
+          "method__JSONSelection__packet__3",
+          @host.v(@json_input.j_s_o_n_selection_packet),
+        ),
+        ("initialize", @host.v(@json_input.initialize)),
+      ]),
+    ),
+    (
+      "json_input_controls",
+      @host.obj([("initialize", @host.v(@json_input_controls.initialize))]),
+    ),
+    (
+      "json_projection",
+      @host.obj([("initialize", @host.v(@json_projection.initialize))]),
+    ),
+    (
+      "observed_case_controls",
+      @host.obj([("initialize", @host.v(@observed_case_controls.initialize))]),
+    ),
+    (
+      "observed_cases",
+      @host.obj([("initialize", @host.v(@observed_cases.initialize))]),
+    ),
+    (
+      "procedure_controls",
+      @host.obj([("initialize", @host.v(@procedure_controls.initialize))]),
+    ),
+    (
+      "procedures",
+      @host.obj([
+        (
+          "ctor__ProcedureSession__Object__0",
+          @host.v(@procedures.procedure_session_init),
+        ),
+        (
+          "method__ProcedureSession__cancel__0",
+          @host.v(@procedures.procedure_session_cancel),
+        ),
+        (
+          "method__ProcedureSession__transaction__1",
+          @host.v(@procedures.procedure_session_transaction),
+        ),
+        ("initialize", @host.v(@procedures.initialize)),
+      ]),
+    ),
+    (
+      "retained_sources",
+      @host.obj([("initialize", @host.v(@retained_sources.initialize))]),
+    ),
+    ("saved_diff", @host.obj([("initialize", @host.v(@saved_diff.initialize))])),
+    (
+      "saved_diff_controls",
+      @host.obj([("initialize", @host.v(@saved_diff_controls.initialize))]),
+    ),
+    (
+      "source_brief",
+      @host.obj([
+        (
+          "ctor__SourceBrief__Object__0",
+          @host.v(@source_brief.source_brief_init),
+        ),
+        (
+          "method__SourceBrief__import__1",
+          @host.v(@source_brief.source_brief_import_value),
+        ),
+        (
+          "method__SourceBrief__source__1",
+          @host.v(@source_brief.source_brief_source),
+        ),
+        (
+          "method__SourceBrief__removeSource__1",
+          @host.v(@source_brief.source_brief_remove_source),
+        ),
+        (
+          "method__SourceBrief__setBudget__1",
+          @host.v(@source_brief.source_brief_set_budget),
+        ),
+        (
+          "method__SourceBrief__excerpt__4",
+          @host.v(@source_brief.source_brief_excerpt),
+        ),
+        (
+          "method__SourceBrief__put__5",
+          @host.v(@source_brief.source_brief_put_value),
+        ),
+        (
+          "method__SourceBrief__remove__1",
+          @host.v(@source_brief.source_brief_remove),
+        ),
+        (
+          "method__SourceBrief__move__2",
+          @host.v(@source_brief.source_brief_move_value),
+        ),
+        (
+          "get__SourceBrief__bytes__0",
+          @host.v(@source_brief.source_brief_get_bytes),
+        ),
+        (
+          "method__SourceBrief__packet__1",
+          @host.v(@source_brief.source_brief_packet),
+        ),
+        ("initialize", @host.v(@source_brief.initialize)),
+      ]),
+    ),
+    (
+      "source_brief_controls",
+      @host.obj([("initialize", @host.v(@source_brief_controls.initialize))]),
+    ),
+    (
+      "source_comparison",
+      @host.obj([("initialize", @host.v(@source_comparison.initialize))]),
+    ),
+    (
+      "source_project",
+      @host.obj([("initialize", @host.v(@source_project.initialize))]),
+    ),
+    (
+      "source_refresh",
+      @host.obj([("initialize", @host.v(@source_refresh.initialize))]),
+    ),
+    (
+      "source_refresh_controls",
+      @host.obj([("initialize", @host.v(@source_refresh_controls.initialize))]),
+    ),
+    (
+      "table_changes",
+      @host.obj([
+        (
+          "ctor__ChangeSelection__Object__1",
+          @host.v(@table_changes.change_selection_init),
+        ),
+        (
+          "method__ChangeSelection__add__1",
+          @host.v(@table_changes.change_selection_add),
+        ),
+        (
+          "method__ChangeSelection__remove__1",
+          @host.v(@table_changes.change_selection_remove),
+        ),
+        (
+          "method__ChangeSelection__move__2",
+          @host.v(@table_changes.change_selection_move_value),
+        ),
+        (
+          "method__ChangeSelection__packet__3",
+          @host.v(@table_changes.change_selection_packet),
+        ),
+        ("initialize", @host.v(@table_changes.initialize)),
+      ]),
+    ),
+    (
+      "table_changes_controls",
+      @host.obj([("initialize", @host.v(@table_changes_controls.initialize))]),
+    ),
+    (
+      "table_input",
+      @host.obj([
+        (
+          "ctor__TableSelection__Object__1",
+          @host.v(@table_input.table_selection_init),
+        ),
+        (
+          "method__TableSelection__addMatching__2",
+          @host.v(@table_input.table_selection_add_matching),
+        ),
+        (
+          "method__TableSelection__add__2",
+          @host.v(@table_input.table_selection_add),
+        ),
+        (
+          "method__TableSelection__remove__2",
+          @host.v(@table_input.table_selection_remove),
+        ),
+        (
+          "method__TableSelection__move__3",
+          @host.v(@table_input.table_selection_move_value),
+        ),
+        (
+          "method__TableSelection__packet__3",
+          @host.v(@table_input.table_selection_packet),
+        ),
+        ("initialize", @host.v(@table_input.initialize)),
+      ]),
+    ),
+    (
+      "table_input_controls",
+      @host.obj([("initialize", @host.v(@table_input_controls.initialize))]),
+    ),
+  ])
+}

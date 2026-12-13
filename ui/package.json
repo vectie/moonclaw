@@ -13,11 +13,13 @@
     "check:vsc-ext": "cd vsc-ext && pnpm check-types",
     "check:vsc-ext-webview": "cd vsc-ext-webview && pnpm check",
     "check:native": "cd native && pnpm check",
-    "check": "run-p check:*",
+    "check": "npm run clients:check && run-p check:*",
     "release:native": "cd native && pnpm package",
     "release:vsc-ext": "cd vsc-ext && pnpm release",
-    "release": "run-s release:native release:vsc-ext",
+    "release": "npm run clients && run-s release:native release:vsc-ext",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "clients": "npm --prefix rabbita-job run clients",
+    "clients:check": "npm --prefix rabbita-job run clients:check"
   }
 }

@@ -1,0 +1,26 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "getTaskIcon"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "lucide-react"
+  ],
+  "dynamic": {},
+  "target": "core/src/lib/task-utils.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "jsx"
+    ],
+    [
+      "CheckCircle2",
+      "Loader2"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

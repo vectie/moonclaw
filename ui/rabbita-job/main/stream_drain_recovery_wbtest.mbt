@@ -15,11 +15,14 @@ fn stream_recovery_effect_count(command : Cmd) -> Int32 {
 }
 
 ///|
-extern "js" fn stream_recovery_fetch_fixture() -> () -> Unit =
-  #| () => {const before=globalThis.fetch;globalThis.__recoveryFetchCount=0;globalThis.fetch=()=>{globalThis.__recoveryFetchCount++;return new Promise(()=>{});};return()=>{globalThis.fetch=before;delete globalThis.__recoveryFetchCount;};}
+fn stream_recovery_fetch_fixture() -> () -> Unit {
+  @browser_fixtures.stream_recovery_fetch_fixture().cast()
+}
 
 ///|
-extern "js" fn stream_recovery_fetch_count() -> Int32 = "() => globalThis.__recoveryFetchCount"
+fn stream_recovery_fetch_count() -> Int32 {
+  @browser_fixtures.stream_recovery_fetch_count().cast()
+}
 
 ///|
 test "job malformed terminal batch requests one bounded final snapshot recovery" {

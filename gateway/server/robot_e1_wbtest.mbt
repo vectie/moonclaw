@@ -183,6 +183,7 @@ async test "approved sandbox accepts robot.e1 compatibility alias" {
 ///|
 async test "approved sandbox forwards structured robot metadata" {
   @fsx.with_temporary_directory("gateway-robot-metadata-XXXXXX", dir => {
+    let bridge = @execution_sandbox_fixture.install_bridge(dir)
     let home_config_dir = @path.Path(dir).join(Path(".moonclaw")).to_string()
     @fsx.make_directory(home_config_dir, recursive=true)
     let config_path = @path.Path(home_config_dir)
@@ -192,10 +193,8 @@ async test "approved sandbox forwards structured robot metadata" {
       "robots": Json::object({
         "targets": Json::object({
           "robot-main": Json::object({
-            "command": Json::string("robot-python"),
-            "args": ToJson::to_json([
-              "-c", "import json,sys; payload=json.loads(sys.argv[1]); print(json.dumps({'status':'completed','content':'ok','metadata':payload.get('metadata', {})}))",
-            ]),
+            "command": Json::string("metadata-echo"),
+            "args": ToJson::to_json(["echo-metadata"]),
           }),
         }),
       }),
@@ -234,7 +233,7 @@ async test "approved sandbox forwards structured robot metadata" {
           execution_isolation: None,
           role_runtime_contract: None,
         },
-        { "robot-python": "/usr/bin/python3" },
+        { "metadata-echo": bridge },
       ) {
       Ok(execution) => execution
       Err(error) => fail(error)

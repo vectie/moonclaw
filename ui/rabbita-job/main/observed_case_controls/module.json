@@ -1,0 +1,14 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "mountObservedCases",
+    "bindObservedCases",
+    "installObservedCases"
+  ],
+  "imports": [
+    "./artifact-rework.js",
+    "./observed-cases.js"
+  ],
+  "dynamic": {},
+  "target": "observed-case-controls.js"
+}

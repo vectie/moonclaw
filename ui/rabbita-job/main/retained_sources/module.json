@@ -1,0 +1,15 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "sourceKey",
+    "sameSource",
+    "validateProvenance",
+    "retainedSnapshot",
+    "retainedReader"
+  ],
+  "imports": [
+    "./artifact-rework.js"
+  ],
+  "dynamic": {},
+  "target": "retained-sources.js"
+}

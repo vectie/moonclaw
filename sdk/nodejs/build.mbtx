@@ -1,0 +1,53 @@
+----
+import {
+  "moonbitlang/async@0.22.11/process",
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+async fn main {
+  let check = @env.args().contains("--check")
+  guard @process.run("moon", [
+      "build", "--target", "js", "--release", "--deny-warn", "src", "examples",
+    ]) ==
+    0 else {
+    fail("SDK compilation failed")
+  }
+  if !check && !@fs.exists("dist") {
+    @fs.mkdir("dist")
+  }
+  let header = "// Generated from MoonBit by moon run build.mbtx\n"
+  let base = "_build/js/release/build/"
+  for
+    (source, target) in [
+      ("src/src.js", "dist/index.js"),
+      ("examples/examples.js", "examples/main.js"),
+    ] {
+    let compiled = @fs.read_file(base + source).text()
+    let origin = "\"__MOONCLAW_MODULE_URL__\""
+    if target == "dist/index.js" && !compiled.contains(origin) {
+      fail("Node module URL marker missing")
+    }
+    let output = header +
+      compiled.replace_all(old=origin, new="import.meta.url")
+    if check {
+      guard @fs.read_file(target).text() == output else {
+        fail("stale " + target)
+      }
+    } else {
+      @fs.write_file(target, output)
+    }
+  }
+  for name in ["index.d.ts", "events.d.ts"] {
+    let data = @fs.read_file("src/" + name).text()
+    if check {
+      guard @fs.read_file("dist/" + name).text() == data else {
+        fail("stale " + name)
+      }
+    } else {
+      @fs.write_file("dist/" + name, data)
+    }
+  }
+}

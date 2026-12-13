@@ -1,0 +1,53 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Response"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "katex/dist/katex.min.css",
+    "react",
+    "react-markdown",
+    "rehype-katex",
+    "remark-gfm",
+    "remark-math",
+    "../../../../lib/utils",
+    "./code-block"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/shadcn-io/ai/response.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../../../",
+  "names": [
+    [
+      "jsx"
+    ],
+    [],
+    [
+      "isValidElement",
+      "memo"
+    ],
+    [
+      "default"
+    ],
+    [
+      "default"
+    ],
+    [
+      "default"
+    ],
+    [
+      "default"
+    ],
+    [
+      "cn"
+    ],
+    [
+      "CodeBlock",
+      "CodeBlockCopyButton"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

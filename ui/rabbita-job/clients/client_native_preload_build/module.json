@@ -1,0 +1,13 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [],
+  "dynamic": {},
+  "target": "native/src/preload/build.js",
+  "commonJS": true,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [],
+  "methods": [],
+  "runtime": "tools"
+}

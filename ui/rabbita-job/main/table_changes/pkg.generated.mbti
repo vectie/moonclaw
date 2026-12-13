@@ -1,0 +1,27 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "vectie/moonclaw-rabbita-job/main/table_changes"
+
+import {
+  "moonbit-community/rabbita/js",
+}
+
+// Values
+pub fn change_selection_add(@js.Value, @js.Value) -> @js.Value
+
+pub fn change_selection_init(@js.Value, @js.Value) -> @js.Value
+
+pub fn change_selection_move_value(@js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn change_selection_packet(@js.Value, @js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn change_selection_remove(@js.Value, @js.Value) -> @js.Value
+
+pub fn initialize(@js.Value) -> @js.Value
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

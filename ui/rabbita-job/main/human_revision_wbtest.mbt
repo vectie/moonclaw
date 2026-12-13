@@ -108,45 +108,17 @@ test "human draft survives close navigation failed save and stale A B A response
 
 ///|
 #cfg(target="js")
-extern "js" fn human_test_gateway(
+fn human_test_gateway(
   install : (String) -> Unit,
   edit : (String, String) -> String,
   save : (String, String, String, String, Int32) -> @js.Promise[@js.Value],
-) -> @js.Promise[@js.Value] =
-  #| async (install, edit, saveImpl) => {
-  #|   const base = process.env.MOONCLAW_HUMAN_HTTP_URL;
-  #|   if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base || "")) throw new Error("Native fixture required");
-  #|   const check = (ok, text) => { if (!ok) throw new Error(text); };
-  #|   const original = globalThis.fetch;
-  #|   try {
-  #|     delete globalThis.__moonclawTransport; install(base);
-  #|     const transport = globalThis.__moonclawTransport;
-  #|     const save = (base, run, parent, payload) => saveImpl(base, run, parent, payload, transport.epoch());
-  #|     const endpoint = base + "/v1/jobs/runs/run-human/artifacts/source-human/human-revisions";
-  #|     let r = await fetch(endpoint, {method:"POST",body:"{}"}); check(r.status === 401, "missing token"); await r.text();
-  #|     transport.setToken(base, "wrong"); r = await fetch(endpoint, {method:"POST",body:"{}"}); check(r.status === 401, "wrong token"); await r.text();
-  #|     transport.setToken(base, "fixture-only-token");
-  #|     const source = await fetch(base + "/v1/artifacts/source-human"); check(source.ok,"open source");
-  #|     const payload = edit(base, await source.text());
-  #|     const oldEpoch = transport.epoch(); transport.clear(); transport.setToken(base, "fixture-only-token");
-  #|     const priorFetch = globalThis.fetch; let staleCalls = 0; globalThis.fetch = (...args) => { staleCalls++; return priorFetch(...args); };
-  #|     check(!!JSON.parse(await saveImpl(base,"run-human","source-human",payload,oldEpoch)).error && staleCalls === 0,"queued write invalidated by token change"); globalThis.fetch = priorFetch;
-  #|     check(JSON.parse(payload).content === "Human revised 世界\u0000\n", "compiled editor draft");
-  #|     const denied = await fetch(endpoint, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...JSON.parse(payload), actor_kind:"executor"})}); check(denied.status === 400, "caller metadata refused"); await denied.text();
-  #|     const transportFetch = globalThis.fetch; let committed;
-  #|     globalThis.fetch = async (...args) => { const response = await transportFetch(...args); if (String(args[0]) === endpoint && args[1]?.method === "POST") { committed = await response.json(); throw new Error("Fixture drops the acknowledgement after durable commit"); } return response; };
-  #|     const uncertain = JSON.parse(await save(base,"run-human","source-human",payload)); check(!!uncertain.error && committed?.artifact, "lost acknowledgement preserves committed copy");
-  #|     globalThis.fetch = transportFetch;
-  #|     const saved = JSON.parse(await save(base,"run-human","source-human",payload)); check(saved.artifact?.artifact_type === "human_revision" && saved.artifact.id === committed.artifact.id && saved.artifact.created_at === committed.artifact.created_at, "real saved copy recovered");
-  #|     const replay = JSON.parse(await save(base,"run-human","source-human",payload)); check(replay.artifact?.id === saved.artifact.id && replay.artifact?.created_at === saved.artifact.created_at, "lost acknowledgement exact replay");
-  #|     const conflict = JSON.parse(await save(base,"run-human","source-human",JSON.stringify({...JSON.parse(payload),content:"conflict"}))); check(conflict.error?.includes("different"), "conflicting same ID");
-  #|     const wrongRun = JSON.parse(await save(base,"wrong-run","source-human",payload)); check(!!wrongRun.error, "wrong run");
-  #|     const binary = await fetch(base + "/v1/jobs/runs/run-human/artifacts/binary-human/human-revisions", {method:"POST",headers:{"Content-Type":"application/json"},body:payload}); check(binary.status === 409, "binary refused"); await binary.text();
-  #|     const bytes = await fetch(base + "/v1/jobs/runs/run-human/artifacts/" + saved.artifact.id + "/download"); check(bytes.ok, "download saved exact ID"); check(new TextDecoder().decode(await bytes.arrayBuffer()) === JSON.parse(payload).content,"saved exact UTF8 bytes");
-  #|     const unchanged = await fetch(base + "/v1/jobs/runs/run-human/artifacts/source-human/download"); check(await unchanged.text() === "Original source 报告\u0000\n", "source unchanged");
-  #|     return "ACTUAL_HUMAN_GATEWAY_UI_PASSED";
-  #|   } finally { globalThis.__moonclawTransport?.clear(); delete globalThis.__moonclawTransport; globalThis.fetch = original; }
-  #| }
+) -> @js.Promise[@js.Value] {
+  @browser_fixtures.human_test_gateway(
+    @host.v(install),
+    @host.v(edit),
+    @host.v(save),
+  ).cast()
+}
 
 ///|
 #skip("Run through the real native authenticated human revision gateway fixture")

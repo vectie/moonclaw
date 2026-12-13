@@ -1,22 +1,13 @@
-all: tables.mbt
-	moon build
-.PHONY: all
+.PHONY: all info test clean
 
-info: pkg.generated.mbti
-.PHONY: info
+all:
+	moon -C ../../../.. build --target native internal/readline/unicode/width
 
-pkg.generated.mbti: tables.mbt
-	moon info
+info:
+	moon -C ../../../.. info --target native internal/readline/unicode/width
 
-tables.mbt:
-	cd scripts && ./unicode.py
-	moonfmt -w tables.mbt
+test:
+	moon -C ../../../.. test --target native internal/readline/unicode/width
 
 clean:
-	moon clean
-	rm -rf .mooncakes/
-.PHONY: clean
-
-clean-all: clean
-	rm tables.mbt
-.PHONY: clean-all
+	moon -C ../../../.. clean

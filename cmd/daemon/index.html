@@ -830,7 +830,7 @@
               <div class="auth-provider-status not-authenticated" id="codexStatus">Not logged in</div>
               <div class="auth-email" id="codexEmail"></div>
             </div>
-            <button class="auth-btn login" id="codexLoginBtn" onclick="loginCodex()">Login</button>
+            <button class="auth-btn login" id="codexLoginBtn">Login</button>
           </div>
           <!-- Copilot Provider -->
           <div class="auth-provider" id="copilotAuth">
@@ -838,7 +838,7 @@
               <div class="auth-provider-name">Copilot (GitHub)</div>
               <div class="auth-provider-status not-authenticated" id="copilotStatus">Not logged in</div>
             </div>
-            <button class="auth-btn login" id="copilotLoginBtn" onclick="loginCopilot()">Login</button>
+            <button class="auth-btn login" id="copilotLoginBtn">Login</button>
           </div>
         </div>
       </div>
@@ -857,7 +857,7 @@
 
       <div id="taskView">
         <div id="systemPromptSection">
-          <div class="section-header" onclick="toggleSection('systemPrompt')">
+          <div class="section-header" data-toggle-section="systemPrompt">
             <h3>System Prompt</h3>
             <span class="section-toggle" id="systemPromptToggle">▼</span>
           </div>
@@ -899,7 +899,7 @@
         </div>
 
         <div id="toolsSection">
-          <div class="section-header" onclick="toggleSection('tools')">
+          <div class="section-header" data-toggle-section="tools">
             <h3>Available Tools</h3>
             <span class="section-toggle" id="toolsToggle">▼</span>
           </div>

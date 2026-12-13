@@ -1,0 +1,21 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "BEGIN",
+    "END",
+    "location",
+    "classification",
+    "compareLocations",
+    "validateChangesPacket",
+    "readChangesPacket",
+    "composeChanges",
+    "removeChanges"
+  ],
+  "imports": [
+    "./json-input.js",
+    "./book-outcome.js",
+    "./source-brief.js"
+  ],
+  "dynamic": {},
+  "target": "json-changes.js"
+}

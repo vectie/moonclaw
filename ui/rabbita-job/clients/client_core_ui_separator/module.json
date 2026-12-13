@@ -1,0 +1,29 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Separator"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "@radix-ui/react-separator",
+    "../../lib/utils"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/separator.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../",
+  "names": [
+    [
+      "jsx"
+    ],
+    [
+      "*"
+    ],
+    [
+      "cn"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

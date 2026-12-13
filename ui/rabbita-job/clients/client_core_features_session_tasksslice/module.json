@@ -1,0 +1,52 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "addDynamicVariablesForTask",
+    "addToInputQueueForTask",
+    "defaultTask",
+    "pushEventForTask",
+    "removeFromInputQueueForTask",
+    "selectActiveTaskId",
+    "selectConversationStatus",
+    "selectDynamicVariablesForTask",
+    "selectInputQueue",
+    "selectTask",
+    "selectTaskCwd",
+    "selectTaskEvents",
+    "selectTaskInput",
+    "selectTaskTodos",
+    "selectTasks",
+    "selectWebSearchEnabledForTask",
+    "setActiveTaskId",
+    "setInputForTask",
+    "setStatusForTask",
+    "setTask",
+    "setTasks",
+    "tasksSlice",
+    "toggleWebSearchForTask",
+    "updateDynamicVariableRangesForTask"
+  ],
+  "imports": [
+    "@reduxjs/toolkit",
+    "../../app/createAppSlice",
+    "./dynamic-variables"
+  ],
+  "dynamic": {},
+  "target": "core/src/features/session/tasksSlice.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../",
+  "names": [
+    [
+      "createSelector"
+    ],
+    [
+      "createAppSlice"
+    ],
+    [
+      "*"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

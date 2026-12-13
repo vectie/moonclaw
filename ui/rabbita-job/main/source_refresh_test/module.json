@@ -1,0 +1,18 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [
+    "node:test",
+    "node:assert/strict",
+    "node:fs/promises",
+    "node:crypto",
+    "./source-brief.js",
+    "./retained-sources.js",
+    "./book-outcome.js",
+    "./source-project.js",
+    "./source-refresh.js",
+    "./source-brief-controls.js"
+  ],
+  "dynamic": {},
+  "target": "source-refresh.test.mjs"
+}

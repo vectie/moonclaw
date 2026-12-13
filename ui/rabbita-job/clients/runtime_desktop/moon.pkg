@@ -1,0 +1,21 @@
+import {
+  "vectie/moonclaw-rabbita-job/main/host",
+  "vectie/moonclaw-rabbita-job/clients/client_core_lib_node_moonclaw_setup",
+  "vectie/moonclaw-rabbita-job/clients/client_core_lib_node_moonclaw_util",
+  "vectie/moonclaw-rabbita-job/clients/client_native_main_main",
+  "vectie/moonclaw-rabbita-job/clients/client_native_main_shellenv",
+  "vectie/moonclaw-rabbita-job/clients/client_native_preload_preload",
+  "vectie/moonclaw-rabbita-job/clients/client_vsc_ext_commands",
+  "vectie/moonclaw-rabbita-job/clients/client_vsc_ext_daemon_service",
+  "vectie/moonclaw-rabbita-job/clients/client_vsc_ext_extension",
+  "vectie/moonclaw-rabbita-job/clients/client_vsc_ext_global_state",
+  "vectie/moonclaw-rabbita-job/clients/client_vsc_ext_view",
+}
+
+supported_targets = "js"
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: { "js": { "format": "esm" } },
+)

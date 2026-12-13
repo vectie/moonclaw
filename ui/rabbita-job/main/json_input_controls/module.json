@@ -1,0 +1,14 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "mountJSONInput",
+    "bindJSONInput",
+    "installJSONInput"
+  ],
+  "imports": [
+    "./json-input.js",
+    "./json-projection.js"
+  ],
+  "dynamic": {},
+  "target": "json-input-controls.js"
+}

@@ -15,34 +15,34 @@ That means you do not need to teach MoonClaw DDS directly.
 
 You only need to provide a bridge program.
 
-## Starter Bridge
+## Build the native bridge
 
-Use:
+From the repository root, build all three MoonBit executables and run the offline tests.
 
-- [scripts/robot_dds_bridge.py](/Users/kq/Workspace/moonclaw/scripts/robot_dds_bridge.py)
-- [docs/examples/robot_dds_moonclaw.json](/Users/kq/Workspace/moonclaw/docs/examples/robot_dds_moonclaw.json)
-- [docs/examples/robot_bridge_examples.md](/Users/kq/Workspace/moonclaw/docs/examples/robot_bridge_examples.md)
+```sh
+moon build --target native --release scripts/robot_dds_bridge scripts/robot_dds_bridge_stub scripts/robot_hook_example
+moon test --target native scripts/robot_bridge
+```
 
-It already:
+Use the absolute path printed by the build for each command. The examples
+assume the checkout at `/Users/kq/Workspace/moonclaw`. Replace that prefix
+when installing elsewhere.
 
-- reads the MoonClaw JSON request
-- prefers explicit robot metadata and falls back to prompt inference
-- loads bridge config from env
-- returns a valid JSON response
-- runs in stub mode by default
-- defaults to `MOONCLAW_ROBOT_DRY_RUN=true`
+- [Main bridge](../scripts/robot_dds_bridge/main.mbt) uses the shared
+  [action policy](../scripts/robot_bridge/actions.mbt) and defaults to a stub.
+- [Minimal stub](../scripts/robot_dds_bridge_stub/main.mbt) only echoes
+  request metadata using its original `robot_params` and
+  `robot_safety_class` fields.
+- [Synthetic hook](../scripts/robot_hook_example/main.mbt) responds to board
+  and DDS messages without opening a device or network connection.
 
-The most important metadata keys are:
+The main bridge prefers `metadata.robot_action` over prompt inference and
+merges explicit `robot_params` onto action defaults. Motion actions always
+carry the `high_level_motion` class. Omitted or weaker labels cannot bypass
+the target policy. `ROBOT_ALLOWED_ACTIONS` can restrict the target further.
 
-- `robot_action`
-- `robot_params`
-- `robot_safety_class`
-
-The most important target env controls are:
-
-- `MOONCLAW_ROBOT_DRY_RUN`
-- `MOONCLAW_ROBOT_ALLOW_MOTION`
-- `ROBOT_ALLOWED_ACTIONS`
+See the [target configuration](examples/robot_dds_moonclaw.json) and
+[example messages](examples/robot_bridge_examples.md).
 
 ## How To Test Immediately
 
@@ -53,8 +53,8 @@ Add this to your `moonclaw.json`:
   "robots": {
     "targets": {
       "robot-main": {
-        "command": "python3",
-        "args": ["/Users/kq/Workspace/moonclaw/scripts/robot_dds_bridge.py"]
+        "command": "/Users/kq/Workspace/moonclaw/_build/native/release/build/scripts/robot_dds_bridge/robot_dds_bridge.exe",
+        "args": []
       }
     }
   }
@@ -68,21 +68,14 @@ Then trigger a job that uses:
 
 ## How To Replace The Stub
 
-Open:
+Configure helper executables through the target environment. The
+[hook runner](../scripts/robot_bridge/hooks.mbt) passes each one a single
+JSON object on stdin. It splits quoted arguments directly without a shell.
+The publish and result helpers must both be configured before dispatch.
+A nonzero exit or explicit `failed` or `error` status stops the chain.
+The result helper must return a JSON object.
 
-- [scripts/robot_dds_bridge.py](/Users/kq/Workspace/moonclaw/scripts/robot_dds_bridge.py)
-
-Replace or extend:
-
-- `DDSRuntime`
-- `BoardTransport`
-- `CustomDDSBackend.execute(...)`
-
-The bridge now already supports command hooks, so you do not have to edit the
-Python code first if your board runtime is exposed through small helper
-commands.
-
-Supported env hook points:
+The hook names in call order are
 
 - `ROBOT_BOARD_CONNECT_COMMAND`
 - `ROBOT_BOARD_SAFE_MODE_COMMAND`
@@ -90,9 +83,7 @@ Supported env hook points:
 - `ROBOT_DDS_PUBLISH_COMMAND`
 - `ROBOT_DDS_WAIT_COMMAND`
 
-See:
-
-- [scripts/robot_hook_example.py](/Users/kq/Workspace/moonclaw/scripts/robot_hook_example.py)
+See the [synthetic hook](../scripts/robot_hook_example/main.mbt).
 
 Recommended structure:
 
@@ -100,8 +91,8 @@ Recommended structure:
 2. map explicit `robot_action` metadata to an action
 3. only fall back to prompt inference when metadata is absent
 4. initialize board transport
-5. initialize DDS/domain participant
-6. validate robot safe mode
+5. validate robot safe mode
+6. initialize DDS/domain participant
 7. publish a high-level task request
 8. wait for success/failure
 9. return concise JSON
@@ -137,8 +128,8 @@ So your target config can later become:
   "robots": {
     "targets": {
       "robot-main": {
-        "command": "python3",
-        "args": ["/Users/kq/Workspace/moonclaw/scripts/robot_dds_bridge.py"],
+        "command": "/Users/kq/Workspace/moonclaw/_build/native/release/build/scripts/robot_dds_bridge/robot_dds_bridge.exe",
+        "args": [],
         "env": {
           "MOONCLAW_ROBOT_BACKEND": "custom",
           "MOONCLAW_ROBOT_DRY_RUN": "true",
@@ -155,7 +146,7 @@ So your target config can later become:
 
 Start with `MOONCLAW_ROBOT_DRY_RUN=true`.
 
-When your board and DDS runtime are ready, remove that flag.
+Omitting the flag keeps dry-run enabled. The custom backend invokes hooks only when dry-run is explicitly disabled. Invalid settings fail before any hook runs.
 
 For real hardware, keep:
 
@@ -189,6 +180,6 @@ If you want to borrow from the Noetix SDK in
 
 - treat it as a reference for a board-side adapter
 - do not point MoonClaw directly at `highcontrol`
-- instead, adapt the SDK inside `CustomDDSBackend` or a separate bridge process
+- instead, adapt the SDK inside a dedicated board-side hook or a separate bridge process
 
 That keeps MoonClaw general and your board runtime replaceable.

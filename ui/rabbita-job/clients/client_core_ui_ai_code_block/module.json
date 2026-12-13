@@ -1,0 +1,51 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "CodeBlock",
+    "CodeBlockCopyButton"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "lucide-react",
+    "react",
+    "react-syntax-highlighter",
+    "react-syntax-highlighter/dist/esm/styles/prism",
+    "../../../../lib/utils",
+    "../../button"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/shadcn-io/ai/code-block.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "CheckIcon",
+      "CopyIcon"
+    ],
+    [
+      "createContext",
+      "useContext",
+      "useState"
+    ],
+    [
+      "Prism"
+    ],
+    [
+      "oneDark",
+      "oneLight"
+    ],
+    [
+      "cn"
+    ],
+    [
+      "Button"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

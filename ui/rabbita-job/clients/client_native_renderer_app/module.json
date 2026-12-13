@@ -1,0 +1,68 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [
+    "react/jsx-runtime",
+    "@moonclaw/core/app/store.js",
+    "@moonclaw/core/components/ui/skeleton.js",
+    "@moonclaw/core/routes/Home.js",
+    "@moonclaw/core/routes/Task.js",
+    "react",
+    "react-dom/client",
+    "react-redux",
+    "react-router",
+    "./index.css",
+    "./layout",
+    "./ril"
+  ],
+  "dynamic": {},
+  "target": "native/src/renderer/app.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "makeStore"
+    ],
+    [
+      "Skeleton"
+    ],
+    [
+      "default"
+    ],
+    [
+      "default"
+    ],
+    [
+      "StrictMode",
+      "Suspense",
+      "use",
+      "useEffect",
+      "useState"
+    ],
+    [
+      "createRoot"
+    ],
+    [
+      "Provider"
+    ],
+    [
+      "MemoryRouter",
+      "Route",
+      "Routes"
+    ],
+    [],
+    [
+      "Layout"
+    ],
+    [
+      "install"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

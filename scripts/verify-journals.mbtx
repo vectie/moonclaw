@@ -1,0 +1,355 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/compress/gzip",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x@0.5.9/crypto",
+}
+----
+
+///|
+let tools : Array[String] = [
+  "extract_run", "run_journal", "review_run", "list_runs", "journal_csv", "compare_runs",
+  "run_report",
+]
+
+///|
+async fn build() -> Map[String, String] {
+  let output = @shell.Cmd(
+    "moon",
+    [
+      "build",
+      "--target",
+      "native",
+      "--output-json",
+      ..tools.map(t => "cmd/" + t),
+    ],
+    stderr=Inherit,
+  ).output()
+  output.check()
+  let bins : Map[String, String] = Map([])
+  for line in output.stdout().split("\n") {
+    if (@json.parse(line) catch { _ => continue })
+      is {
+        "$message_type": String("artifact"),
+        "package": String(pkg),
+        "path": String(path),
+        ..
+      } {
+      for t in tools {
+        if pkg == "vectie/moonclaw/cmd/" + t {
+          bins[t] = path
+        }
+      }
+    }
+  }
+  guard bins.length() == tools.length() else { fail("Missing journal binary") }
+  bins
+}
+
+///|
+/// The producer always quotes all twelve fields after the header. Read
+/// embedded commas, CRLF and doubled quotes before parsing record_json.
+fn records(raw : String) -> Array[Json] raise {
+  let header = "source,source_line,timestamp,run_id,job_id,step_id,event_type,status_json,message,data_json,record_json,text_prefixed_columns\r\n"
+  guard raw.has_prefix(header) && raw.has_suffix("\r\n") else {
+    fail("Invalid journal CSV header or terminator")
+  }
+  let values = []
+  let mut cells : Array[String] = []
+  let mut buf = StringBuilder()
+  let mut state = Open
+  for c in raw[header.length():] {
+    match (state, c) {
+      (Open, '"') => state = Text
+      (Text, '"') => state = Closed
+      (Text, ch) => buf.write_char(ch)
+      (Closed, '"') => {
+        buf.write_char('"')
+        state = Text
+      }
+      (Closed, ',' | '\r') => {
+        cells.push(buf.to_string())
+        buf = StringBuilder()
+        state = if c == ',' { Open } else { End }
+      }
+      (End, '\n') => {
+        guard cells.length() == 12 else { fail("Expected 12 fields") }
+        let record = @json.parse(cells[10], reject_duplicate_keys=true)
+        guard record is Object(obj) else { fail("Missing original event") }
+        let cols = [
+          "source", "source_line", "timestamp", "run_id", "job_id", "step_id", "event_type",
+          "status_json", "message", "data_json", "record_json",
+        ]
+        let marked = cells[11].split(";").map(s => s.to_owned()).to_array()
+        for i, k in cols {
+          if marked.contains(k) {
+            guard cells[i].has_prefix("'") else { fail("Invalid prefix") }
+            cells[i] = cells[i][1:].to_owned()
+          }
+          if i is (3 | 4 | 6 | 8) && obj.get(k) != Some(Json::string(cells[i])) {
+            fail("CSV differs at " + k)
+          }
+        }
+        let step = match obj.get("step_id") {
+          Some(String(s)) => s
+          _ => ""
+        }
+        guard cells[5] == step &&
+          @json.parse(cells[2]) == obj["timestamp"] &&
+          @json.parse(cells[9]) == obj["data"] &&
+          (if cells[7] == "" { Json::null() } else { @json.parse(cells[7]) }) ==
+          obj.get("status").unwrap_or(Json::null()) else {
+          fail("CSV event fields changed")
+        }
+        values.push(record)
+        cells = []
+        state = Open
+      }
+      _ => fail("Invalid quoted journal CSV")
+    }
+  }
+  guard state is Open && cells.is_empty() else { fail("Unfinished CSV row") }
+  values
+}
+
+///|
+priv enum State {
+  Open
+  Text
+  Closed
+  End
+}
+
+///|
+fn markdown_text(text : String) -> String {
+  let output = StringBuilder()
+  for character in text {
+    match character {
+      '&' => output.write_string("&amp;")
+      '<' => output.write_string("&lt;")
+      '>' => output.write_string("&gt;")
+      '\n' => output.write_string(" ")
+      '\r' => ()
+      '\\'
+      | '`'
+      | '*'
+      | '_'
+      | '{'
+      | '}'
+      | '['
+      | ']'
+      | '('
+      | ')'
+      | '#'
+      | '+'
+      | '-'
+      | '.'
+      | '!'
+      | '|' => {
+        output.write_char('\\')
+        output.write_char(character)
+      }
+      _ => output.write_char(character)
+    }
+  }
+  output.to_string()
+}
+
+///|
+fn report_escape(text : String) -> String {
+  text
+  .replace_all(old="&", new="&amp;")
+  .replace_all(old="<", new="&lt;")
+  .replace_all(old=">", new="&gt;")
+  .replace_all(old="\"", new="&quot;")
+  .replace_all(old="'", new="&#39;")
+}
+
+///|
+fn safe(name : String) -> Bool {
+  !name.contains("\\") &&
+  !name.contains("\u{0}") &&
+  name.split("/").all(p => !p.is_empty() && p != "." && p != "..")
+}
+
+///|
+fn digest(data : Bytes) -> String {
+  @crypto.bytes_to_hex_string(@crypto.sha256(data))
+}
+
+///|
+async fn verify(
+  root : String,
+  bins : Map[String, String],
+  suite : Json,
+) -> Int32 {
+  guard suite
+    is {
+      "suite": String(name),
+      "files": Object(files),
+      "calls": Array(calls),
+      ..
+    } &&
+    tools.contains(name) else {
+    fail("Invalid suite")
+  }
+  let dir = root + "/" + name
+  @fs.mkdir(dir)
+  let hashes : Map[String, String] = Map([])
+  for file, value in files {
+    guard safe(file) && value is String(s) else { fail("Invalid input") }
+    if file == "selected.jsonl" || file == "reconstructed.jsonl" {
+      continue
+    }
+    let path = dir + "/" + file
+    @fs.mkdir(
+      path[:path.rev_find("/").unwrap()],
+      recursive=true,
+      allow_exist=true,
+    )
+    @fs.write_file(path, s, create_mode=CreateNew)
+    hashes[file] = digest(@utf8.encode(s))
+  }
+  let receipts : Array[Json] = []
+  for call in calls {
+    guard call
+      is {
+        "name": String(label),
+        "tool": String(tool),
+        "args": Array(args),
+        "exit": Number(code, ..),
+        "stdout": String(expected),
+        ..
+      } &&
+      safe(label) &&
+      !label.contains("/") &&
+      bins.get(tool) is Some(bin) else {
+      fail("Invalid case")
+    }
+    let argv = []
+    for arg in args {
+      guard arg is String(s) else { fail("Invalid argument") }
+      argv.push(s.replace_all(old="$ROOT", new=dir))
+    }
+    let result = @shell.Cmd(bin, argv, cwd=dir).output(
+      timeout_ms=20000,
+      max_output_bytes=20000000,
+    )
+    let raw = result.stdout_bytes()
+    let out = @utf8.decode(raw)
+    @fs.write_file(dir + "/" + label + ".stdout", raw, create_mode=CreateNew)
+    @fs.write_file(
+      dir + "/" + label + ".stderr",
+      result.stderr(),
+      create_mode=CreateNew,
+    )
+    let context = name + "/" + label
+    guard result.exit_code() == code.to_int() else {
+      fail("Unexpected exit in " + context)
+    }
+    if code != 0 {
+      guard raw.is_empty() && result.stderr().has_prefix(tool + ":") else {
+        fail("Invalid refusal " + context)
+      }
+    } else {
+      let q = Json::string(dir).stringify()
+      let replacement = if expected.has_prefix("<!doctype") {
+        report_escape(q[1:q.length() - 1].to_owned())
+      } else {
+        q[1:q.length() - 1].to_owned()
+      }
+      let want = expected
+        .replace_all(old="$MARKDOWN", new=markdown_text(dir))
+        .replace_all(old="$ROOT", new=replacement)
+      guard out == want && result.stderr() == "" else {
+        fail("Output mismatch in " + context)
+      }
+      if tool == "journal_csv" && label != "help" {
+        let rows = records(out)
+        if label == "all" {
+          let reconstructed = rows.map(r => r.stringify() + "\r\n").join("")
+          @fs.write_file(dir + "/observations.csv", raw, create_mode=CreateNew)
+          @fs.write_file(
+            dir + "/reconstructed.jsonl",
+            reconstructed,
+            create_mode=CreateNew,
+          )
+          hashes["reconstructed.jsonl"] = digest(@utf8.encode(reconstructed))
+        }
+      }
+      if tool == "extract_run" && label == "exact-pair" {
+        @fs.write_file(dir + "/selected.jsonl", raw, create_mode=CreateNew)
+        hashes["selected.jsonl"] = digest(raw)
+      }
+      if tool == "run_report" && label == "report" {
+        @fs.write_file(dir + "/report.html", raw, create_mode=CreateNew)
+      }
+      if tool == "review_run" && label == "markdown" {
+        let packet = dir + "/inputs/portable-output"
+        for
+          link in [
+            "files/1-report.txt", "records/1.json", "files/3-report.txt", "records/3.json",
+          ] {
+          guard out.contains("](" + link + ")") &&
+            @fs.exists(packet + "/" + link) else {
+            fail("Broken review link " + link)
+          }
+        }
+        @fs.write_file(packet + "/run-review.md", raw, create_mode=CreateNew)
+        let verify = @shell.Cmd("sha256sum", ["-c", "SHA256SUMS"], cwd=packet).output()
+        verify.check()
+        @fs.write_file(dir + "/external-checksums.stdout", verify.stdout())
+      }
+    }
+    receipts.push({
+      "case": label,
+      "tool": tool,
+      "args": ToJson::to_json(argv),
+      "exit": result.exit_code(),
+      "stdout_sha256": digest(raw),
+    })
+  }
+  for file, hash in hashes {
+    guard digest(@fs.read_file(dir + "/" + file).binary()) == hash else {
+      fail("Changed input " + file)
+    }
+  }
+  @fs.write_file(
+    dir + "/receipt.json",
+    (
+      {
+        "cases": Json::array(receipts),
+        "inputs_sha256": ToJson::to_json(hashes),
+      } : Json).stringify(indent=2),
+  )
+  println(name + " passed " + calls.length().to_string())
+  calls.length()
+}
+
+///|
+async fn main {
+  guard @env.args() is [_, root] && root.has_prefix("/") && !@fs.exists(root) else {
+    fail("Supply a fresh absolute output path")
+  }
+  let bins = build()
+  let data = @gzip.decompress(
+    @fs.read_file("testdata/offline-cli/journals.json.gz").binary(),
+    max_output_bytes=6000000,
+  )
+  guard digest(data) ==
+    "a5550c0f8321de825c45e9515c9adb899a9f6293be6fd1e0a4272e2ea3e131cb" &&
+    @json.parse(@utf8.decode(data), reject_duplicate_keys=true) is Array(suites) else {
+    fail("Invalid journal suite")
+  }
+  @fs.mkdir(root, permission=0o700)
+  let mut n = 0
+  for suite in suites {
+    n += verify(root, bins, suite)
+  }
+  guard n == 111 else { fail("Incomplete journal suite") }
+  println("Verified \{n} native journal commands")
+}

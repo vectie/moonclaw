@@ -110,10 +110,10 @@ consistency, not authorship or trustworthiness.
 
 ## Focused evidence
 
-Six new API tests cover exact joins, revisions, partial selections, ambiguous
+API tests cover exact joins, revisions, partial selections, ambiguous
 identity, all-entry validation, original JSON preservation and inert Markdown.
-All 20 tests in `job_journal` pass with the pinned JS target. The practical native
-script `scripts/test-run-review-cli.py BINARY NEW_OUTPUT_DIRECTORY` retains
+The native
+script `moon run scripts/verify-journals.mbtx -- FRESH_ABSOLUTE_DIRECTORY` retains
 synthetic journals and a real-file portable packet, checks JSON/Markdown, opens
 all generated relative link targets, externally verifies checksums, confirms
 unchanged inputs and tests errors. Detached manifests explicitly remain

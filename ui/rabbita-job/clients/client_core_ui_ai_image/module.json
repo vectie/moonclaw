@@ -1,0 +1,25 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Image"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "../../../../lib/utils"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/shadcn-io/ai/image.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../../../",
+  "names": [
+    [
+      "jsx"
+    ],
+    [
+      "cn"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

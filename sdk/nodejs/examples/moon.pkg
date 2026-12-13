@@ -1,0 +1,12 @@
+import {
+  "moonbitlang/core/json",
+  "moonbit-community/rabbita/js",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "js"
+
+options(
+  link: { "js": { "format": "esm" } },
+)

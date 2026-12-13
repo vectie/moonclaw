@@ -1,0 +1,27 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "vectie/moonclaw-rabbita-job/main/json_changes"
+
+import {
+  "moonbit-community/rabbita/js",
+}
+
+// Values
+pub fn initialize(@js.Value) -> @js.Value
+
+pub fn j_s_o_n_changes_add(@js.Value, @js.Value) -> @js.Value
+
+pub fn j_s_o_n_changes_init(@js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn j_s_o_n_changes_inspect(@js.Value, @js.Value) -> @js.Value
+
+pub fn j_s_o_n_changes_packet(@js.Value, @js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn j_s_o_n_changes_remove(@js.Value, @js.Value) -> @js.Value
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

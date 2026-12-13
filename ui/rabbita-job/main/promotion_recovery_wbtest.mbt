@@ -88,38 +88,17 @@ test "owner recovery rejects stale and mismatched observations and renders no mu
 
 ///|
 #cfg(target="js")
-extern "js" fn real_recovery_ui_http(
+fn real_recovery_ui_http(
   install : (String) -> Unit,
   inspect : (String, String, String) -> @js.Promise[@js.Value],
   render : (String) -> Bool,
-) -> @js.Promise[@js.Value] =
-  #| async (install, inspect, render) => {
-  #|   const fs = await import("node:fs/promises"), base = process.env.MOONCLAW_HTTP_FIXTURE_URL;
-  #|   if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base || "")) throw new Error("private real gateway required");
-  #|   const cases = JSON.parse(await fs.readFile(process.env.ROUND55_FIXTURE_ROOT + "/cases.json", "utf8"));
-  #|   const check = (ok, why) => { if (!ok) throw new Error(why); };
-  #|   const oldFetch = globalThis.fetch;
-  #|   try {
-  #|     delete globalThis.__moonclawTransport; install(base); globalThis.__moonclawTransport.setToken(base, "fixture-only-token");
-  #|     const transportFetch = globalThis.fetch, reads = []; globalThis.fetch = async (...args) => { const response = await transportFetch(...args); reads.push({status:response.status, body:await response.clone().text()}); return response; };
-  #|     for (const item of cases) {
-  #|       const request = {protocol_version:1, instance_id:"a".repeat(32), workspace_id:"book", retention_id:item.retention_id, pending_attempt_id:item.pending_attempt_id, request_id:"inspection-7"};
-  #|       const raw = await inspect(base, "b".repeat(64), JSON.stringify(request)), value = JSON.parse(raw);
-  #|       check(value.outcome === item.outcome && value.pending_attempt_id === request.pending_attempt_id, "actual Fort observation bound to original attempt: " + item.outcome + " / " + JSON.stringify(reads.at(-1)));
-  #|       check(value.pending_attempt === true && value.retry_allowed === false && value.historical_success_confirmed === false, "read-only unresolved semantics");
-  #|       check(!raw.includes("CANARY") && !raw.includes(process.env.ROUND55_FIXTURE_ROOT), "no private paths or secrets");
-  #|       check(render(raw), "actual HTTP observation passes compiled UI binding and owner DOM rendering");
-  #|       const wrong = JSON.parse(await inspect(base, "b".repeat(64), JSON.stringify({...request, pending_attempt_id:"wrong-attempt"})));
-  #|       check(typeof wrong.error === "string", "stale attempt refused");
-  #|       const denied = JSON.parse(await inspect(base, "c".repeat(64), JSON.stringify(request)));
-  #|       check(typeof denied.error === "string", "wrong execution token refused");
-  #|     }
-  #|     globalThis.__moonclawTransport.clear();
-  #|     const denied = JSON.parse(await inspect(base, "b".repeat(64), JSON.stringify({protocol_version:1, instance_id:"a".repeat(32), workspace_id:"book", retention_id:cases[0].retention_id, pending_attempt_id:cases[0].pending_attempt_id, request_id:"inspection-7"})));
-  #|     check(typeof denied.error === "string", "gateway bearer token required independently");
-  #|     return "ROUND55_ACTUAL_FORT_GATEWAY_COMPILED_UI_PASSED";
-  #|   } finally { globalThis.__moonclawTransport?.clear(); delete globalThis.__moonclawTransport; globalThis.fetch = oldFetch; }
-  #| }
+) -> @js.Promise[@js.Value] {
+  @browser_fixtures.real_recovery_ui_http(
+    @host.v(install),
+    @host.v(inspect),
+    @host.v(render),
+  ).cast()
+}
 
 ///|
 #skip("Requires the private real Fort inspector and authenticated Claw gateway fixture")

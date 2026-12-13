@@ -1,0 +1,13 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "mountSourceRefresh",
+    "bindSourceRefresh"
+  ],
+  "imports": [
+    "./source-brief.js",
+    "./source-refresh.js"
+  ],
+  "dynamic": {},
+  "target": "source-refresh-controls.js"
+}

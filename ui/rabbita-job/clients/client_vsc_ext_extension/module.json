@@ -1,0 +1,34 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "activate",
+    "deactivate"
+  ],
+  "imports": [
+    "vscode",
+    "./commands",
+    "./global-state",
+    "./view"
+  ],
+  "dynamic": {},
+  "target": "vsc-ext/src/extension.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../",
+  "names": [
+    [
+      "*"
+    ],
+    [
+      "taskView"
+    ],
+    [
+      "set"
+    ],
+    [
+      "MoonBitAgentViewProvider"
+    ]
+  ],
+  "methods": [],
+  "runtime": "desktop"
+}

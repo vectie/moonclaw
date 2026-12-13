@@ -1,0 +1,28 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "base",
+    "cn",
+    "composeMessage",
+    "jsonParseSafe"
+  ],
+  "imports": [
+    "clsx",
+    "tailwind-merge"
+  ],
+  "dynamic": {},
+  "target": "core/src/lib/utils.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "clsx"
+    ],
+    [
+      "twMerge"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

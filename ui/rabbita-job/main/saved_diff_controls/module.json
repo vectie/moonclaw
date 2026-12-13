@@ -1,0 +1,13 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "mountSavedDiff",
+    "bindSavedDiff"
+  ],
+  "imports": [
+    "./source-brief.js",
+    "./saved-diff.js"
+  ],
+  "dynamic": {},
+  "target": "saved-diff-controls.js"
+}

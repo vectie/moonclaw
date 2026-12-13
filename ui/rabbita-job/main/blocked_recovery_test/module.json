@@ -1,0 +1,15 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [
+    "node:test",
+    "node:crypto",
+    "./book-outcome.js",
+    "node:assert/strict",
+    "node:fs/promises",
+    "./blocked-recovery.js",
+    "./blocked-recovery-controls.js"
+  ],
+  "dynamic": {},
+  "target": "blocked-recovery.test.mjs"
+}

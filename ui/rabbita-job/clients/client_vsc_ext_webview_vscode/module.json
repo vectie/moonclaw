@@ -1,0 +1,25 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "consumeEndpoint",
+    "provideEndpoint"
+  ],
+  "imports": [
+    "../../vsc-common/endpoint"
+  ],
+  "dynamic": {},
+  "target": "vsc-ext-webview/src/vscode.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../",
+  "names": [
+    [
+      "*"
+    ]
+  ],
+  "methods": [
+    "base__VscodeApiWrapper__Object__0",
+    "method__VscodeApiWrapper__postMessage__1"
+  ],
+  "runtime": "browser"
+}

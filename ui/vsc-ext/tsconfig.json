@@ -3,10 +3,10 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "target": "esnext",
-    "lib": ["ES2022"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "sourceMap": true,
     "strict": true,
-    "skipLibCheck": true
+    "skipLibCheck": false
 
     /* enable all strict type-checking options */
     /* Additional Checks */
@@ -15,5 +15,5 @@
     // "noUnusedParameters": true,  /* Report errors on unused parameters. */
   },
 
-  "include": ["src/**/*", "../common/**/*"]
+  "include": ["src/**/*", "../vsc-common/**/*"]
 }

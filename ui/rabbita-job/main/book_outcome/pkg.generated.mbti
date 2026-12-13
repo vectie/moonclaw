@@ -1,0 +1,37 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "vectie/moonclaw-rabbita-job/main/book_outcome"
+
+import {
+  "moonbit-community/rabbita/js",
+}
+
+// Values
+pub fn initialize(@js.Value) -> @js.Value
+
+pub fn outcome_session_cancel(@js.Value) -> @js.Value
+
+pub fn outcome_session_edit(@js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn outcome_session_export_value(@js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn outcome_session_freeze(@js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn outcome_session_init(@js.Value, @js.Value) -> @js.Value
+
+pub fn outcome_session_keep_previous(@js.Value) -> @js.Value
+
+pub fn outcome_session_open_value(@js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn outcome_session_receive(@js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn outcome_session_restore(@js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn outcome_session_transaction(@js.Value, @js.Value) -> @js.Value
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

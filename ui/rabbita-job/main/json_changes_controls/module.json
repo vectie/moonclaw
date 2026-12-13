@@ -1,0 +1,14 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "mountJSONChanges",
+    "bindJSONChanges",
+    "installJSONChanges"
+  ],
+  "imports": [
+    "./json-input.js",
+    "./json-changes.js"
+  ],
+  "dynamic": {},
+  "target": "json-changes-controls.js"
+}

@@ -1,0 +1,13 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "mountTableInput",
+    "bindTableInput",
+    "installTableInput"
+  ],
+  "imports": [
+    "./table-input.js"
+  ],
+  "dynamic": {},
+  "target": "table-input-controls.js"
+}

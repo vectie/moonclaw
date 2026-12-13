@@ -1,0 +1,13 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [],
+  "dynamic": {},
+  "target": "vsc-ext/esbuild.js",
+  "commonJS": true,
+  "dirname": true,
+  "prefix": "../",
+  "names": [],
+  "methods": [],
+  "runtime": "tools"
+}

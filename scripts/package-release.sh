@@ -39,20 +39,8 @@ mkdir -p "$out_dir"
 rm -rf "$stage_dir"
 mkdir -p "$stage_dir"
 
-python3 "$repo_root/scripts/buildinfo.py"
-moon -C "$repo_root" clean
-moon -C "$repo_root" build cmd/main --target native --release
-binary_path="$repo_root/_build/native/release/build/cmd/main/main.exe"
-legacy_binary_path="$repo_root/_build/native/release/build/vectie/moonclaw/cmd/main/main.exe"
-if [ ! -x "$binary_path" ] && [ -x "$legacy_binary_path" ]; then
-  binary_path="$legacy_binary_path"
-fi
-if [ ! -x "$binary_path" ]; then
-  echo "MoonClaw release binary was not produced at $binary_path" >&2
-  exit 1
-fi
-
-install -m 0755 "$binary_path" "$stage_dir/moonclaw"
+moon -C "$repo_root" run scripts/buildinfo.mbtx
+moon -C "$repo_root" run scripts/bundle.mbtx -- release "$(cd "$stage_dir" && pwd)"
 if [ -n "${MOONCLAW_CODESIGN_IDENTITY:-}" ] && [ "$platform" = macos ]; then
   codesign --force --options runtime --timestamp --sign "$MOONCLAW_CODESIGN_IDENTITY" "$stage_dir/moonclaw"
 fi
@@ -61,29 +49,7 @@ tar -C "$stage_dir" -czf "$archive_path" moonclaw
 checksum=$(shasum -a 256 "$archive_path" | awk '{print $1}')
 printf '%s  %s\n' "$checksum" "$asset_name" > "$checksums_path"
 
-python3 - "$manifest_path" "$version" "$platform" "$architecture" "$asset_name" "$checksum" "$release_base_url" <<'PY'
-import json
-import sys
-
-path, version, platform, architecture, name, sha256, base_url = sys.argv[1:]
-payload = {
-    "schema": "moonclaw-release-manifest.v1",
-    "version": version,
-    "assets": [
-        {
-            "platform": platform,
-            "architecture": architecture,
-            "name": name,
-            "url": f"{base_url}/{name}",
-            "sha256": sha256,
-            "binary": "moonclaw",
-        }
-    ],
-}
-with open(path, "w", encoding="utf-8") as handle:
-    json.dump(payload, handle, indent=2)
-    handle.write("\n")
-PY
+moon run "$repo_root/scripts/buildinfo.mbtx" -- manifest "$manifest_path" "$version" "$platform" "$architecture" "$asset_name" "$checksum" "$release_base_url"
 
 rm -rf "$stage_dir"
 printf '%s\n' "$archive_path" "$manifest_path" "$checksums_path"

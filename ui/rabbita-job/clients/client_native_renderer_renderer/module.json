@@ -1,0 +1,17 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [
+    "./app.js"
+  ],
+  "dynamic": {},
+  "target": "native/src/renderer/renderer.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    []
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

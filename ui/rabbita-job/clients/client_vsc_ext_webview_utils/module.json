@@ -1,0 +1,15 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "rootData"
+  ],
+  "imports": [],
+  "dynamic": {},
+  "target": "vsc-ext-webview/src/utils.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../",
+  "names": [],
+  "methods": [],
+  "runtime": "browser"
+}

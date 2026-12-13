@@ -65,3 +65,19 @@ async test "resource and storage descriptors remain pinned across pathname repla
   assert_eq(@fs.read_file(root + "/outside").text(), "outside")
   assert_eq(@fs.read_file(root + "/retained-again").text(), "pinned!!")
 }
+
+///|
+async test "binary resource reads preserve bytes and refuse file aliases" {
+  let root = @fs.realpath(@fs.tmpdir(prefix="book-binary-resource-"))
+  let raw = b"\x00\xff\xfe"
+  @fs.write_file(root + "/data", raw, create_mode=CreateNew)
+  assert_true(read_resource_bytes(root + "/data") == Some(raw))
+  assert_true(
+    (Ok(read_resource(root + "/data")) catch { e => Err(e) }) is Err(_),
+  )
+  assert_true(read_resource_bytes(root + "/missing") is None)
+  @fs.symlink(root + "/alias", target=root + "/data")
+  assert_true(
+    (Ok(read_resource_bytes(root + "/alias")) catch { e => Err(e) }) is Err(_),
+  )
+}

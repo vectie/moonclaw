@@ -7,12 +7,12 @@ reviewer statements, not artifact bytes, runtime completion, or human acceptance
 
 ## Use
 
-With Python 3.9+ and its standard library, first create the two collections using
+From the MoonClaw root with MoonBit, create the two collections using
 `collect` as documented. Both must refer to the exact same exported packet:
 
 ```sh
-python3 tools/artifact_review.py collection-compare review-folder feedback.json feedback-next.json > feedback-progress.json
-python3 tools/artifact_review.py collection-compare review-folder feedback.json feedback-next.json --markdown > review-folder/feedback-progress.md
+moon run cmd/artifact_review -- collection-compare review-folder feedback.json feedback-next.json > feedback-progress.json
+moon run cmd/artifact_review -- collection-compare review-folder feedback.json feedback-next.json --markdown > review-folder/feedback-progress.md
 ```
 
 Save to new filenames; shell redirection can truncate an input before execution.
@@ -60,15 +60,15 @@ The packet's optional README/checksum-list files are not checked by this reader.
 Notes may contain sensitive data; nothing is scrubbed, uploaded, sent, executed
 or promoted. Runtime files and input collections remain unchanged.
 
-## Evidence and product boundary
+## Focused verification
 
-MC-W02 and MOONCLAW-B04/B10 call for exact-revision inspection and honest evidence.
-This bounded Python review-progress path adds that capability to existing exported
-packets; it does not complete the whole plan/authority/journal/redaction workflow.
-`python3 scripts/test-artifact-review-progress.py` exercises actual CLI collection,
-comparison, Markdown and relocated reopen with preserved sources and outputs.
-Run the existing review and collection tests alongside it. Set
-`MOONCLAW_PROGRESS_EVIDENCE` to a fresh directory to retain test evidence there.
-No native exporter, MoonBit graph, browser, provider, authentication or full-product
-qualification is claimed. R50 remains the last fully verified cumulative baseline;
-R51–55 are separate.
+From the repository root, choose a fresh absolute path for the replay results.
+
+```sh
+moon test cmd/artifact_review internal/book_runtime --target native
+moon run scripts/verify-artifact-review.mbtx -- "$PWD/_build/review-evidence"
+```
+
+The [offline suite](../testdata/artifact-review/README.md) runs 333 native commands
+against synthetic packets. It checks successful output, refused operations and
+input integrity. Export, runtime, provider and viewer checks are separate.

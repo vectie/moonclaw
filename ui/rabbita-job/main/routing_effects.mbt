@@ -559,15 +559,9 @@ fn parse_action_status_payload(text : String) -> Result[String, String] {
 
 ///|
 #cfg(target="js")
-extern "js" fn browser_copy_text(text : String) -> @js.Promise[@js.Value] =
-  #| async (text) => {
-  #|   try {
-  #|     await navigator.clipboard.writeText(text);
-  #|     return JSON.stringify({ ok: true, value: "copied" });
-  #|   } catch (error) {
-  #|     return JSON.stringify({ ok: false, value: "", error: String(error) });
-  #|   }
-  #| }
+fn browser_copy_text(text : String) -> @js.Promise[@js.Value] {
+  @browser_services.browser_copy_text(@host.v(text)).cast()
+}
 
 ///|
 #derive(FromJson, Debug)
@@ -643,97 +637,15 @@ async fn wait_browser_files_json(
 
 ///|
 #cfg(target="js")
-extern "js" fn browser_pick_local_files() -> @js.Promise[@js.Value] =
-  #| async () => {
-  #|   const readFile = async (file, source) => {
-  #|     const textLike =
-  #|       file.type.startsWith("text/") ||
-  #|       /\.(md|txt|json|mbt|js|ts|tsx|jsx|css|html|xml|yaml|yml|toml|csv)$/i.test(file.name);
-  #|     const content = textLike
-  #|       ? await file.text()
-  #|       : await new Promise((resolve, reject) => {
-  #|           const reader = new FileReader();
-  #|           reader.onerror = () => reject(reader.error ?? new Error("Failed to read file"));
-  #|           reader.onload = () => resolve(String(reader.result ?? ""));
-  #|           reader.readAsDataURL(file);
-  #|         });
-  #|     return {
-  #|       id: `${source}:${file.name}:${file.size}:${file.lastModified}`,
-  #|       name: file.name,
-  #|       media_type: file.type || "application/octet-stream",
-  #|       content,
-  #|       source,
-  #|     };
-  #|   };
-  #|   try {
-  #|     const input = document.createElement("input");
-  #|     input.type = "file";
-  #|     input.multiple = true;
-  #|     const files = await new Promise((resolve) => {
-  #|       input.onchange = () => resolve(Array.from(input.files || []));
-  #|       input.click();
-  #|     });
-  #|     const loaded = await Promise.all(files.map((file) => readFile(file, "picker")));
-  #|     return JSON.stringify({ ok: true, files: loaded });
-  #|   } catch (error) {
-  #|     return JSON.stringify({ ok: false, files: [], error: String(error) });
-  #|   }
-  #| }
+fn browser_pick_local_files() -> @js.Promise[@js.Value] {
+  @browser_services.browser_pick_local_files().cast()
+}
 
 ///|
 #cfg(target="js")
-extern "js" fn browser_take_dropped_files() -> String =
-  #| () => {
-  #|   const state =
-  #|     (window.__moonclawCoworkDropState ||= { installed: false, queue: [] });
-  #|   const readFile = async (file, source) => {
-  #|     const textLike =
-  #|       file.type.startsWith("text/") ||
-  #|       /\.(md|txt|json|mbt|js|ts|tsx|jsx|css|html|xml|yaml|yml|toml|csv)$/i.test(file.name);
-  #|     const content = textLike
-  #|       ? await file.text()
-  #|       : await new Promise((resolve, reject) => {
-  #|           const reader = new FileReader();
-  #|           reader.onerror = () => reject(reader.error ?? new Error("Failed to read dropped file"));
-  #|           reader.onload = () => resolve(String(reader.result ?? ""));
-  #|           reader.readAsDataURL(file);
-  #|         });
-  #|     return {
-  #|       id: `${source}:${file.name}:${file.size}:${file.lastModified}`,
-  #|       name: file.name,
-  #|       media_type: file.type || "application/octet-stream",
-  #|       content,
-  #|       source,
-  #|     };
-  #|   };
-  #|   if (!state.installed) {
-  #|     const stop = (event) => {
-  #|       event.preventDefault();
-  #|       event.stopPropagation();
-  #|     };
-  #|     window.addEventListener("dragover", stop);
-  #|     window.addEventListener("drop", (event) => {
-  #|       stop(event);
-  #|       const files = Array.from(event.dataTransfer?.files || []);
-  #|       Promise.all(files.map((file) => readFile(file, "drop")))
-  #|         .then((loaded) => {
-  #|           state.queue.push(...loaded);
-  #|         })
-  #|         .catch((error) => {
-  #|           state.queue.push({
-  #|             id: `drop-error:${Date.now()}`,
-  #|             name: "drop-error.txt",
-  #|             media_type: "text/plain",
-  #|             content: String(error),
-  #|             source: "drop",
-  #|           });
-  #|         });
-  #|     });
-  #|     state.installed = true;
-  #|   }
-  #|   const files = state.queue.splice(0, state.queue.length);
-  #|   return JSON.stringify({ ok: true, files });
-  #| }
+fn browser_take_dropped_files() -> String {
+  @browser_services.browser_take_dropped_files().cast()
+}
 
 ///|
 fn parse_browser_local_upload_batch(
@@ -805,26 +717,12 @@ fn schedule_cowork_drop_poll(dispatch : Emit[Msg]) -> Cmd {
 
 ///|
 #cfg(target="js")
-extern "js" fn browser_download_text(
+fn browser_download_text(
   filename : String,
   content : String,
-) -> @js.Promise[@js.Value] =
-  #| async (filename, content) => {
-  #|   try {
-  #|     const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
-  #|     const url = URL.createObjectURL(blob);
-  #|     const link = document.createElement("a");
-  #|     link.href = url;
-  #|     link.download = filename;
-  #|     document.body.appendChild(link);
-  #|     link.click();
-  #|     link.remove();
-  #|     URL.revokeObjectURL(url);
-  #|     return JSON.stringify({ ok: true, value: "downloaded" });
-  #|   } catch (error) {
-  #|     return JSON.stringify({ ok: false, value: "", error: String(error) });
-  #|   }
-  #| }
+) -> @js.Promise[@js.Value] {
+  @browser_services.browser_download_text(@host.v(filename), @host.v(content)).cast()
+}
 
 ///|
 fn download_text_file(
@@ -1301,69 +1199,27 @@ fn stream_entry_requires_snapshot(entry : UiTimelineEntry) -> Bool {
 
 ///|
 #cfg(target="js")
-extern "js" fn start_job_ui_event_stream(url : String, notify : () -> Unit) =
-  #| (url, notify) => {
-  #|   const key = "__moonclawJobUiStream";
-  #|   const current = window[key];
-  #|   if (current && current.es) current.es.close();
-  #|   if (current && current.drainTimer != null) clearTimeout(current.drainTimer);
-  #|   const state = { queue: [], closed: false, error: null, es: null, drainTimer: null };
-  #|   const scheduleDrain = () => {
-  #|     if (window[key] !== state || state.drainTimer != null) return;
-  #|     state.drainTimer = setTimeout(() => {
-  #|       state.drainTimer = null;
-  #|       if (window[key] === state) notify();
-  #|     }, 16);
-  #|   };
-  #|   const es = new EventSource(url);
-  #|   state.es = es;
-  #|   es.addEventListener("job_ui_event", (event) => {
-  #|     if (window[key] !== state || state.closed) return;
-  #|     state.queue.push(event.data);
-  #|     scheduleDrain();
-  #|   });
-  #|   es.addEventListener("job_ui_complete", () => {
-  #|     if (window[key] !== state || state.closed) return;
-  #|     state.closed = true;
-  #|     es.close();
-  #|     scheduleDrain();
-  #|   });
-  #|   es.onerror = () => {
-  #|     if (window[key] !== state || state.closed) return;
-  #|     state.error = "stream_error";
-  #|     state.closed = true;
-  #|     es.close();
-  #|     scheduleDrain();
-  #|   };
-  #|   window[key] = state;
-  #| }
+fn start_job_ui_event_stream(url : String, notify : () -> Unit) -> Unit {
+  @event_stream.start_job_ui_event_stream(
+    @host.global_value("globalThis"),
+    @host.v(url),
+    @host.v(notify),
+  )
+  |> ignore
+}
 
 ///|
 #cfg(target="js")
-extern "js" fn stop_job_ui_event_stream() =
-  #| () => {
-  #|   const key = "__moonclawJobUiStream";
-  #|   const state = window[key];
-  #|   if (state && state.es) state.es.close();
-  #|   if (state && state.drainTimer != null) clearTimeout(state.drainTimer);
-  #|   window[key] = null;
-  #| }
+fn stop_job_ui_event_stream() -> Unit {
+  @event_stream.stop_job_ui_event_stream(@host.global_value("globalThis"))
+  |> ignore
+}
 
 ///|
 #cfg(target="js")
-extern "js" fn drain_job_ui_event_stream() -> String =
-  #| () => {
-  #|   const key = "__moonclawJobUiStream";
-  #|   const state = window[key];
-  #|   if (!state) return JSON.stringify({ entries: [], closed: true, error: null });
-  #|   const payload = {
-  #|     entries: state.queue.splice(0, state.queue.length),
-  #|     closed: !!state.closed,
-  #|     error: state.error,
-  #|   };
-  #|   if (state.closed && !state.error) window[key] = null;
-  #|   return JSON.stringify(payload);
-  #| }
+fn drain_job_ui_event_stream() -> String {
+  @event_stream.drain_job_ui_event_stream(@host.global_value("globalThis")).cast()
+}
 
 ///|
 fn start_stream_cmd(
@@ -1406,69 +1262,27 @@ fn load_run_cmd(
 
 ///|
 #cfg(target="js")
-extern "js" fn start_acp_ui_event_stream(url : String, notify : () -> Unit) =
-  #| (url, notify) => {
-  #|   const key = "__moonclawAcpUiStream";
-  #|   const current = window[key];
-  #|   if (current && current.es) current.es.close();
-  #|   if (current && current.drainTimer != null) clearTimeout(current.drainTimer);
-  #|   const state = { queue: [], closed: false, error: null, es: null, drainTimer: null };
-  #|   const scheduleDrain = () => {
-  #|     if (window[key] !== state || state.drainTimer != null) return;
-  #|     state.drainTimer = setTimeout(() => {
-  #|       state.drainTimer = null;
-  #|       if (window[key] === state) notify();
-  #|     }, 16);
-  #|   };
-  #|   const es = new EventSource(url);
-  #|   state.es = es;
-  #|   es.addEventListener("acp_ui_event", (event) => {
-  #|     if (window[key] !== state || state.closed) return;
-  #|     state.queue.push(event.data);
-  #|     scheduleDrain();
-  #|   });
-  #|   es.addEventListener("acp_ui_complete", () => {
-  #|     if (window[key] !== state || state.closed) return;
-  #|     state.closed = true;
-  #|     es.close();
-  #|     scheduleDrain();
-  #|   });
-  #|   es.onerror = () => {
-  #|     if (window[key] !== state || state.closed) return;
-  #|     state.error = "stream_error";
-  #|     state.closed = true;
-  #|     es.close();
-  #|     scheduleDrain();
-  #|   };
-  #|   window[key] = state;
-  #| }
+fn start_acp_ui_event_stream(url : String, notify : () -> Unit) -> Unit {
+  @event_stream.start_acp_ui_event_stream(
+    @host.global_value("globalThis"),
+    @host.v(url),
+    @host.v(notify),
+  )
+  |> ignore
+}
 
 ///|
 #cfg(target="js")
-extern "js" fn stop_acp_ui_event_stream() =
-  #| () => {
-  #|   const key = "__moonclawAcpUiStream";
-  #|   const state = window[key];
-  #|   if (state && state.es) state.es.close();
-  #|   if (state && state.drainTimer != null) clearTimeout(state.drainTimer);
-  #|   window[key] = null;
-  #| }
+fn stop_acp_ui_event_stream() -> Unit {
+  @event_stream.stop_acp_ui_event_stream(@host.global_value("globalThis"))
+  |> ignore
+}
 
 ///|
 #cfg(target="js")
-extern "js" fn drain_acp_ui_event_stream() -> String =
-  #| () => {
-  #|   const key = "__moonclawAcpUiStream";
-  #|   const state = window[key];
-  #|   if (!state) return JSON.stringify({ entries: [], closed: true, error: null });
-  #|   const payload = {
-  #|     entries: state.queue.splice(0, state.queue.length),
-  #|     closed: !!state.closed,
-  #|     error: state.error,
-  #|   };
-  #|   if (state.closed && !state.error) window[key] = null;
-  #|   return JSON.stringify(payload);
-  #| }
+fn drain_acp_ui_event_stream() -> String {
+  @event_stream.drain_acp_ui_event_stream(@host.global_value("globalThis")).cast()
+}
 
 ///|
 fn start_acp_stream_cmd(dispatch : Emit[Msg], gateway_base : String) -> Cmd {

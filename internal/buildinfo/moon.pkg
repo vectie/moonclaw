@@ -5,7 +5,7 @@ import {
 options(
   "pre-build": [
     {
-      "command": "python3 scripts/buildinfo.py",
+      "command": "moon run scripts/buildinfo.mbtx",
       "input": [ ],
       "output": "version_string.mbt",
     },

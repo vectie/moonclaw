@@ -1,0 +1,14 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "parseSavedDiff",
+    "selectedDiffText",
+    "selectedDiffSource"
+  ],
+  "imports": [
+    "./source-brief.js",
+    "./book-outcome.js"
+  ],
+  "dynamic": {},
+  "target": "saved-diff.js"
+}

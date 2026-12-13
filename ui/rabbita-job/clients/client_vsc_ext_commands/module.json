@@ -1,0 +1,29 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "taskView"
+  ],
+  "imports": [
+    "vscode",
+    "./daemon-service",
+    "./global-state"
+  ],
+  "dynamic": {},
+  "target": "vsc-ext/src/commands.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../",
+  "names": [
+    [
+      "*"
+    ],
+    [
+      "DaemonService"
+    ],
+    [
+      "*"
+    ]
+  ],
+  "methods": [],
+  "runtime": "desktop"
+}

@@ -1,0 +1,42 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "default"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "@moonclaw/core/features/api/apiSlice.js",
+    "comlink",
+    "react",
+    "react-router",
+    "./vscode"
+  ],
+  "dynamic": {},
+  "target": "vsc-ext-webview/src/layout.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../",
+  "names": [
+    [
+      "jsx"
+    ],
+    [
+      "useEventsQuery"
+    ],
+    [
+      "*"
+    ],
+    [
+      "useEffect"
+    ],
+    [
+      "Outlet",
+      "useNavigate"
+    ],
+    [
+      "provideEndpoint"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

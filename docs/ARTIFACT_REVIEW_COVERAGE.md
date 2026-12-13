@@ -8,7 +8,7 @@ acceptance. It extends the existing offline artifact review CLI.
 
 ## Prepare the plan
 
-Use Python 3.9+ and the standard library. Start with the exact portable artifact
+Run from the MoonClaw root with MoonBit. Start with the exact portable artifact
 export used by your reviewers. Inspect its IDs, then create `assignments.json`:
 
 ```json
@@ -24,9 +24,9 @@ Use actual exact IDs from your packet. List each person's scope explicitly;
 there is no automatic assignment to all current or future artifacts.
 
 ```sh
-python3 tools/artifact_review.py review-plan review-folder assignments.json --title 'Report review' > plan.json
-python3 tools/artifact_review.py review-coverage review-folder plan.json > waiting.json
-python3 tools/artifact_review.py review-coverage review-folder plan.json --markdown > review-folder/waiting.md
+moon run cmd/artifact_review -- review-plan review-folder assignments.json --title 'Report review' > plan.json
+moon run cmd/artifact_review -- review-coverage review-folder plan.json > waiting.json
+moon run cmd/artifact_review -- review-coverage review-folder plan.json --markdown > review-folder/waiting.md
 ```
 
 With no collection supplied, every assigned pair is `missing_feedback`. This is
@@ -36,9 +36,9 @@ using the existing [review notes](ARTIFACT_REVIEW_NOTES.md) workflow, and save
 explicit returned files with [collect](ARTIFACT_FEEDBACK_COLLECTION.md).
 
 ```sh
-python3 tools/artifact_review.py collect review-folder alex-review.json --title 'Returned feedback' > feedback.json
-python3 tools/artifact_review.py review-coverage review-folder plan.json feedback.json > coverage.json
-python3 tools/artifact_review.py review-coverage review-folder plan.json feedback.json --markdown > review-folder/coverage.md
+moon run cmd/artifact_review -- collect review-folder alex-review.json --title 'Returned feedback' > feedback.json
+moon run cmd/artifact_review -- review-coverage review-folder plan.json feedback.json > coverage.json
+moon run cmd/artifact_review -- review-coverage review-folder plan.json feedback.json --markdown > review-folder/coverage.md
 ```
 
 Keep Markdown beside the manifest for local content/record links. The saved plan
@@ -46,7 +46,7 @@ and collection can move with the packet; original worksheet paths and runtime
 store are unnecessary. To revise assignments, create a new plan from a new
 explicit assignment input. Older plans remain unchanged; no recency or automatic
 supersession is inferred. Always redirect into a new file: shell redirection can
-truncate an input before Python starts. Check exit status before using output.
+truncate an input before the command starts. Check exit status before using output.
 
 ## Read the coverage
 
@@ -98,25 +98,15 @@ a partial redirected file. Reads assume stable local inputs, not atomic snapshot
 against concurrent edits. Inputs/runtime state are never written. No scrubbing,
 upload, invitation, dispatch, acceptance or Book promotion occurs.
 
-## Product and test evidence
+## Focused verification
 
-This implements a bounded reviewer-inspection extension of original PRD MC-W02,
-MOONCLAW-B04 and B10: retain exact revisions and distinguish pending inspection
-from actual returned statements. It does not qualify the PRD's full plan,
-authority, journal, secret-redaction or native host workflow.
+From the repository root, choose a fresh absolute path for the replay results.
 
 ```sh
-python3 scripts/test-artifact-review.py
-python3 scripts/test-artifact-review-collection.py
-python3 scripts/test-artifact-review-progress.py
-python3 scripts/test-artifact-review-coverage.py
+moon test cmd/artifact_review internal/book_runtime --target native
+moon run scripts/verify-artifact-review.mbtx -- "$PWD/_build/review-evidence"
 ```
 
-The new eight real-file CLI journeys cover no replies, partial replies, explicit
-recollection, unreviewed vs missing, extra feedback, portable reopen, revised
-scope and exact-source refusal. Each invocation verifies input bytes unchanged.
-Set `MOONCLAW_COVERAGE_EVIDENCE` to a fresh directory to retain its files and logs.
-Native exporter/runtime, browser/viewer, providers, authenticated identity and
-full-product execution were not run. No Moon command or dependency installation
-is required for this Python lane. R50 is still the last fully verified cumulative
-checkpoint; R51–55 remain separate.
+The [offline suite](../testdata/artifact-review/README.md) runs 333 native commands
+against synthetic packets. It checks successful output, refused operations and
+input integrity. Export, runtime, provider and viewer checks are separate.

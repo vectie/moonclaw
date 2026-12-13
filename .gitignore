@@ -31,3 +31,4 @@ raw/bootstrap/
 bisect.coverage
 unused/
 unused-waiting/
+/internal/execution_sandbox_fixture/bridge.generated.mbt

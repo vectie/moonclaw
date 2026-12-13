@@ -1,0 +1,12 @@
+import {
+  "vectie/moonclaw-rabbita-job/main/host",
+  "vectie/moonclaw-rabbita-job/clients/client_vsc_common_endpoint",
+}
+
+supported_targets = "js"
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: { "js": { "format": "esm" } },
+)

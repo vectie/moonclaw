@@ -1,0 +1,169 @@
+----
+import {
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/async@0.22.11/http",
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/x@0.5.9/time",
+}
+----
+
+///|
+const START = "<!-- STAR_GROWTH:START -->"
+
+///|
+const END = "<!-- STAR_GROWTH:END -->"
+
+///|
+async fn repository(opts : Map[String, String]) -> String {
+  if opts.get("--repo") is Some(repo) {
+    return repo
+  }
+  if @env.get_env_var("GITHUB_REPOSITORY") is Some(repo) {
+    return repo
+  }
+  let result = @shell.Cmd("git", ["remote", "get-url", "github"]).output()
+  result.check()
+  let remote = result.stdout().trim()
+  for prefix in ["git@github.com:", "https://github.com/"] {
+    if remote.has_prefix(prefix) {
+      let slug = remote[prefix.length():]
+      return if slug.has_suffix(".git") {
+        slug[:slug.length() - 4].to_owned()
+      } else {
+        slug.to_owned()
+      }
+    }
+  }
+  fail("Specify --repo owner/name")
+}
+
+///|
+async fn count(repo : String) -> Int32 {
+  guard repo.split("/").count() == 2 &&
+    repo
+    .split("/")
+    .all(s => {
+      !s.is_empty() &&
+      s != "." &&
+      s != ".." &&
+      s
+      .to_owned()
+      .all(c => c is ('a'..<='z' | 'A'..<='Z' | '0'..<='9' | '_' | '-' | '.'))
+    }) else {
+    fail("Expected a GitHub owner/name")
+  }
+  let headers : Map[@http.CaseInsensitiveString, String] = {
+    "Accept": "application/vnd.github+json",
+    "User-Agent": "moonclaw-star-growth-updater",
+  }
+  if @env.get_env_var("GITHUB_TOKEN") is Some(token) && token != "" {
+    headers["Authorization"] = "Bearer " + token
+  }
+  let (status, body) = @async.with_timeout(20000, () => {
+    @http.get("https://api.github.com/repos/" + repo, headers~)
+  })
+  guard status.code == 200 else { fail("GitHub HTTP \{status.code}") }
+  guard @json.parse(body.text()) is { "stargazers_count": Number(n, ..), .. } &&
+    n == n.to_int().to_double() else {
+    fail("Missing stargazers_count")
+  }
+  n.to_int()
+}
+
+///|
+fn section(
+  points : Map[String, Int32],
+  dates : Array[String],
+  today : String,
+  limit : Int32,
+) -> String {
+  let names = []
+  let values = []
+  let mut low = points[today]
+  let mut high = low
+  for day in dates[(dates.length() - limit).max(0):] {
+    names.push("\"" + day[5:].to_owned() + "\"")
+    let value = points[day]
+    values.push(value.to_string())
+    low = low.min(value)
+    high = high.max(value)
+  }
+  let fence = "\u{60}".repeat(3)
+  [
+    START,
+    "_Last updated: " + today + "_",
+    "",
+    fence + "mermaid",
+    "xychart-beta",
+    "    title \"GitHub Stars\"",
+    "    x-axis [" + names.join(",") + "]",
+    "    y-axis \"Stars\" \{(low-1).max(0)} --> \{high+1}",
+    "    line [" + values.join(",") + "]",
+    fence,
+    END,
+  ].join("\n")
+}
+
+///|
+async fn main {
+  let args = @env.args()
+  let opts : Map[String, String] = Map([])
+  for i = 1; i < args.length(); i = i + 2 {
+    guard i + 1 < args.length() &&
+      ["--repo", "--history", "--readme", "--stars", "--limit"].contains(
+        args[i],
+      ) else {
+      fail(
+        "Expected --repo, --history, --readme, --stars or --limit and a value",
+      )
+    }
+    opts[args[i]] = args[i + 1]
+  }
+  let readme = opts.get("--readme").unwrap_or("README.mbt.md")
+  let history = opts.get("--history").unwrap_or("docs/star-history.json")
+  let limit = @string.parse_int(opts.get("--limit").unwrap_or("14"))
+  guard limit > 0 else { fail("Expected a positive chart length") }
+  let stars = match opts.get("--stars") {
+    Some(s) => @string.parse_int(s)
+    None => count(repository(opts))
+  }
+  guard stars >= 0 else { fail("Expected a nonnegative count") }
+  let today = @time.unix(@async.now() / 1000L).to_plain_date().to_string()
+  let points : Map[String, Int32] = Map([])
+  if @fs.exists(history) {
+    guard @json.parse(@fs.read_file(history).text()) is Array(items) else {
+      fail("Expected history array")
+    }
+    for item in items {
+      if item is { "date": String(day), "stars": Number(n, ..), .. } &&
+        n == n.to_int().to_double() {
+        let date : @time.PlainDate = @string.FromStr::from_str(day)
+        points[date.to_string()] = n.to_int()
+      }
+    }
+  }
+  points[today] = stars
+  let dates = points.keys().to_array()
+  dates.sort_by(String::lexical_compare)
+  let result : Json = Json::array(
+    dates.map(day => { "date": day, "stars": points[day] }),
+  )
+  let chart = section(points, dates, today, limit)
+  let content = @fs.read_file(readme).text()
+  let updated = match (content.find(START), content.find(END)) {
+    (Some(start), Some(end)) if end > start =>
+      content[:start].to_owned() +
+      chart +
+      content[end + END.length():].to_owned()
+    (None, None) =>
+      content.trim_end().to_owned() + "\n\n## Star Growth\n\n" + chart + "\n"
+    _ => fail("Malformed star growth markers")
+  }
+  @fs.write_file(history, result.stringify(indent=2) + "\n")
+  @fs.write_file(readme, updated)
+  println("Updated star growth for \{today} with \{stars} stars")
+}

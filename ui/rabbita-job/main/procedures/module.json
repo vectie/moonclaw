@@ -1,0 +1,19 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "BEGIN",
+    "END",
+    "readProcedures",
+    "describeProcedure",
+    "matchingProcedures",
+    "chooseProcedure",
+    "composeProcedureDraft",
+    "readChoice",
+    "compareProcedure"
+  ],
+  "imports": [
+    "./book-outcome.js"
+  ],
+  "dynamic": {},
+  "target": "procedures.js"
+}

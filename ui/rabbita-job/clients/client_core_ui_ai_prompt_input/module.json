@@ -1,0 +1,62 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "PromptInput",
+    "PromptInputButton",
+    "PromptInputModelSelect",
+    "PromptInputModelSelectContent",
+    "PromptInputModelSelectItem",
+    "PromptInputModelSelectTrigger",
+    "PromptInputModelSelectValue",
+    "PromptInputSubmit",
+    "PromptInputTextarea",
+    "PromptInputToolbar",
+    "PromptInputTools"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "lucide-react",
+    "react",
+    "../../../../lib/utils",
+    "../../button",
+    "../../select",
+    "../../textarea"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/shadcn-io/ai/prompt-input.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../../../",
+  "names": [
+    [
+      "jsx"
+    ],
+    [
+      "Loader2Icon",
+      "SendIcon",
+      "SquareIcon",
+      "XIcon"
+    ],
+    [
+      "Children"
+    ],
+    [
+      "cn"
+    ],
+    [
+      "Button"
+    ],
+    [
+      "Select",
+      "SelectContent",
+      "SelectItem",
+      "SelectTrigger",
+      "SelectValue"
+    ],
+    [
+      "Textarea"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

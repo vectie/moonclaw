@@ -1,0 +1,18 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "PACKAGE_LIMIT",
+    "FILE_LIMIT",
+    "sha256",
+    "readSource",
+    "exportOutcome",
+    "readHandoff",
+    "readOutcomeReceipt",
+    "installBookOutcome"
+  ],
+  "imports": [
+    "./book-outcome-controls.js"
+  ],
+  "dynamic": {},
+  "target": "book-outcome.js"
+}

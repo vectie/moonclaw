@@ -13,19 +13,19 @@ This library provides functions to determine the display width of Unicode charac
 - Display width calculations in monospace environments
 - Handling mixed-width text (ASCII, CJK, emoji, etc.)
 
-## Installation
+## Integration
 
-Add this package to your `moon.pkg.json`:
-
-```console
-> moon add rami3l/unicodewidth
-```
+MoonClaw imports `moonbit-community/unicodewidth@0.2.1` through its native
+readline adapter. The published MoonBit module supplies the Unicode 16.0.0
+tables. Building and testing use MoonBit without a local table generator.
+The compressed test corpus preserves all 19,965 original normalization rows
+with the five forms and their expected narrow and CJK widths.
 
 ## API Reference
 
 ### Functions
 
-#### `char_width(c : Char, cjk? : Bool = false) -> Int?`
+#### `char(c : Char, cjk? : Bool = false) -> Int?`
 
 Returns the UAX #11 based width of a character, or `None` if the character is a control character.
 
@@ -34,7 +34,7 @@ Returns the UAX #11 based width of a character, or `None` if the character is a 
   - `cjk`: If `true`, ambiguous width characters are treated as wide (CJK context). If `false`, they are treated as narrow. Defaults to `false`.
 - **Returns:** The width of the character, or `None` if it's a control character
 
-#### `str_width(s : StringView, cjk? : Bool = false) -> Int`
+#### `string(s : StringView, cjk? : Bool = false) -> Int`
 
 Returns the UAX #11 based width of a string.
 
@@ -64,7 +64,7 @@ test {
   // Control characters return None
   assert_eq(@width.char('\u{0}'), None) // Null character
 
-  // But str_width handles them as width 1
+  // But string handles them as width 1
   assert_eq(@width.string("\u{0}"), 1)
 }
 ```

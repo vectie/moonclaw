@@ -1,0 +1,12 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "default"
+  ],
+  "imports": [
+    "vite",
+    "@rabbita/vite"
+  ],
+  "dynamic": {},
+  "target": "vite.config.js"
+}

@@ -12,9 +12,10 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc",
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "prepublishOnly": "npm run build"
+    "build": "moon run build.mbtx",
+    "check:generated": "moon run build.mbtx -- --check",
+    "test": "npm run build && npm run check:generated && cd .. && moon run smoke.mbtx -- node",
+    "prepack": "npm run build"
   },
   "keywords": [
     "moonclaw",
@@ -35,9 +36,5 @@
   },
   "dependencies": {
     "openai": "^4.73.0"
-  },
-  "devDependencies": {
-    "@types/node": "^24.7.2",
-    "typescript": "^5.7.3"
   }
 }

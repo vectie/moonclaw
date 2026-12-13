@@ -1,0 +1,35 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "DaemonService"
+  ],
+  "imports": [
+    "@moonclaw/core/lib/node/moonclaw-setup.js",
+    "@moonclaw/core/lib/node/moonclaw-util.js",
+    "./global-state"
+  ],
+  "dynamic": {},
+  "target": "vsc-ext/src/daemon-service.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../",
+  "names": [
+    [
+      "setupMoonclawProcess"
+    ],
+    [
+      "getApi"
+    ],
+    [
+      "get"
+    ]
+  ],
+  "methods": [
+    "static__DaemonService__instance__0",
+    "base__DaemonService__Object__1",
+    "method__DaemonService___getTasks__0",
+    "method__DaemonService__getTaskIdOfDir__1",
+    "get__DaemonService__api__0"
+  ],
+  "runtime": "desktop"
+}

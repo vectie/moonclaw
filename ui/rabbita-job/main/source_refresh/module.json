@@ -1,0 +1,18 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "REFRESH_LINE_LIMIT",
+    "prepareSourceRefresh",
+    "previewSourceRefresh",
+    "acceptSourceRefresh",
+    "describeSourceRefresh",
+    "quoteSourceLines"
+  ],
+  "imports": [
+    "./source-brief.js",
+    "./retained-sources.js",
+    "./source-project.js"
+  ],
+  "dynamic": {},
+  "target": "source-refresh.js"
+}

@@ -1,10 +1,9 @@
 {
   "type": "module",
   "dependencies": {
-    "moonclaw": "file:..",
-    "tsx": "^4.19.2"
+    "moonclaw": "file:.."
   },
   "scripts": {
-    "start": "tsx main.ts"
+    "start": "node main.js"
   }
 }

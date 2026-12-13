@@ -1,0 +1,285 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/core/env",
+}
+----
+
+///|
+/// ABI descriptors for the Python package. All protocol decisions and
+/// notification filtering are made by the native sdk/protocol package.
+priv struct Event {
+  name : String
+  suffix : String
+  fields : Array[(String, String, String?)]
+}
+
+///|
+let events : Array[Event] = [
+  {
+    name: "RequestCompleted",
+    suffix: "request_completed",
+    fields: [
+      ("usage", "CompletionUsage | None", None),
+      ("message", "ChatCompletionMessage", None),
+    ],
+  },
+  {
+    name: "PostToolCall",
+    suffix: "post_tool_call",
+    fields: [
+      ("tool_call", "ChatCompletionMessageToolCall", None),
+      ("value", "Any", Some("json")),
+      ("text", "str", None),
+    ],
+  },
+]
+
+///|
+fn quoted(s : String) -> String {
+  Json(s).stringify()
+}
+
+///|
+fn imports(
+  modules : Array[String],
+  names : Array[(String, Array[String])],
+) -> Array[String] {
+  let lines = modules.map(m => "import " + m)
+  for (module_name, keys) in names {
+    lines.push("from " + module_name + " import " + keys.join(", "))
+  }
+  lines
+}
+
+///|
+fn record(
+  lines : Array[String],
+  name : String,
+  fields : Array[(String, String, String?)],
+) -> Unit {
+  lines.push("\n\nclass " + name + "(pydantic.BaseModel):")
+  for (key, typ, rename) in fields {
+    let suffix = match rename {
+      None => ""
+      Some(label) => " = pydantic.Field(alias=" + quoted(label) + ")"
+    }
+    lines.push("    " + key + ": " + typ + suffix)
+  }
+}
+
+///|
+fn models() -> Array[String] {
+  let lines = imports(["pydantic"], [
+    ("typing", ["Annotated", "Any", "Literal", "Union"]),
+    ("openai.types.chat.chat_completion_message", ["ChatCompletionMessage"]),
+    ("openai.types.completion_usage", ["CompletionUsage"]),
+    (
+      "openai.types.chat.chat_completion_message_tool_call",
+      ["ChatCompletionMessageToolCall"],
+    ),
+  ])
+  for event in events {
+    record(lines, event.name + "Params", event.fields)
+    record(lines, event.name, [
+      ("method", "Literal[" + quoted("maria.agent." + event.suffix) + "]", None),
+      ("params", event.name + "Params", None),
+    ])
+  }
+  let variants = events.map(e => e.name).join(", ")
+  lines.push(
+    "\n\nNotification = Annotated[Union[" +
+    variants +
+    "], pydantic.Field(discriminator=" +
+    quoted("method") +
+    ")]",
+  )
+  lines.push("notification = pydantic.TypeAdapter(Notification)")
+  lines
+}
+
+///|
+/// Only the asyncio/package-resource ABI belongs to the generated wrapper.
+priv enum Expr {
+  Ref(String)
+  Literal(String)
+  Call(String, Array[Expr])
+  Named(String, Expr)
+  Await(Expr)
+  Concat(Array[Expr])
+}
+
+///|
+fn emit(x : Expr) -> String {
+  match x {
+    Ref(name) => name
+    Literal(value) => quoted(value)
+    Call(name, args) => name + "(" + args.map(emit).join(", ") + ")"
+    Named(key, value) => key + "=" + emit(value)
+    Await(value) => "await " + emit(value)
+    Concat(values) => values.map(emit).join(" + ")
+  }
+}
+
+///|
+priv enum Stmt {
+  Define(String, Array[Stmt])
+  Assign(String, Expr)
+  With(Expr, String, Array[Stmt])
+  Each(String, Expr, Array[Stmt])
+  Yield(Expr)
+  Invoke(Expr)
+  Check(String, Expr)
+  Cleanup(Array[Stmt], String, Array[Stmt])
+}
+
+///|
+fn suite(lines : Array[String], stmts : Array[Stmt], depth : Int32) -> Unit {
+  let indent = "    ".repeat(depth)
+  for stmt in stmts {
+    match stmt {
+      Define(header, body) => {
+        lines.push(indent + header + ":")
+        suite(lines, body, depth + 1)
+      }
+      Assign(name, value) => lines.push(indent + name + " = " + emit(value))
+      With(ctx, name, body) => {
+        lines.push(indent + "with " + emit(ctx) + " as " + name + ":")
+        suite(lines, body, depth + 1)
+      }
+      Each(name, stream, body) => {
+        lines.push(indent + "async for " + name + " in " + emit(stream) + ":")
+        suite(lines, body, depth + 1)
+      }
+      Yield(value) => lines.push(indent + "yield " + emit(value))
+      Invoke(value) => lines.push(indent + emit(value))
+      Check(status, error) => {
+        lines.push(indent + "if " + status + ":")
+        lines.push(indent + "    raise " + emit(error))
+      }
+      Cleanup(body, guard_name, cleanup) => {
+        lines.push(indent + "try:")
+        suite(lines, body, depth + 1)
+        lines.push(indent + "finally:")
+        lines.push(indent + "    if " + guard_name + " is None:")
+        suite(lines, cleanup, depth + 2)
+      }
+    }
+  }
+}
+
+///|
+fn client() -> Array[String] {
+  let lines = imports(["asyncio", "platform"], [
+    ("importlib", ["resources"]),
+    ("typing", ["AsyncGenerator"]),
+    (".", ["events"]),
+  ])
+  let system : Expr = Concat([
+    Call("platform.system().lower", []),
+    Literal("-"),
+    Call("platform.machine().lower", []),
+    Literal(".exe"),
+  ])
+  let resource = Call("resources.files(" + quoted("maria") + ").joinpath", [
+    Literal("bin"),
+    system,
+  ])
+  let child = Call("asyncio.create_subprocess_exec", [
+    Ref("path"),
+    Literal("exec"),
+    Ref("prompt"),
+    Literal("--maria"),
+    Named("stdout", Ref("asyncio.subprocess.PIPE")),
+  ])
+  let stream : Array[Stmt] = [
+    Assign("process", Await(child)),
+    Cleanup(
+      [
+        Each("line", Ref("process.stdout"), [
+          Yield(Call("events.notification.validate_json", [Ref("line")])),
+        ]),
+        Assign("status", Await(Call("process.wait", []))),
+        Check(
+          "status",
+          Call("RuntimeError", [
+            Concat([
+              Literal("Maria process failed to start: "),
+              Call("str", [Ref("status")]),
+            ]),
+          ]),
+        ),
+      ],
+      "process.returncode",
+      [
+        Invoke(Call("process.terminate", [])),
+        Invoke(Await(Call("process.wait", []))),
+      ],
+    ),
+  ]
+  lines.push("")
+  suite(
+    lines,
+    [
+      Define("class Maria", [
+        Define(
+          "async def start(self, prompt: str) -> AsyncGenerator[events.Notification, None]",
+          [With(Call("resources.as_file", [resource]), "path", stream)],
+        ),
+      ]),
+    ],
+    0,
+  )
+  lines
+}
+
+///|
+fn example() -> Array[String] {
+  let lines = imports(["asyncio"], [("maria", ["Maria"])])
+  lines.push("")
+  suite(
+    lines,
+    [
+      Define("async def main()", [
+        Each(
+          "event",
+          Call("Maria().start", [Named("prompt", Literal("Hello?"))]),
+          [
+            Invoke(
+              Call("print", [
+                Call("event.model_dump_json", [Named("by_alias", Ref("True"))]),
+              ]),
+            ),
+          ],
+        ),
+      ]),
+      Define("if __name__ == " + quoted("__main__"), [
+        Invoke(Call("asyncio.run", [Call("main", [])])),
+      ]),
+    ],
+    0,
+  )
+  lines
+}
+
+///|
+async fn main {
+  let check = @env.args().contains("--check")
+  for
+    (file, lines) in [
+      ("maria/events.py", models()),
+      ("maria/__init__.py", client()),
+      ("examples/main.py", example()),
+    ] {
+    let source = "# Generated by moon run build.mbtx from MoonBit SDK bindings.\n" +
+      lines.join("\n") +
+      "\n"
+    if check {
+      guard @fs.read_file(file).text() == source else {
+        fail("stale generated binding: " + file)
+      }
+    } else {
+      @fs.write_file(file, source)
+    }
+  }
+}

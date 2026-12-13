@@ -1,0 +1,16 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "get",
+    "set"
+  ],
+  "imports": [],
+  "dynamic": {},
+  "target": "vsc-ext/src/global-state.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../",
+  "names": [],
+  "methods": [],
+  "runtime": "desktop"
+}

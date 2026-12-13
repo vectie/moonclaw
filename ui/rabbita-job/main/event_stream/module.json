@@ -1,0 +1,14 @@
+{
+  "target": "event-stream.js",
+  "imports": [],
+  "exports": [
+    "start_job_ui_event_stream",
+    "stop_job_ui_event_stream",
+    "drain_job_ui_event_stream",
+    "start_acp_ui_event_stream",
+    "stop_acp_ui_event_stream",
+    "drain_acp_ui_event_stream"
+  ],
+  "dynamic": {},
+  "asynchronous": false
+}

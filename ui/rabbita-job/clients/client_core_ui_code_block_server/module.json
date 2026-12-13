@@ -1,0 +1,33 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "CodeBlockContent"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "@shikijs/transformers",
+    "shiki"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/shadcn-io/code-block/server.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../../../",
+  "names": [
+    [
+      "jsx"
+    ],
+    [
+      "transformerNotationDiff",
+      "transformerNotationErrorLevel",
+      "transformerNotationFocus",
+      "transformerNotationHighlight",
+      "transformerNotationWordHighlight"
+    ],
+    [
+      "codeToHtml"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

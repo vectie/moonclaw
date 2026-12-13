@@ -1,0 +1,31 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Avatar",
+    "AvatarFallback",
+    "AvatarImage"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "@radix-ui/react-avatar",
+    "../../lib/utils"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/avatar.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../",
+  "names": [
+    [
+      "jsx"
+    ],
+    [
+      "*"
+    ],
+    [
+      "cn"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

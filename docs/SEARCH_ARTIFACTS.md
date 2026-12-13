@@ -109,7 +109,7 @@ acceptance or MoonBook promotion.
 filters, exact content hashes, archived output, Unicode snippets, invalid UTF-8,
 partial checkpoints, source/index preservation, truncated selection and changed
 content/metadata before export. Existing artifact-export tests cover the shared
-export implementation. `scripts/test-artifact-search-cli.py` exercises compiled
+export implementation. `moon run scripts/verify-artifacts.mbtx -- FRESH_ABSOLUTE_DIRECTORY` exercises compiled
 CLI search, catalog, text output, exact portable export and checksum verification,
 partial inputs, limits and invalid options with retained synthetic fixtures.
 No provider, gateway, installation or full-suite qualification is claimed.

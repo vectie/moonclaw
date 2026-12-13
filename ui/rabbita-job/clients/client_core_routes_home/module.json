@@ -1,0 +1,90 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "default"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "lucide-react",
+    "react",
+    "react-router",
+    "../app/hooks.js",
+    "../components/task-prompt-input.js",
+    "../components/ui/shadcn-io/ai/prompt-input.js",
+    "../components/ui/tooltip.js",
+    "../components/web-search-toggle-tool.js",
+    "../features/api/apiSlice.js",
+    "../features/session/homeSlice.js",
+    "../features/session/tasksSlice.js",
+    "../lib/ral",
+    "../lib/utils.js"
+  ],
+  "dynamic": {},
+  "target": "core/src/routes/Home.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "Folder",
+      "X"
+    ],
+    [
+      "useEffect",
+      "useRef"
+    ],
+    [
+      "useNavigate"
+    ],
+    [
+      "useAppDispatch",
+      "useAppSelector"
+    ],
+    [
+      "TaskPromptInput"
+    ],
+    [
+      "PromptInputButton",
+      "PromptInputTools"
+    ],
+    [
+      "Tooltip",
+      "TooltipContent",
+      "TooltipTrigger"
+    ],
+    [
+      "WebSearchToggleTool"
+    ],
+    [
+      "useNewTaskMutation"
+    ],
+    [
+      "addDynamicVariable",
+      "selectCwd",
+      "selectDynamicVariables",
+      "selectInput",
+      "selectWebSearchEnabled",
+      "setCwd",
+      "setInput",
+      "toggleWebSearchEnabled",
+      "updateDynamicVariableRanges"
+    ],
+    [
+      "setActiveTaskId",
+      "setTask"
+    ],
+    [
+      "RAL"
+    ],
+    [
+      "base",
+      "composeMessage"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

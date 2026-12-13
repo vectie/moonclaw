@@ -44,6 +44,15 @@ jobs:
         run: moon check --target js
       - name: Test native packages
         run: moon test --target native --strip --jobs 2 --warn-list +73
+      - name: Replay offline artifact review workflows
+        if: matrix.channel == 'latest'
+        run: moon run scripts/verify-artifact-review.mbtx -- "$RUNNER_TEMP/artifact-review"
+      - name: Verify offline journals
+        if: matrix.channel == 'latest'
+        run: moon run scripts/verify-journals.mbtx -- "$RUNNER_TEMP/journal-evidence"
+      - name: Verify artifact export, import, comparison and search
+        if: matrix.channel == 'latest'
+        run: moon run scripts/verify-artifacts.mbtx -- "$RUNNER_TEMP/artifact-evidence"
       - name: Verify generated interfaces
         if: matrix.channel == 'latest'
         run: |

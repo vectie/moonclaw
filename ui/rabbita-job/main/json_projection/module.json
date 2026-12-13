@@ -1,0 +1,16 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "parseJSONProjectionFields",
+    "projectJSONRecordFields",
+    "projectJSONRecords",
+    "addJSONProjection"
+  ],
+  "imports": [
+    "./json-input.js",
+    "./json-cohort.js",
+    "./source-brief.js"
+  ],
+  "dynamic": {},
+  "target": "json-projection.js"
+}

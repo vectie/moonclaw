@@ -1,0 +1,18 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "vectie/moonclaw-node/src"
+
+import {
+  "moonbit-community/rabbita/js",
+}
+
+// Values
+pub fn client() -> @js.Value
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @js {type Value}
+
+// Traits

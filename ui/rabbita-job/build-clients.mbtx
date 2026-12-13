@@ -1,0 +1,223 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/process",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+#derive(FromJson)
+priv struct Interface {
+  runtime : String
+  prefix : String
+  names : Array[Array[String]]
+  methods : Array[String]
+  commonJS : Bool
+  dirname : Bool
+  target : String
+  asynchronous : Bool
+  imports : Array[String]
+  exports : Array[String]
+  dynamic : Map[String, String]
+}
+
+///|
+/// Keep the public entry filenames and dynamic import boundaries. Pass module
+/// imports by name so Rollup can tree-shake unused library members.
+fn link(pkg : String, spec : Interface) -> String raise {
+  let runtime = Json::string(spec.prefix + "client-" + spec.runtime + ".mjs").stringify()
+  let lines = [
+    "// Generated from ui/rabbita-job/clients/" +
+    pkg +
+    " by moon run build-clients.mbtx",
+  ]
+  let bindings = []
+  if spec.commonJS {
+    lines.push("const {services}=require(" + runtime + ");")
+    bindings.push("require")
+  } else {
+    lines.push("import {services} from " + runtime + ";")
+    if pkg.has_suffix("eslint_config") || pkg == "client_dev_server" {
+      bindings.push("meta:import.meta")
+    } else if pkg == "client_core_features_session_urlslice" {
+      bindings.push("meta:{env:import.meta.env}")
+    }
+  }
+  if spec.dirname {
+    bindings.push("__dirname")
+  }
+  lines.push("const api=services." + pkg + ";")
+  let classes : Map[String, Array[String]] = Map([])
+  for symbol in spec.methods {
+    guard symbol.split("__").map(x => x.to_owned()).to_array()
+      is [kind, name, member_name, arity] else {
+      fail("Unknown browser binding " + symbol)
+    }
+    let init = kind == "ctor" || kind == "base"
+    let method_name = if init {
+      "constructor"
+    } else if kind == "get" || kind == "set" {
+      kind + " " + member_name
+    } else if kind == "static" {
+      "static " + member_name
+    } else {
+      member_name
+    }
+    let rest = arity == "rest"
+    let count : Int32 = if rest {
+      0
+    } else {
+      @json.from_json(@json.parse(arity))
+    }
+    let args = if rest {
+      ["...items"]
+    } else {
+      Array::makei(count, i => "a" + i.to_string())
+    }
+    let pass = if rest { ["this", "items"] } else { ["this", ..args] }
+    let forward = if init { "" } else { "return " }
+    if !classes.contains(name) {
+      classes[name] = []
+    }
+    classes[name].push(
+      method_name +
+      "(" +
+      args.join(",") +
+      "){" +
+      forward +
+      "api." +
+      symbol +
+      "(" +
+      pass.join(",") +
+      ");}",
+    )
+  }
+  for name, adapters in classes {
+    lines.push(
+      (if spec.exports.contains(name) { "export " } else { "" }) +
+      "class " +
+      name +
+      "{" +
+      adapters.join("\n") +
+      "}",
+    )
+    bindings.push(name)
+  }
+  for i, source in spec.imports {
+    let slot = "dependency_" + i.to_string()
+    let imported = "dependency" + i.to_string()
+    let path = Json::string(source).stringify()
+    let imports = spec.names[i]
+    if imports.is_empty() {
+      lines.push("import " + path + ";")
+    } else if imports == ["*"] {
+      lines.push("import * as " + imported + " from " + path + ";")
+      bindings.push(slot + ":" + imported)
+    } else {
+      let refs = []
+      let fields = []
+      for j, name in imports {
+        let key = imported + "Ref" + j.to_string()
+        refs.push(name + " as " + key)
+        fields.push(name + ":" + key)
+      }
+      lines.push("import {" + refs.join(",") + "} from " + path + ";")
+      bindings.push(slot + ":{" + fields.join(",") + "}")
+    }
+  }
+  for key, source in spec.dynamic {
+    bindings.push(key + ":()=>import(" + Json::string(source).stringify() + ")")
+  }
+  let init = (if spec.asynchronous { "await " } else { "" }) +
+    "api.initialize({" +
+    bindings.join(",") +
+    "});"
+  let names = spec.exports.filter(name => !classes.contains(name))
+  if names == ["default"] {
+    lines.push(
+      "export default (" +
+      init.strip_suffix(";").unwrap().to_owned() +
+      ").default;",
+    )
+  } else if names.is_empty() {
+    lines.push(init)
+  } else {
+    lines.push("export const {" + names.join(",") + "}=" + init)
+  }
+  lines.join("\n")
+}
+
+///|
+async fn write_output(check : Bool, path : String, text : String) -> Unit {
+  if check {
+    guard @fs.read_file(path).text() == text else {
+      fail("Stale bundle " + path)
+    }
+  } else {
+    @fs.write_file(path, text)
+  }
+}
+
+///|
+async fn main {
+  let check = @env.args().contains("--check")
+  let groups = ["browser", "bridge", "desktop", "tools"]
+  guard @process.run(
+      "moon",
+      [
+        "build",
+        "--release",
+        "--target",
+        "js",
+        "--deny-warn",
+        ..groups.map(name => "clients/runtime_" + name),
+      ],
+    ) ==
+    0 else {
+    fail("Client runtime compilation failed")
+  }
+  for group in groups {
+    let name = "runtime_" + group
+    let runtime = "_build/js/release/build/clients/" + name + "/"
+    @fs.write_file(
+      runtime + "entry.mjs",
+      "import {components} from './" +
+      name +
+      ".js'; export const services=components();",
+    )
+    guard @process.run("node_modules/.bin/esbuild", [
+        runtime + "entry.mjs",
+        "--bundle",
+        "--format=esm",
+        "--target=esnext",
+        "--minify",
+        "--log-level=warning",
+        "--charset=utf8",
+        "--outfile=" + runtime + "linked.mjs",
+      ]) ==
+      0 else {
+      fail("Cannot link client runtime")
+    }
+    write_output(
+      check,
+      "../client-" + group + ".mjs",
+      "// Generated from ui/rabbita-job/clients/" +
+      name +
+      " by moon run build-clients.mbtx\n" +
+      @fs.read_file(runtime + "linked.mjs").text(),
+    )
+  }
+  let mut count = 0
+  for pkg in @fs.readdir("clients", sort=true) {
+    if pkg.has_prefix("client_") {
+      let spec : Interface = @json.from_json(
+        @json.parse(@fs.read_file("clients/" + pkg + "/module.json").text()),
+      )
+      write_output(check, "../" + spec.target, link(pkg, spec) + "\n")
+      count += 1
+    }
+  }
+  println("Verified " + count.to_string() + " MoonBit client modules")
+}

@@ -1,0 +1,23 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "BEGIN",
+    "END",
+    "LIMITS",
+    "nodeId",
+    "nodeLabel",
+    "parseJSONSource",
+    "readJSONFile",
+    "matchingJSONNodes",
+    "validateJSONPacket",
+    "readJSONPacket",
+    "composeJSON",
+    "removeJSON"
+  ],
+  "imports": [
+    "./book-outcome.js",
+    "./source-brief.js"
+  ],
+  "dynamic": {},
+  "target": "json-input.js"
+}

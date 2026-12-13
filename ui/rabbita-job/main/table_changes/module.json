@@ -1,0 +1,22 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "readTableFile",
+    "BEGIN",
+    "END",
+    "LIMITS",
+    "positions",
+    "compareTables",
+    "validateChangesPacket",
+    "readChangesPacket",
+    "composeChanges",
+    "removeChanges"
+  ],
+  "imports": [
+    "./table-input.js",
+    "./book-outcome.js",
+    "./source-brief.js"
+  ],
+  "dynamic": {},
+  "target": "table-changes.js"
+}

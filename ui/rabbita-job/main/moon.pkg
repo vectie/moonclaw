@@ -1,4 +1,7 @@
 import {
+  "vectie/moonclaw-rabbita-job/main/host",
+  "vectie/moonclaw-rabbita-job/main/browser_services",
+  "vectie/moonclaw-rabbita-job/main/event_stream",
   "moonbit-community/rabbita",
   "moonbit-community/rabbita/html",
   "moonbit-community/rabbita/nav",
@@ -16,5 +19,6 @@ supported_targets = "js"
 pkgtype(kind: "executable")
 
 import {
+  "vectie/moonclaw-rabbita-job/main/browser_fixtures",
   "moonbitlang/async",
 } for "wbtest"

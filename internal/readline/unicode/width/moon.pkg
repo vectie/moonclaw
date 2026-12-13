@@ -1,13 +1,19 @@
 import {
-  "moonbitlang/core/uint16",
+  "moonbit-community/unicodewidth",
 }
 
 import {
   "vectie/moonlib/fsx",
   "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/compress/gzip",
   "moonbitlang/core/string",
 } for "test"
 
 supported_targets = "native"
 
-warnings = "-33"
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/compress/gzip" ],
+)

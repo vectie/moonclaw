@@ -1,0 +1,21 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "install"
+  ],
+  "imports": [
+    "@moonclaw/core/lib/ral.js"
+  ],
+  "dynamic": {},
+  "target": "native/src/renderer/ril.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "*"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

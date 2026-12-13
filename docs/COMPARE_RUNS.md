@@ -89,7 +89,7 @@ journal paging remain unchanged.
 `job_journal/comparison_test.mbt` covers alignment, source lineage, ties and
 repeated observations, unknown/missing statuses, wide intervals, run-level and
 cross-job observations, ambiguous selections and inert Markdown.
-`scripts/test-compare-runs-cli.py BINARY NEW_OUTPUT_DIR` executes the native CLI
+`moon run scripts/verify-journals.mbtx -- FRESH_ABSOLUTE_DIRECTORY` executes the native CLI
 against retained synthetic journals, checks JSON/Markdown and reversal, confirms
 unchanged inputs, and exercises invalid selections, files and options. This is
 local fixture evidence, not live-provider or full-runtime qualification.

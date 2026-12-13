@@ -1,0 +1,19 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "mountSourceBrief",
+    "bindSourceBrief",
+    "installSourceBrief"
+  ],
+  "imports": [
+    "./source-brief.js",
+    "./source-comparison.js",
+    "./artifact-rework.js",
+    "./retained-sources.js",
+    "./source-project.js",
+    "./source-refresh-controls.js",
+    "./saved-diff-controls.js"
+  ],
+  "dynamic": {},
+  "target": "source-brief-controls.js"
+}

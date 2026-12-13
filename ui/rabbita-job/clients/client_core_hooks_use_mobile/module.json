@@ -1,0 +1,21 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "useIsMobile"
+  ],
+  "imports": [
+    "react"
+  ],
+  "dynamic": {},
+  "target": "core/src/hooks/use-mobile.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "*"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

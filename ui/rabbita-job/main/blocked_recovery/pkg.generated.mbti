@@ -1,0 +1,33 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "vectie/moonclaw-rabbita-job/main/blocked_recovery"
+
+import {
+  "moonbit-community/rabbita/js",
+}
+
+// Values
+pub fn blocked_recovery_acknowledged(@js.Value) -> @js.Value
+
+pub fn blocked_recovery_adopt(@js.Value) -> @js.Value
+
+pub fn blocked_recovery_edit(@js.Value, @js.Value) -> @js.Value
+
+pub fn blocked_recovery_init(@js.Value, @js.Value) -> @js.Value
+
+pub fn blocked_recovery_observe(@js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn blocked_recovery_prepare(@js.Value) -> @js.Value
+
+pub fn blocked_recovery_request(@js.Value) -> @js.Value
+
+pub fn blocked_recovery_sending(@js.Value, @js.Value) -> @js.Value
+
+pub fn initialize(@js.Value) -> @js.Value
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

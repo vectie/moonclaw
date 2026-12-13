@@ -1,0 +1,23 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "vectie/moonclaw-rabbita-job/main/book_outcome_http_fixture"
+
+import {
+  "moonbit-community/rabbita/js",
+}
+
+// Values
+pub fn initialize(@js.Value) -> @js.Value
+
+pub fn node_add_event_listener(@js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn node_fire(@js.Value, @js.Value) -> @js.Value
+
+pub fn node_init(@js.Value) -> @js.Value
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

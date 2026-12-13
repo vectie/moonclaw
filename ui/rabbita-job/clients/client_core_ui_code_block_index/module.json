@@ -1,0 +1,140 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "CodeBlock",
+    "CodeBlockBody",
+    "CodeBlockContent",
+    "CodeBlockCopyButton",
+    "CodeBlockFilename",
+    "CodeBlockFiles",
+    "CodeBlockHeader",
+    "CodeBlockItem",
+    "CodeBlockSelect",
+    "CodeBlockSelectContent",
+    "CodeBlockSelectItem",
+    "CodeBlockSelectTrigger",
+    "CodeBlockSelectValue"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "@icons-pack/react-simple-icons",
+    "@radix-ui/react-use-controllable-state",
+    "lucide-react",
+    "react",
+    "../../../../lib/utils",
+    "../../button",
+    "../../select"
+  ],
+  "dynamic": {
+    "load_0": "shiki"
+  },
+  "target": "core/src/components/ui/shadcn-io/code-block/index.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "SiAstro",
+      "SiBiome",
+      "SiBower",
+      "SiBun",
+      "SiC",
+      "SiCircleci",
+      "SiCoffeescript",
+      "SiCplusplus",
+      "SiCss",
+      "SiCssmodules",
+      "SiDart",
+      "SiDocker",
+      "SiDocusaurus",
+      "SiDotenv",
+      "SiEditorconfig",
+      "SiEslint",
+      "SiGatsby",
+      "SiGitignoredotio",
+      "SiGnubash",
+      "SiGo",
+      "SiGraphql",
+      "SiGrunt",
+      "SiGulp",
+      "SiHandlebarsdotjs",
+      "SiHtml5",
+      "SiJavascript",
+      "SiJest",
+      "SiJson",
+      "SiLess",
+      "SiMarkdown",
+      "SiMdx",
+      "SiMintlify",
+      "SiMocha",
+      "SiMysql",
+      "SiNextdotjs",
+      "SiPerl",
+      "SiPhp",
+      "SiPostcss",
+      "SiPrettier",
+      "SiPrisma",
+      "SiPug",
+      "SiPython",
+      "SiR",
+      "SiReact",
+      "SiReadme",
+      "SiRedis",
+      "SiRemix",
+      "SiRive",
+      "SiRollupdotjs",
+      "SiRuby",
+      "SiSanity",
+      "SiSass",
+      "SiScala",
+      "SiSentry",
+      "SiShadcnui",
+      "SiStorybook",
+      "SiStylelint",
+      "SiSublimetext",
+      "SiSvelte",
+      "SiSvg",
+      "SiSwift",
+      "SiTailwindcss",
+      "SiToml",
+      "SiTypescript",
+      "SiVercel",
+      "SiVite",
+      "SiVuedotjs",
+      "SiWebassembly"
+    ],
+    [
+      "useControllableState"
+    ],
+    [
+      "CheckIcon",
+      "CopyIcon"
+    ],
+    [
+      "cloneElement",
+      "createContext",
+      "useContext",
+      "useEffect",
+      "useState"
+    ],
+    [
+      "cn"
+    ],
+    [
+      "Button"
+    ],
+    [
+      "Select",
+      "SelectContent",
+      "SelectItem",
+      "SelectTrigger",
+      "SelectValue"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

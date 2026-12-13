@@ -1,0 +1,78 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "EventsDisplay"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "lucide-react",
+    "react-error-boundary",
+    "../lib/utils",
+    "./ui/badge",
+    "./ui/scroll-area",
+    "./ui/separator",
+    "./ui/shadcn-io/ai/code-block",
+    "./ui/shadcn-io/ai/conversation",
+    "./ui/shadcn-io/ai/message",
+    "./ui/shadcn-io/ai/response",
+    "./ui/shadcn-io/ai/tool"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/events-display.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "Fragment",
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "CheckCircle2",
+      "FileIcon",
+      "FolderIcon",
+      "Terminal",
+      "XCircle"
+    ],
+    [
+      "ErrorBoundary"
+    ],
+    [
+      "jsonParseSafe"
+    ],
+    [
+      "Badge"
+    ],
+    [
+      "ScrollArea"
+    ],
+    [
+      "Separator"
+    ],
+    [
+      "CodeBlock"
+    ],
+    [
+      "Conversation",
+      "ConversationContent",
+      "ConversationScrollButton"
+    ],
+    [
+      "Message",
+      "MessageContent"
+    ],
+    [
+      "Response"
+    ],
+    [
+      "Tool",
+      "ToolContent",
+      "ToolHeader",
+      "ToolInput",
+      "ToolOutput"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

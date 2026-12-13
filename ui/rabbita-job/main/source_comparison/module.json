@@ -1,0 +1,18 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "COMPARISON_LINE_LIMIT",
+    "COMPARISON_CELL_LIMIT",
+    "compareSources",
+    "comparisonCurrent",
+    "changeRange",
+    "formatChange"
+  ],
+  "imports": [
+    "./source-brief.js",
+    "./retained-sources.js",
+    "./book-outcome.js"
+  ],
+  "dynamic": {},
+  "target": "source-comparison.js"
+}

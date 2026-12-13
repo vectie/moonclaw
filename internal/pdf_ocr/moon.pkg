@@ -1,4 +1,7 @@
 import {
+  "moonbitlang/async/fs",
+  "moonbitlang/pdflite",
+  "moonbitlang/pdflite/markdown",
   "vectie/moonlib/fsx",
 }
 

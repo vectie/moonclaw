@@ -1,0 +1,69 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "InlineCitation",
+    "InlineCitationCard",
+    "InlineCitationCardBody",
+    "InlineCitationCardTrigger",
+    "InlineCitationCarousel",
+    "InlineCitationCarouselContent",
+    "InlineCitationCarouselHeader",
+    "InlineCitationCarouselIndex",
+    "InlineCitationCarouselItem",
+    "InlineCitationCarouselNext",
+    "InlineCitationCarouselPrev",
+    "InlineCitationQuote",
+    "InlineCitationSource",
+    "InlineCitationText"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "lucide-react",
+    "react",
+    "../../../../lib/utils",
+    "../../badge",
+    "../../carousel",
+    "../../hover-card"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/shadcn-io/ai/inline-citation.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../../../",
+  "names": [
+    [
+      "Fragment",
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "ArrowLeftIcon",
+      "ArrowRightIcon"
+    ],
+    [
+      "createContext",
+      "useCallback",
+      "useContext",
+      "useEffect",
+      "useState"
+    ],
+    [
+      "cn"
+    ],
+    [
+      "Badge"
+    ],
+    [
+      "Carousel",
+      "CarouselContent",
+      "CarouselItem"
+    ],
+    [
+      "HoverCard",
+      "HoverCardContent",
+      "HoverCardTrigger"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

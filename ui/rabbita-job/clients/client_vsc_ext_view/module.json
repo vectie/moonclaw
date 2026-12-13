@@ -1,0 +1,50 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "MoonBitAgentViewProvider"
+  ],
+  "imports": [
+    "@moonclaw/core/lib/types.js",
+    "comlink",
+    "path",
+    "vscode",
+    "../../vsc-common/endpoint",
+    "./daemon-service",
+    "./global-state"
+  ],
+  "dynamic": {},
+  "target": "vsc-ext/src/view.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../",
+  "names": [
+    [
+      "CompletionItemKind"
+    ],
+    [
+      "*"
+    ],
+    [
+      "*"
+    ],
+    [
+      "*"
+    ],
+    [
+      "*"
+    ],
+    [
+      "DaemonService"
+    ],
+    [
+      "*"
+    ]
+  ],
+  "methods": [
+    "static__MoonBitAgentViewProvider__instance__1",
+    "base__MoonBitAgentViewProvider__Object__4",
+    "method__MoonBitAgentViewProvider___getHtmlForWebview__1",
+    "method__MoonBitAgentViewProvider__resolveWebviewView__3"
+  ],
+  "runtime": "desktop"
+}

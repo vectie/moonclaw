@@ -1,0 +1,36 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Suggestion",
+    "Suggestions"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "../../../../lib/utils",
+    "../../button",
+    "../../scroll-area"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/shadcn-io/ai/suggestion.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "cn"
+    ],
+    [
+      "Button"
+    ],
+    [
+      "ScrollArea",
+      "ScrollBar"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

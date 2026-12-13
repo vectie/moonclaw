@@ -1,28 +1,9 @@
-import js from "@eslint/js";
-import reactHooks from "eslint-plugin-react-hooks";
-import { defineConfig, globalIgnores } from "eslint/config";
-import globals from "globals";
-import tseslint from "typescript-eslint";
-
-export default defineConfig([
-  globalIgnores(["dist", "node_modules"]),
-  {
-    files: ["**/*.{ts,tsx}"],
-    extends: [
-      js.configs.recommended,
-      tseslint.configs.recommended,
-      reactHooks.configs["recommended-latest"],
-    ],
-    languageOptions: {
-      ecmaVersion: 2020,
-      globals: globals.browser,
-      parserOptions: {
-        projectService: true,
-        tsconfigRootDir: import.meta.dirname,
-      },
-    },
-    rules: {
-      "@typescript-eslint/no-unused-vars": "off",
-    },
-  },
-]);
+// Generated from ui/rabbita-job/clients/client_core_eslint_config by moon run build-clients.mbtx
+import {services} from "../client-tools.mjs";
+const api=services.client_core_eslint_config;
+import {default as dependency0Ref0} from "@eslint/js";
+import {default as dependency1Ref0} from "eslint-plugin-react-hooks";
+import {defineConfig as dependency2Ref0,globalIgnores as dependency2Ref1} from "eslint/config";
+import {default as dependency3Ref0} from "globals";
+import {default as dependency4Ref0} from "typescript-eslint";
+export default (api.initialize({meta:import.meta,dependency_0:{default:dependency0Ref0},dependency_1:{default:dependency1Ref0},dependency_2:{defineConfig:dependency2Ref0,globalIgnores:dependency2Ref1},dependency_3:{default:dependency3Ref0},dependency_4:{default:dependency4Ref0}})).default;

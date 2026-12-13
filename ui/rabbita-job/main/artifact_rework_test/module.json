@@ -1,0 +1,15 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [
+    "node:test",
+    "node:assert/strict",
+    "node:crypto",
+    "node:fs/promises",
+    "./book-outcome.js",
+    "./artifact-rework.js",
+    "./artifact-rework-controls.js"
+  ],
+  "dynamic": {},
+  "target": "artifact-rework.test.mjs"
+}

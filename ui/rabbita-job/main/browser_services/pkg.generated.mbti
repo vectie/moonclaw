@@ -1,0 +1,45 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "vectie/moonclaw-rabbita-job/main/browser_services"
+
+import {
+  "moonbit-community/rabbita/js",
+}
+
+// Values
+pub fn browser_copy_text(@js.Value) -> @js.Value
+
+pub fn browser_current_origin() -> @js.Value
+
+pub fn browser_download_command_output(@js.Value, @js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn browser_download_text(@js.Value, @js.Value) -> @js.Value
+
+pub fn browser_explicit_gateway_base() -> @js.Value
+
+pub fn browser_host_gateway_base() -> @js.Value
+
+pub fn browser_inspect_recovery(@js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn browser_pick_local_files() -> @js.Value
+
+pub fn browser_read_command_live(@js.Value, @js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn browser_save_human_revision(@js.Value, @js.Value, @js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn browser_take_dropped_files() -> @js.Value
+
+pub fn command_live_saved_cursor(@js.Value, @js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn configure_gateway_transport(@js.Value) -> @js.Value
+
+pub fn decode_live_display(@js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn human_revision_save_id() -> @js.Value
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

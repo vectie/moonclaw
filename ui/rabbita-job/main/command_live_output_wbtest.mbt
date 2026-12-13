@@ -319,29 +319,21 @@ test "complete download handoff requires a separate verified terminal snapshot" 
 
 ///|
 #cfg(target="js")
-extern "js" fn live_test_late_body(
+fn live_test_late_body(
   install : (String) -> Unit,
   read : (String, String, String, String) -> @js.Promise[@js.Value],
   invalidate : () -> Unit,
   accept : (String) -> Bool,
   raw : String,
-) -> @js.Promise[@js.Value] =
-  #| async (install, read, invalidate, accept, raw) => {
-  #|   const originalFetch = globalThis.fetch, originalTransport = globalThis.__moonclawTransport;
-  #|   let controller, started; const bodyStarted = new Promise(resolve => started = resolve);
-  #|   try {
-  #|     delete globalThis.__moonclawTransport;
-  #|     globalThis.fetch = async () => new Response(new ReadableStream({ start(c) { controller = c; c.enqueue(new TextEncoder().encode(raw.slice(0, 10))); started(); } }), {status:200});
-  #|     install("http://127.0.0.1:49999"); globalThis.__moonclawTransport.setToken("http://127.0.0.1:49999", "fixture-token");
-  #|     const pending = read("http://127.0.0.1:49999", "run-1", "output-1", "start");
-  #|     await bodyStarted; await Promise.resolve(); invalidate();
-  #|     // Deliberately ignore AbortSignal as a hostile/late transport can.
-  #|     controller.enqueue(new TextEncoder().encode(raw.slice(10))); controller.close();
-  #|     const late = await pending;
-  #|     if (!accept(late)) throw new Error("Late body appended after token invalidation");
-  #|     return "LATE_BODY_CONTEXT_PASSED";
-  #|   } finally { globalThis.__moonclawTransport?.clear(); globalThis.__moonclawTransport = originalTransport; globalThis.fetch = originalFetch; }
-  #| }
+) -> @js.Promise[@js.Value] {
+  @browser_fixtures.live_test_late_body(
+    @host.v(install),
+    @host.v(read),
+    @host.v(invalidate),
+    @host.v(accept),
+    @host.v(raw),
+  ).cast()
+}
 
 ///|
 async test "token change while live HTTP body streams cannot append late output" {

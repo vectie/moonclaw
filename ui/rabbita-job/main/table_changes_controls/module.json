@@ -1,0 +1,13 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "mountTableChanges",
+    "bindTableChanges",
+    "installTableChanges"
+  ],
+  "imports": [
+    "./table-changes.js"
+  ],
+  "dynamic": {},
+  "target": "table-changes-controls.js"
+}

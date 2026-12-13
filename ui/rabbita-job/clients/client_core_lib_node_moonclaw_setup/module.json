@@ -1,0 +1,21 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "setupMoonclawProcess"
+  ],
+  "imports": [
+    "child_process"
+  ],
+  "dynamic": {},
+  "target": "core/src/lib/node/moonclaw-setup.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../",
+  "names": [
+    [
+      "default"
+    ]
+  ],
+  "methods": [],
+  "runtime": "desktop"
+}

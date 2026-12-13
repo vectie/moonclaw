@@ -1,0 +1,17 @@
+import {
+  "moonbit-community/casefold",
+  "moonbitlang/async/fs",
+  "moonbitlang/async/stdio",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/x/crypto",
+  "vectie/moonlib/os",
+  "vectie/moonlib/pathx",
+  "vectie/moonclaw/internal/book_runtime",
+}
+
+supported_targets = "native"
+
+pkgtype(kind: "executable")

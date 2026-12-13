@@ -1,0 +1,87 @@
+----
+import {
+  "moonbitlang/async@0.22.11/fs",
+  "moonbitlang/async@0.22.11/shell",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+/// Use the artifact reported by the compiler in both standalone and
+/// workspace builds. Never package an executable left at an old path.
+async fn build(pkg : String, args : Array[String]) -> String {
+  let result = @shell.Cmd(
+    "moon",
+    ["build", pkg, "--target", "native", "--release", "--output-json", ..args],
+    stderr=Inherit,
+  ).output(max_output_bytes=16 * 1024 * 1024)
+  let mut output = ""
+  for line in result.stdout().split("\n") {
+    if (@json.parse(line.to_owned()) catch { _ => continue })
+      is {
+        "$message_type": String("artifact"),
+        "package": String(name),
+        "target_backend": String("native"),
+        "path": String(path),
+        ..
+      } &&
+      name == "vectie/moonclaw/" + pkg {
+      output = path
+    }
+  }
+  if result.exit_code() != 0 {
+    fail(result.stdout())
+  }
+  guard output != "" && @fs.kind(output, follow_symlink=false) == Regular else {
+    fail("Missing native release executable for " + pkg)
+  }
+  output
+}
+
+///|
+async fn uname(flag : String) -> String {
+  let result = @shell.Cmd("uname", [flag]).output()
+  result.check()
+  result.stdout().trim().to_lower().to_owned()
+}
+
+///|
+async fn sdk(root : String) -> Unit {
+  let host = uname("-s")
+  let machine = uname("-m")
+  let (java, node) = match machine {
+    "x86_64" | "amd64" => ("x86_64", "x64")
+    "aarch64" | "arm64" => ("arm64", "arm64")
+    _ => (machine, machine)
+  }
+  let executable = build("sdk", [])
+  for
+    (dir, arch) in [
+      ("python/maria/bin", machine),
+      ("nodejs/bin", node),
+      ("java/src/main/resources/bin", java),
+    ] {
+    let target = root + "/" + dir
+    @fs.mkdir(target, recursive=true, allow_exist=true)
+    @shell.Cmd("install", [
+      "-m",
+      "0755",
+      executable,
+      target + "/" + host + "-" + arch + ".exe",
+    ]).run()
+  }
+}
+
+///|
+async fn main {
+  match @env.args() {
+    [_] => sdk("sdk")
+    [_, "sdk", root] => sdk(root)
+    [_, "release", stage] if stage.has_prefix("/") => {
+      let binary = build("cmd/main", ["--target-dir", stage + "/build"])
+      @shell.Cmd("install", ["-m", "0755", binary, stage + "/moonclaw"]).run()
+    }
+    _ => fail("Expected sdk DIRECTORY or release ABSOLUTE_STAGE_DIRECTORY")
+  }
+}

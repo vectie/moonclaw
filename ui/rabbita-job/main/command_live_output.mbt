@@ -94,73 +94,51 @@ fn command_live_snapshot(model : Model) -> UiSnapshot? {
 
 ///|
 #cfg(target="js")
-extern "js" fn browser_read_command_live(
+fn browser_read_command_live(
   base : String,
   run : String,
   output : String,
   cursor : String,
-) -> @js.Promise[@js.Value] =
-  #| async (base, run, output, cursor) => {
-  #|   const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 10000);
-  #|   try {
-  #|     const response = await fetch(base.replace(/\/$/, "") + "/v1/jobs/runs/" + encodeURIComponent(run) + "/command-outputs/" + encodeURIComponent(output) + "/live/" + encodeURIComponent(cursor), { signal: controller.signal, cache: "no-store", redirect: "error" });
-  #|     const reader = response.body.getReader(), pieces = []; let size = 0;
-  #|     try { for (;;) { const {done, value} = await reader.read(); if (done) break; size += value.length; if (size > 98304) throw new Error("Live response exceeds its bound"); pieces.push(value); } }
-  #|     finally { await reader.cancel(); }
-  #|     const bytes = new Uint8Array(size); let at = 0; for (const part of pieces) { bytes.set(part, at); at += part.length; }
-  #|     const raw = new TextDecoder("utf-8", {fatal:true}).decode(bytes);
-  #|     if (!response.ok) {
-  #|       let code = ""; try { code = JSON.parse(raw).error?.code || ""; } catch (_) {}
-  #|       const message = response.status === 401 ? "Gateway token required or rejected. Reconnect and resume this cursor." : code === "live_output_reader_unconfigured" ? "The trusted operator has not configured the Fort live-output reader." : "Live output is unavailable, expired, or failed verification. Resume after checking the retained stream; work was not rerun.";
-  #|       return JSON.stringify({error: message});
-  #|     }
-  #|     return raw;
-  #|   } catch (_) { return JSON.stringify({error: "Live output disconnected or timed out. Resume the saved cursor; this does not change job status."}); }
-  #|   finally { clearTimeout(timeout); }
-  #| }
+) -> @js.Promise[@js.Value] {
+  @browser_services.browser_read_command_live(
+    @host.v(base),
+    @host.v(run),
+    @host.v(output),
+    @host.v(cursor),
+  ).cast()
+}
 
 ///|
 // Keep at most three trailing bytes across reads. Invalid UTF-8 is displayed with
 // replacement characters; control bytes are printable escapes, never terminal commands.
 #cfg(target="js")
-extern "js" fn decode_live_display(
+fn decode_live_display(
   content : String,
   carry : String,
   terminal : Bool,
-) -> String =
-  #| (content, carry, terminal) => {
-  #|   try {
-  #|   const raw = atob(content), prior = atob(carry);
-  #|   if (raw.length > 65536 || prior.length > 3 || btoa(raw) !== content) throw new Error("Invalid live bytes");
-  #|   const bytes = Uint8Array.from(prior + raw, c => c.charCodeAt(0)); let end = bytes.length;
-  #|   if (!terminal) {
-  #|     for (let i = Math.max(0, bytes.length - 3); i < bytes.length; i++) {
-  #|       const b = bytes[i], need = b >= 0xc2 && b <= 0xdf ? 2 : b >= 0xe0 && b <= 0xef ? 3 : b >= 0xf0 && b <= 0xf4 ? 4 : 0;
-  #|       if (need && bytes.length - i < need && bytes.slice(i + 1).every(x => x >= 0x80 && x <= 0xbf)) { end = i; break; }
-  #|     }
-  #|   }
-  #|   let text = new TextDecoder("utf-8").decode(bytes.slice(0, end));
-  #|   const binary = /[\u0000-\u0008\u000b-\u001f\u007f\ufffd]/.test(text);
-  #|   text = text.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, c => "[0x" + c.charCodeAt(0).toString(16).padStart(2,"0") + "]");
-  #|   return JSON.stringify({text, carry:btoa(String.fromCharCode(...bytes.slice(end))), binary, count:raw.length});
-  #|   } catch (_) { return JSON.stringify({error:"Invalid live bytes"}); }
-  #| }
+) -> String {
+  @browser_services.decode_live_display(
+    @host.v(content),
+    @host.v(carry),
+    @host.v(terminal),
+  ).cast()
+}
 
 ///|
 #cfg(target="js")
-extern "js" fn command_live_saved_cursor(
+fn command_live_saved_cursor(
   base : String,
   run : String,
   output : String,
   value : String,
-) -> String =
-  #| (base, run, output, value) => {
-  #|   const key = "moonclaw.live-cursor.v1:" + JSON.stringify([base, run, output]);
-  #|   try {
-  #|     if (value !== "") { sessionStorage.setItem(key, value); return value; }
-  #|     return sessionStorage.getItem(key) || "";
-  #|   } catch (_) { return ""; }
-  #| }
+) -> String {
+  @browser_services.command_live_saved_cursor(
+    @host.v(base),
+    @host.v(run),
+    @host.v(output),
+    @host.v(value),
+  ).cast()
+}
 
 ///|
 fn invalidate_command_live(model : Model) -> Model {

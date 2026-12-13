@@ -88,7 +88,7 @@ handoff and from the gateway's single-artifact download.
 `job/artifact_export_wbtest.mbt` exercises actual ArtifactStore-produced binary
 and text outputs, cross-run revisions, archived outputs, unknown fields, empty
 files, filename collisions, limits and destination/source preservation.
-`scripts/test-artifact-export-cli.py` exercises the compiled command, relocated
+`moon run scripts/verify-artifacts.mbtx -- FRESH_ABSOLUTE_DIRECTORY` exercises the compiled command, relocated
 checksum verification and detection of a changed copy. Fixtures are synthetic
 and local. This does not qualify live providers, browsers, gateways, store
 restoration, authenticity or human acceptance.

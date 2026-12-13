@@ -1,0 +1,19 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "PROJECT_LIMIT",
+    "openSourceProject",
+    "exportSourceProject",
+    "readSourceProjectFile",
+    "checkSourceProjectContext",
+    "describeSourceProject",
+    "downloadSourceProject"
+  ],
+  "imports": [
+    "./source-brief.js",
+    "./book-outcome.js",
+    "./retained-sources.js"
+  ],
+  "dynamic": {},
+  "target": "source-project.js"
+}

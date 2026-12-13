@@ -1,0 +1,35 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "addDynamicVariable",
+    "homeSlice",
+    "initialState",
+    "selectCwd",
+    "selectDynamicVariables",
+    "selectInput",
+    "selectWebSearchEnabled",
+    "setCwd",
+    "setInput",
+    "toggleWebSearchEnabled",
+    "updateDynamicVariableRanges"
+  ],
+  "imports": [
+    "../../app/createAppSlice",
+    "./dynamic-variables"
+  ],
+  "dynamic": {},
+  "target": "core/src/features/session/homeSlice.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../",
+  "names": [
+    [
+      "createAppSlice"
+    ],
+    [
+      "*"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

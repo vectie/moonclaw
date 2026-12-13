@@ -1,0 +1,48 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Branch",
+    "BranchMessages",
+    "BranchNext",
+    "BranchPage",
+    "BranchPrevious",
+    "BranchSelector"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "lucide-react",
+    "react",
+    "../../../../lib/utils",
+    "../../button"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/shadcn-io/ai/branch.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "ChevronLeftIcon",
+      "ChevronRightIcon"
+    ],
+    [
+      "createContext",
+      "useContext",
+      "useEffect",
+      "useMemo",
+      "useState"
+    ],
+    [
+      "cn"
+    ],
+    [
+      "Button"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

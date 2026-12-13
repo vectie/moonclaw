@@ -1,0 +1,29 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "vectie/moonclaw-rabbita-job/main/json_input"
+
+import {
+  "moonbit-community/rabbita/js",
+}
+
+// Values
+pub fn initialize(@js.Value) -> @js.Value
+
+pub fn j_s_o_n_selection_add(@js.Value, @js.Value) -> @js.Value
+
+pub fn j_s_o_n_selection_init(@js.Value, @js.Value) -> @js.Value
+
+pub fn j_s_o_n_selection_move_value(@js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn j_s_o_n_selection_packet(@js.Value, @js.Value, @js.Value, @js.Value) -> @js.Value
+
+pub fn j_s_o_n_selection_remove(@js.Value, @js.Value) -> @js.Value
+
+pub fn j_s_o_n_selection_selected(@js.Value) -> @js.Value
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,12 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "readRecovery",
+    "describeRecovery"
+  ],
+  "imports": [
+    "./book-outcome.js"
+  ],
+  "dynamic": {},
+  "target": "blocked-recovery.js"
+}

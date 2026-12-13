@@ -1,7 +1,15 @@
 {
   "scripts": {
     "dev": "vite",
-    "build": "vite build"
+    "build": "vite build",
+    "browser": "moon run build-browser.mbtx --target native",
+    "browser:check": "npm run browser -- --check",
+    "predev": "npm run browser",
+    "prebuild": "npm run browser",
+    "pretest": "npm run browser",
+    "test": "node --test *.test.mjs",
+    "clients": "moon run build-clients.mbtx --target native",
+    "clients:check": "npm run clients -- --check"
   },
   "type": "module",
   "dependencies": {
@@ -11,6 +19,7 @@
     "#test-dom": "./test-dom-harness.mjs"
   },
   "devDependencies": {
+    "esbuild": "0.27.4",
     "jsdom": "30.0.0"
   }
 }

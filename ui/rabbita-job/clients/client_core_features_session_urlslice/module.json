@@ -1,0 +1,23 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "selectUrl",
+    "setUrl",
+    "urlSlice"
+  ],
+  "imports": [
+    "../../app/createAppSlice"
+  ],
+  "dynamic": {},
+  "target": "core/src/features/session/urlSlice.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../",
+  "names": [
+    [
+      "createAppSlice"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

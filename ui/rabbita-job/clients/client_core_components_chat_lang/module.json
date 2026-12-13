@@ -1,0 +1,30 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "setupDynamicVariableDecoration"
+  ],
+  "imports": [
+    "monaco-editor-core",
+    "../lib/ral",
+    "./commands"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/chat-lang.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "*"
+    ],
+    [
+      "RAL"
+    ],
+    [
+      "executeCommand",
+      "registerCommand"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

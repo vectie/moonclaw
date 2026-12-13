@@ -1,0 +1,17 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "caseHeader",
+    "sourceLines",
+    "sourceExcerpt",
+    "createObservedCase",
+    "exportObservedCases",
+    "downloadObservedCases"
+  ],
+  "imports": [
+    "./artifact-rework.js",
+    "./book-outcome.js"
+  ],
+  "dynamic": {},
+  "target": "observed-cases.js"
+}

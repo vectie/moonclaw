@@ -1,0 +1,47 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Carousel",
+    "CarouselContent",
+    "CarouselItem",
+    "CarouselNext",
+    "CarouselPrevious"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "embla-carousel-react",
+    "lucide-react",
+    "react",
+    "../../lib/utils",
+    "./button"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/carousel.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "default"
+    ],
+    [
+      "ArrowLeft",
+      "ArrowRight"
+    ],
+    [
+      "*"
+    ],
+    [
+      "cn"
+    ],
+    [
+      "Button"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

@@ -1,0 +1,25 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "Input"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "../../lib/utils"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/ui/input.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../../",
+  "names": [
+    [
+      "jsx"
+    ],
+    [
+      "cn"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

@@ -67,7 +67,7 @@ and MoonLib defines shared paths.
    [canonical watch](MOONCODE_STREAM_RESUME.md): current context/transport contracts.
    The bundled [MoonBit skill](../internal/skills/system/moonbit-agent-guide/SKILL.md)
    and its references are maintained in this repository. Regenerate embedded
-   assets with the existing `scripts/embed-skills.py` after resource edits;
+   assets with the existing `moon run scripts/embed.mbtx -- skills` after resource edits;
    do not patch generated prose or restore the former empty submodule.
 8. [Harness regression](HARNESS_REGRESSION_GATES.md) and
    [paired replay](HARNESS_REPLAY.md): fixtures, qualification, and measured comparison.

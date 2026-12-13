@@ -1,0 +1,52 @@
+{
+  "asynchronous": false,
+  "exports": [
+    "NavTasks",
+    "getTaskIcon"
+  ],
+  "imports": [
+    "react/jsx-runtime",
+    "lucide-react",
+    "react-markdown",
+    "react-router",
+    "./ui/collapsible",
+    "./ui/sidebar"
+  ],
+  "dynamic": {},
+  "target": "core/src/components/nav-tasks.js",
+  "commonJS": false,
+  "dirname": false,
+  "prefix": "../../../",
+  "names": [
+    [
+      "jsx",
+      "jsxs"
+    ],
+    [
+      "CheckCircle2",
+      "ChevronRight",
+      "Loader2"
+    ],
+    [
+      "default"
+    ],
+    [
+      "Link"
+    ],
+    [
+      "Collapsible",
+      "CollapsibleContent",
+      "CollapsibleTrigger"
+    ],
+    [
+      "SidebarGroup",
+      "SidebarGroupLabel",
+      "SidebarMenu",
+      "SidebarMenuButton",
+      "SidebarMenuItem",
+      "useSidebar"
+    ]
+  ],
+  "methods": [],
+  "runtime": "browser"
+}

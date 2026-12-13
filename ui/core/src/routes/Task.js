@@ -1,0 +1,22 @@
+// Generated from ui/rabbita-job/clients/client_core_routes_task by moon run build-clients.mbtx
+import {services} from "../../../client-browser.mjs";
+const api=services.client_core_routes_task;
+import {jsx as dependency0Ref0,jsxs as dependency0Ref1} from "react/jsx-runtime";
+import {Clock as dependency1Ref0,Folder as dependency1Ref1} from "lucide-react";
+import {Fragment as dependency2Ref0,useEffect as dependency2Ref1,useRef as dependency2Ref2} from "react";
+import {useDispatch as dependency3Ref0} from "react-redux";
+import {useParams as dependency4Ref0} from "react-router";
+import {useAppSelector as dependency5Ref0} from "../app/hooks.js";
+import {AgentTodos as dependency6Ref0} from "../components/agent-todos.js";
+import {EventsDisplay as dependency7Ref0} from "../components/events-display.js";
+import {TaskPromptInput as dependency8Ref0} from "../components/task-prompt-input.js";
+import {ScrollArea as dependency9Ref0} from "../components/ui/scroll-area.js";
+import {Separator as dependency10Ref0} from "../components/ui/separator.js";
+import {PromptInputButton as dependency11Ref0,PromptInputTools as dependency11Ref1} from "../components/ui/shadcn-io/ai/prompt-input.js";
+import {Tooltip as dependency12Ref0,TooltipContent as dependency12Ref1,TooltipTrigger as dependency12Ref2} from "../components/ui/tooltip.js";
+import {WebSearchToggleTool as dependency13Ref0} from "../components/web-search-toggle-tool.js";
+import {usePostCancelMutation as dependency14Ref0,usePostMessageMutation as dependency14Ref1,useTaskEventsQuery as dependency14Ref2,useTaskQuery as dependency14Ref3} from "../features/api/apiSlice.js";
+import {addDynamicVariablesForTask as dependency15Ref0,addToInputQueueForTask as dependency15Ref1,selectConversationStatus as dependency15Ref2,selectDynamicVariablesForTask as dependency15Ref3,selectInputQueue as dependency15Ref4,selectTaskCwd as dependency15Ref5,selectTaskEvents as dependency15Ref6,selectTaskInput as dependency15Ref7,selectTaskTodos as dependency15Ref8,selectWebSearchEnabledForTask as dependency15Ref9,setActiveTaskId as dependency15Ref10,setInputForTask as dependency15Ref11,setStatusForTask as dependency15Ref12,toggleWebSearchForTask as dependency15Ref13,updateDynamicVariableRangesForTask as dependency15Ref14} from "../features/session/tasksSlice.js";
+import {RAL as dependency16Ref0} from "../lib/ral.js";
+import {base as dependency17Ref0,composeMessage as dependency17Ref1} from "../lib/utils.js";
+export default (api.initialize({dependency_0:{jsx:dependency0Ref0,jsxs:dependency0Ref1},dependency_1:{Clock:dependency1Ref0,Folder:dependency1Ref1},dependency_2:{Fragment:dependency2Ref0,useEffect:dependency2Ref1,useRef:dependency2Ref2},dependency_3:{useDispatch:dependency3Ref0},dependency_4:{useParams:dependency4Ref0},dependency_5:{useAppSelector:dependency5Ref0},dependency_6:{AgentTodos:dependency6Ref0},dependency_7:{EventsDisplay:dependency7Ref0},dependency_8:{TaskPromptInput:dependency8Ref0},dependency_9:{ScrollArea:dependency9Ref0},dependency_10:{Separator:dependency10Ref0},dependency_11:{PromptInputButton:dependency11Ref0,PromptInputTools:dependency11Ref1},dependency_12:{Tooltip:dependency12Ref0,TooltipContent:dependency12Ref1,TooltipTrigger:dependency12Ref2},dependency_13:{WebSearchToggleTool:dependency13Ref0},dependency_14:{usePostCancelMutation:dependency14Ref0,usePostMessageMutation:dependency14Ref1,useTaskEventsQuery:dependency14Ref2,useTaskQuery:dependency14Ref3},dependency_15:{addDynamicVariablesForTask:dependency15Ref0,addToInputQueueForTask:dependency15Ref1,selectConversationStatus:dependency15Ref2,selectDynamicVariablesForTask:dependency15Ref3,selectInputQueue:dependency15Ref4,selectTaskCwd:dependency15Ref5,selectTaskEvents:dependency15Ref6,selectTaskInput:dependency15Ref7,selectTaskTodos:dependency15Ref8,selectWebSearchEnabledForTask:dependency15Ref9,setActiveTaskId:dependency15Ref10,setInputForTask:dependency15Ref11,setStatusForTask:dependency15Ref12,toggleWebSearchForTask:dependency15Ref13,updateDynamicVariableRangesForTask:dependency15Ref14},dependency_16:{RAL:dependency16Ref0},dependency_17:{base:dependency17Ref0,composeMessage:dependency17Ref1}})).default;

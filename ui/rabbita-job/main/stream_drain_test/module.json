@@ -1,0 +1,15 @@
+{
+  "asynchronous": false,
+  "exports": [],
+  "imports": [
+    "./event-stream.js",
+    "node:assert/strict",
+    "node:fs",
+    "node:url",
+    "node:perf_hooks",
+    "node:test",
+    "node:vm"
+  ],
+  "dynamic": {},
+  "target": "stream-drain.test.mjs"
+}
