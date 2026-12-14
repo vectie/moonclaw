@@ -1,4 +1,10 @@
 import {
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x/crypto",
+  "vectie/moonlib/uuid",
+  "vectie/moonlib/rand",
+  "moonbitlang/async/fs",
   "moonbitlang/core/debug",
   "moonbitlang/x/time",
   "vectie/moonclaw/model",

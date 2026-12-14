@@ -352,6 +352,11 @@ async fn chat_openai(
         body: Json::object(body).stringify(),
         stream: route.via_moongate || request.stream is Some(true),
       }
+      if round_key is None &&
+        route.via_moongate &&
+        moongate_responses_loopback_base_url(model.base_url) {
+        record_gate_round(route.headers, model.model_name, serialized.body)
+      }
       match transport {
         Some(transport) => transport(serialized, on_text_delta)
         None =>
@@ -904,8 +909,12 @@ async fn do_openai_responses_stream_request(
       body="Responses transport requires a loopback MoonGate /openclaw/v1 endpoint",
     )
   }
+  let body = request.to_json()
   if round_key is Some(key) {
     route.headers["X-MoonGate-Round"] = key
+  } else if @env.get_env_var("MOONCLAW_TRACE_DIR") is Some(dir) &&
+    !dir.is_empty() {
+    record_gate_round(route.headers, model.model_name, body.stringify())
   }
   let uri = Uri::parse(route.url)
   let client = @http.Client(
@@ -913,7 +922,7 @@ async fn do_openai_responses_stream_request(
     headers=headers_to_ci(route.headers),
   )
   defer client.close()
-  let response = client.post(uri.path, request.to_json())
+  let response = client.post(uri.path, body)
   guard response.code is (200..<=299) else {
     raise HttpRetryError(
       code=response.code,

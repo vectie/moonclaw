@@ -1,5 +1,9 @@
 # Runtime handoff
 
+## 2026-12-15 · Oneoff round evidence
+
+MoonTown may provide a private absolute MOONCLAW_TRACE_DIR per research attempt. Only loopback MoonGate requests without an existing progress key create a UUID receipt. Hash the final serialized request including the stream override. Reconstructing the earlier message list changes the digest. Never record keys, prompt text or endpoints in the receipt.
+
 ## Token splitting regression · 2026-12-13
 
 The [scalar reference](../../internal/tiktoken/README.md) compares three
