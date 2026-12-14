@@ -58,8 +58,8 @@ and MoonLib defines shared paths.
    responsibilities and their limits. The synthesis compares the sibling frameworks.
 4. [Daemon reference](../cmd/daemon/README.md) and
    [daemon/gateway selection](daemon_vs_gateway.md): service entry points.
-5. [System architecture](system_architecture.md) and
-   [job architecture](job_system_architecture.md): existing runtime call chains.
+5. [Architecture](ARCHITECTURE.md), [system architecture](system_architecture.md),
+   and [job architecture](job_system_architecture.md): module layout and runtime call chains.
 6. [Execution sandbox](EXECUTION_SANDBOX.md): existing Fort integration,
    authorization, receipts, and uncertain outcomes.
 7. [Context provenance](MOONCODE_CONTEXT_PROVENANCE.md),
