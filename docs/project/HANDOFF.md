@@ -1,5 +1,9 @@
 # Runtime handoff
 
+## 2026-12-15 · Personal notification delivery
+
+Build `cmd/private_notify` only for a user who has explicitly configured a personal recipient. Match the app ID and require an enabled account. Never infer an address from a group or previous sender. If an outbound claim exists without a provider receipt, reconcile it before retrying. The MoonChat channel works independently.
+
 ## 2026-12-15 · Oneoff round evidence
 
 MoonTown may provide a private absolute MOONCLAW_TRACE_DIR per research attempt. Only loopback MoonGate requests without an existing progress key create a UUID receipt. Hash the final serialized request including the stream override. Reconstructing the earlier message list changes the digest. Never record keys, prompt text or endpoints in the receipt.
