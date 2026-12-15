@@ -295,3 +295,7 @@ workspace package. Its own package does not declare Tailwind directly.
 The development server resolves Express from the core package for the same
 reason. The checked-in type declarations preserve the existing author-facing
 contracts. Client implementation checks run through MoonBit and the linker.
+
+## MoonFind search transport · 2026-12-15
+
+Build `moon build --target native cmd/deepseek_search`. This is a one-shot structured Search API transport for Chinese discovery. It requires both `--paid-search QUERY` and an operator-supplied DEEPSEEK_API_KEY. Only set the key in the runtime environment. No model selection, cookie reuse, chat or retry. Unlike server-side search included in a model conversation, this endpoint can charge per successful query. See [DeepSeek Search](https://api-docs.deepseek.com/zh-cn/guides/search/).
