@@ -1,0 +1,19 @@
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/fs",
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/x/crypto",
+  "vectie/moonlib/rand",
+  "vectie/moonlib/uuid",
+  "vectie/moonclaw/agent",
+  "vectie/moonclaw/model",
+  "vectie/moonclaw/internal/conversation",
+  "vectie/moonclaw/internal/pino",
+}
+
+supported_targets = "native"
+
+import {
+  "vectie/moonclaw/event",
+} for "wbtest"

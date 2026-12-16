@@ -1,5 +1,11 @@
 # Runtime handoff
 
+## 2026-12-16 · Private research conversations
+
+Build `moon build cmd/research_session` and install the native executable alongside the MoonTown resident service as `bin/session`. Call it with an owner-specific home and one immutable request file. Configure the owner's MoonGate route first. The existing one-off binary remains available for independent jobs.
+
+A session turn can finish in the native conversation before the caller receives its receipt. Retry the identical request file and read `turns/<sha256-of-file>.json`. Standard output can contain provider logs. Use the previous receipt key to resume or fork. Forking inherits only the recorded prefix. Exclude inherited exchanges, partial requests and streaming deltas from length statistics. Never reuse an owner's home for a different resident.
+
 ## 2026-12-15 · Personal notification delivery
 
 Build `cmd/private_notify` only for a user who has explicitly configured a personal recipient. Match the app ID and require an enabled account. Never infer an address from a group or previous sender. If an outbound claim exists without a provider receipt, reconcile it before retrying. The MoonChat channel works independently.
