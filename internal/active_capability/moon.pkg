@@ -1,0 +1,7 @@
+import {
+  "moonbitlang/core/json",
+  "vectie/moonlib/fsx",
+  "vectie/moonlib/pathx",
+}
+
+supported_targets = "native"

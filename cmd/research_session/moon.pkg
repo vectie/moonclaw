@@ -1,4 +1,5 @@
 import {
+  "vectie/moonclaw/internal/active_capability",
   "moonbitlang/core/env",
   "vectie/moonclaw/internal/research_session" @session,
 }
