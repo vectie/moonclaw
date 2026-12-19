@@ -36,6 +36,8 @@ pub fn error_is_transient(Error) -> Bool
 
 pub fn error_retry_after_ms(Error) -> Int32?
 
+pub fn error_status(Error) -> Int32?
+
 pub fn error_summary(Error) -> String
 
 pub fn image_url_content_part(String, detail? : String) -> ChatCompletionContentPartParam

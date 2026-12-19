@@ -14,6 +14,15 @@ priv suberror HttpRetryError {
 }
 
 ///|
+/// Stable diagnostic for workers that must not print a provider response.
+pub fn error_status(error : Error) -> Int32? {
+  match error {
+    HttpError(code~, ..) | HttpRetryError(code~, ..) => Some(code)
+    _ => None
+  }
+}
+
+///|
 pub fn error_summary(error : Error) -> String {
   match error {
     HttpError(code~, body~) => http_error_summary(code, body)

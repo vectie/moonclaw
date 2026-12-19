@@ -1,5 +1,4 @@
 import {
-  "moonbitlang/async",
   "moonbitlang/async/fs",
   "moonbitlang/core/json",
   "moonbitlang/core/encoding/utf8",
@@ -10,10 +9,16 @@ import {
   "vectie/moonclaw/model",
   "vectie/moonclaw/internal/conversation",
   "vectie/moonclaw/internal/pino",
+  "vectie/moonclaw/internal/openai",
 }
 
 supported_targets = "native"
 
 import {
+  "moonbitlang/async",
   "vectie/moonclaw/event",
 } for "wbtest"
+
+import {
+  "moonbitlang/async",
+} for "test"

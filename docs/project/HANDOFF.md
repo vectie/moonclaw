@@ -1,5 +1,13 @@
 # Runtime handoff
 
+## 2026-12-20 · Long research streams
+
+MoonGate owns first-byte and idle timeouts for research sessions. An elapsed
+180 s request cap cancelled active reasoning streams, even with HTTP 200.
+Correlate the request round key with the gateway's outcome and token usage.
+Require a completed session receipt before counting a success. HTTP diagnostics
+carry the status and retry class without copying the provider body to Town.
+
 ## 2026-12-16 · Private research conversations
 
 Build `moon build cmd/research_session` and install the native executable alongside the MoonTown resident service as `bin/session`. Call it with an owner-specific home and one immutable request file. Configure the owner's MoonGate route first. The existing one-off binary remains available for independent jobs.
