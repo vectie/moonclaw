@@ -60,10 +60,14 @@ fn with_lease(raw : String, key : String?) -> String raise {
       }
     }
   }
-  // LunaFlux checks the prefix and issues a new lease on a miss or eviction.
-  body["cache_prompt"] = true
-  if key is Some(ticket) {
-    body["prompt_cache_key"] = Json(ticket)
+  // cache_prompt forces the paged arena on LunaFlux. An answer-only
+  // request cannot spend the new ticket. A changed tool schema also
+  // invalidates the preceding prefix, so omit both fields in this case.
+  if body.get("tools") is Some([_, ..]) {
+    body["cache_prompt"] = true
+    if key is Some(ticket) {
+      body["prompt_cache_key"] = Json(ticket)
+    }
   }
   Json::object(body).stringify()
 }

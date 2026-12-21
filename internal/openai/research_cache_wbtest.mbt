@@ -1,6 +1,12 @@
 ///|
 test "a private research lease is optional and keeps the full messages" {
-  let body = ({ "messages": [{ "role": "user", "content": "paper" }] } : Json).stringify()
+  let chat : Json = { "messages": [{ "role": "user", "content": "paper" }] }
+  assert_eq(@json.parse(with_lease(chat.stringify(), Some("expired"))), chat)
+  let body = (
+    {
+      "messages": [{ "role": "user", "content": "paper" }],
+      "tools": [{ "type": "function" }],
+    } : Json).stringify()
   let cold = @json.parse(with_lease(body, None))
   assert_true(cold is { "cache_prompt": true, .. })
   assert_false(cold is { "prompt_cache_key": _, .. })
