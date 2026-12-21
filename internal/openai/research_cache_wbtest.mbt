@@ -77,3 +77,45 @@ test "the native tool message representation keeps its text part when referring 
     @json.parse(b) is { "same_result_as": "call1", .. },
   )
 }
+
+///|
+test "a repeated evidence cycle is removed only as a complete pair in one turn" {
+  let record = ({ "key": "x", "record": "full result" } : Json).stringify()
+  fn pair(id : String) -> Array[Json] {
+    [
+      {
+        "role": "assistant",
+        "tool_calls": [{ "id": id, "function": { "name": "read_evidence" } }],
+      },
+      { "role": "tool", "tool_call_id": id, "content": record },
+    ]
+  }
+  let messages = pair("a")
+  messages.append(pair("b"))
+  messages.push({ "role": "user", "content": "verify a later snapshot" })
+  messages.append(pair("c"))
+  let raw : Json = { "messages": messages }
+  assert_true(
+    @json.parse(with_lease(raw.stringify(), None))
+    is {
+      "messages": [
+        _,
+        { "tool_call_id": "a", .. },
+        { "role": "user", .. },
+        _,
+        { "tool_call_id": "c", .. },
+      ],
+      ..
+    },
+  )
+  messages[2] = {
+    "role": "assistant",
+    "content": "important",
+    "tool_calls": [{ "id": "b", "function": { "name": "read_evidence" } }],
+  }
+  assert_true(
+    @json.parse(with_lease(({ "messages": messages } : Json).stringify(), None))
+    is { "messages": Array(rows), .. } &&
+    rows.length() == 7,
+  )
+}
