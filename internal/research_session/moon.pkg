@@ -6,6 +6,7 @@ import {
   "vectie/moonlib/rand",
   "vectie/moonlib/uuid",
   "vectie/moonclaw/agent",
+  "vectie/moonclaw/tool",
   "vectie/moonclaw/model",
   "vectie/moonclaw/internal/conversation",
   "vectie/moonclaw/internal/pino",
@@ -17,6 +18,7 @@ supported_targets = "native"
 import {
   "moonbitlang/async",
   "vectie/moonclaw/event",
+  "vectie/moonclaw/ai",
 } for "wbtest"
 
 import {

@@ -1,5 +1,15 @@
 # Runtime handoff
 
+## 2026-12-21 · Read-only research tools
+
+An assistant message with tool calls is intermediate. Match each result to
+its call ID and name, then wait for terminal text before sealing a turn.
+Only requests with a nonempty evidence map offer list_evidence and
+read_evidence. The latter looks up an exact key in the frozen request.
+Keep the original request on retry. An interrupted turn may replay read-only
+lookups, while a sealed request reuses its receipt. Never give this retry path
+tools that can modify state.
+
 ## 2026-12-20 · Long research streams
 
 MoonGate owns first-byte and idle timeouts for research sessions. An elapsed
