@@ -1310,7 +1310,10 @@ fn ChunkReader::new(reader : &@io.Reader) -> ChunkReader {
 }
 
 ///|
-async fn ChunkReader::read(self : ChunkReader) -> ChatCompletionChunk? {
+async fn ChunkReader::read(
+  self : ChunkReader,
+  on_usage? : (Json) -> Unit,
+) -> ChatCompletionChunk? {
   while true {
     guard self.0.read_until("\n") is Some(line) else { return None }
     guard line is [.. "data: ", .. rest] else { continue }
@@ -1336,6 +1339,9 @@ async fn ChunkReader::read(self : ChunkReader) -> ChatCompletionChunk? {
       raise HttpRetryError(code~, body=json.stringify(), retry_after_ms=None)
     }
     let chunk : ChatCompletionChunk = @json.from_json(json)
+    if on_usage is Some(capture) && json is { "usage": Object(_) as usage, .. } {
+      capture(usage)
+    }
     return Some(chunk)
   } nobreak {
     None

@@ -137,6 +137,7 @@ fn completed(
 async fn answer(
   home : String,
   chat : @conversation.Conversation,
+  cursor : Cursor,
   name : String,
   prompt : String,
   pages : Map[String, Json],
@@ -145,10 +146,27 @@ async fn answer(
   guard @model.load(home~, cwd=home, name~) is Some(model) && model.name == name else {
     fail("Requested MoonGate model unavailable")
   }
-  let agent = @agent.load(model, chat, home~, logger~, user_message=prompt)
+  let prior = evidence_state(chat, cursor)
+  let continuing = prior.checkpoint > cursor.events
+  let transport = if @env.get_env_var("MOONCLAW_RESEARCH_PREFIX_CACHE") ==
+    Some("1") &&
+    model.base_url.has_prefix("http://127.0.0.1:") &&
+    name.has_prefix("moongate/deepseek-") {
+    Some(@openai.research_transport(model, logger))
+  } else {
+    None
+  }
+  let agent = @agent.load(
+    model,
+    chat,
+    home~,
+    logger~,
+    user_message?=if continuing { None } else { Some(prompt) },
+    chat_transport?=transport,
+  )
   defer agent.close()
   if !pages.is_empty() {
-    agent.add_tools(evidence_tools(pages))
+    agent.add_tools(evidence_tools(pages, seen=prior.seen, listed=prior.listed))
   }
   agent.set_system_prompt(
     Some(
@@ -156,14 +174,21 @@ async fn answer(
       (if pages.is_empty() {
         "No tools."
       } else {
-        "Use the current snapshot tools when you need evidence. Read only relevant items. Stop once enough evidence is available."
+        "Decide from the supplied material when possible. If missing evidence would change the decision, request the relevant keys together in a single read_evidence call. Do not reread or exhaust the catalog. If evidence remains insufficient, record what is missing and a wake condition. Never invent results."
       }) +
       " Return one JSON object as your final answer.",
     ),
   )
   // All research turns are MoonGate streams. Let the gateway enforce its
   // first-byte and idle limits without cancelling a progressing reasoning turn.
-  agent.start() catch {
+  agent.start(continue_tools=continuing, before_request=() => {
+    let state = evidence_state(chat, cursor)
+    // Preserve tool schemas during productive reads so the provider can
+    // reuse the prompt prefix. No-progress batches end the tool phase.
+    if state.checkpoint > cursor.events && !state.progressed {
+      agent.set_enabled_tools(Set([]))
+    }
+  }) catch {
     err => {
       guard @openai.error_status(err) is Some(code) else { raise err }
       let kind = @openai.error_class(err)
@@ -234,20 +259,19 @@ pub async fn turn(home : String, path : String) -> Json {
   let mut chat = load_at(manager, home, cursor)
   if completed(chat, cursor, prompt) is None {
     if chat.events().length() > cursor.events {
-      // An interrupted user-only checkpoint must not become a second
-      // question on retry. Retain every event in the committed prefix.
+      let keep = evidence_state(chat, cursor).checkpoint
       guard chat.to_json() is Object(fields) &&
         fields["events"] is Array(events) else {
         fail("Missing history")
       }
-      fields["events"] = Json::array(events[:cursor.events].to_owned())
+      fields["events"] = Json::array(events[:keep].to_owned())
       chat = @json.from_json(Json::object(fields))
     }
     let pages = match request {
       { "evidence": Object(pages), .. } => pages
       _ => Map([])
     }
-    answer(home, chat, model, prompt, pages, logger)
+    answer(home, chat, cursor, model, prompt, pages, logger)
   }
   guard completed(chat, cursor, prompt) is Some(text) else {
     fail("No completed assistant event")

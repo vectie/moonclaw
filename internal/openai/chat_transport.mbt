@@ -22,6 +22,7 @@ async fn send_chat_request(
   logger~ : @pino.Logger,
   on_text_delta~ : (String) -> Unit,
   on_reasoning_delta~ : (String) -> Unit = _ => (),
+  on_usage? : (Json) -> Unit,
 ) -> ChatCompletion {
   let uri = Uri::parse(request.url)
   let client = @http.Client(
@@ -40,7 +41,7 @@ async fn send_chat_request(
   let completion = if request.stream {
     let reader = ChunkReader::new(client)
     let builder = ChatCompletionBuilder::new()
-    while reader.read() is Some(chunk) {
+    while reader.read(on_usage?) is Some(chunk) {
       receive_chat_stream_chunk(
         chunk,
         logger,

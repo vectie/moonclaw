@@ -50,6 +50,8 @@ pub fn moongate_responses_loopback_base_url(String) -> Bool
 
 pub fn provider_failure(@json.Json) -> @json.Json
 
+pub fn research_transport(@model.Model, @pino.Logger) -> async (ChatTransportRequest, (String) -> Unit) -> ChatCompletion
+
 pub async fn responses_chat(model~ : @model.Model, Request, prompt_cache_key? : String, prompt_cache_mode? : String, prompt_cache_ttl? : String, reasoning_context? : String, timeout_ms? : Int32?) -> ChatCompletion
 
 pub async fn responses_chat_with_text_deltas(round_key? : String, model~ : @model.Model, Request, prompt_cache_key? : String, prompt_cache_mode? : String, prompt_cache_ttl? : String, reasoning_context? : String, on_text_delta? : (String) -> Unit, timeout_ms? : Int32?) -> ChatCompletion

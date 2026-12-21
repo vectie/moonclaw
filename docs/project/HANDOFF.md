@@ -327,3 +327,9 @@ contracts. Client implementation checks run through MoonBit and the linker.
 ## MoonFind search transport · 2026-12-15
 
 Build `moon build --target native cmd/deepseek_search`. This is a one-shot structured Search API transport for Chinese discovery. It requires both `--paid-search QUERY` and an operator-supplied DEEPSEEK_API_KEY. Only set the key in the runtime environment. No model selection, cookie reuse, chat or retry. Unlike server-side search included in a model conversation, this endpoint can charge per successful query. See [DeepSeek Search](https://api-docs.deepseek.com/zh-cn/guides/search/).
+
+## 2026-12-22 · Recovering a research turn
+
+A retry may follow a saved user message, a partial tool batch, or completed tool results without a final answer. Keep only the last completely paired batch, including earlier batches. Derive read keys from those results, scoped to the current request. One completed batch without new evidence closes the tool phase. Do not rewrite the prompt, issue the user message twice, or count an interrupted batch as evidence.
+
+MoonTown opts into prefix reuse only for local MoonGate DeepSeek research turns. The lease belongs to one in-memory transport. Keep the full history in every request. Eviction or restart must only cost prefill time. Changing tool schemas during a productive turn invalidates the prefix. Verify reuse in the serving counters, never by logging a lease.

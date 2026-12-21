@@ -1,0 +1,73 @@
+///|
+test "a private research lease is optional and keeps the full messages" {
+  let body = ({ "messages": [{ "role": "user", "content": "paper" }] } : Json).stringify()
+  let cold = @json.parse(with_lease(body, None))
+  assert_true(cold is { "cache_prompt": true, .. })
+  assert_false(cold is { "prompt_cache_key": _, .. })
+  let hit = @json.parse(with_lease(body, Some("test-lease")))
+  assert_true(
+    hit
+    is {
+      "prompt_cache_key": "test-lease",
+      "messages": [{ "content": "paper", .. }],
+      ..
+    },
+  )
+  assert_eq(@json.parse(with_lease(body, None)), cold)
+}
+
+///|
+test "pre-upgrade duplicate observations keep their tool IDs and every distinct value" {
+  let value = ({ "key": "x", "record": "original evidence" } : Json).stringify()
+  let changed = ({ "key": "x", "record": "revised evidence" } : Json).stringify()
+  let raw : Json = {
+    "messages": [
+      { "role": "tool", "tool_call_id": "t1", "content": value },
+      { "role": "tool", "tool_call_id": "t2", "content": value },
+      { "role": "tool", "tool_call_id": "t3", "content": changed },
+      { "role": "user", "content": value },
+    ],
+  }
+  assert_true(
+    @json.parse(with_lease(raw.stringify(), None))
+    is {
+      "messages": [
+        { "content": String(a), .. },
+        { "content": String(b), "tool_call_id": "t2", .. },
+        { "content": String(c), .. },
+        { "content": String(d), .. },
+      ],
+      ..
+    } &&
+    a == value &&
+    c == changed &&
+    d == value &&
+    @json.parse(b) is { "same_result_as": "t1", .. },
+  )
+}
+
+///|
+test "the native tool message representation keeps its text part when referring to a prior result" {
+  let body = ({ "key": "same", "record": "from a checkpoint" } : Json).stringify()
+  let rows = ["call1", "call2"].map(id => {
+    (
+      {
+        "role": "tool",
+        "tool_call_id": id,
+        "content": [{ "type": "text", "text": body }],
+      } : Json)
+  })
+  let raw : Json = { "messages": rows }
+  assert_true(
+    @json.parse(with_lease(raw.stringify(), None))
+    is {
+      "messages": [
+        { "content": [{ "text": String(a), .. }], .. },
+        { "content": [{ "text": String(b), .. }], .. },
+      ],
+      ..
+    } &&
+    a == body &&
+    @json.parse(b) is { "same_result_as": "call1", .. },
+  )
+}

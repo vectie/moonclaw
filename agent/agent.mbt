@@ -238,7 +238,11 @@ fn Agent::cancel(agent : Agent) -> Unit {
 /// * `agent` : The agent instance to start.
 ///
 /// The function runs within an async task group to manage concurrent operations.
-pub async fn Agent::start(agent : Agent) -> Unit {
+pub async fn Agent::start(
+  agent : Agent,
+  continue_tools~ : Bool = false,
+  before_request? : () -> Unit,
+) -> Unit {
   @async.with_task_group(group => {
     // Start the event target in background to handle async event processing
     let session = agent.event_target.spawn_in(group)
@@ -246,6 +250,9 @@ pub async fn Agent::start(agent : Agent) -> Unit {
     // Signal the start of conversation
     agent.emit(PreConversation)
     let mut initial_checkpoint_saved = false
+    // A resumed tool batch is already in the saved conversation. It needs
+    // one provider turn without manufacturing a second user message.
+    let mut continuing = continue_tools
     // We need to first poll external events before starting the loop,
     // otherwise the loop will exit immediately.
     while true {
@@ -268,16 +275,20 @@ pub async fn Agent::start(agent : Agent) -> Unit {
           }
         }
       }
-      if agent.input_queue.is_empty() {
+      if agent.input_queue.is_empty() && !continuing {
         // No messages to send, end the conversation
         break
       }
+      continuing = false
       // The first provider request can fail before producing any assistant
       // event. Retain its accepted user input and task identity before network
       // I/O so a daemon restart can still discover this conversation.
       if !initial_checkpoint_saved {
         agent.session_manager.save(agent.history)
         initial_checkpoint_saved = true
+      }
+      if before_request is Some(check) {
+        check()
       }
       let tools = agent.tools_desc()
       // Retrieve and clear the message queue
