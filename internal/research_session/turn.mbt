@@ -148,15 +148,12 @@ async fn answer(
   }
   let prior = evidence_state(chat, cursor)
   let continuing = prior.checkpoint > cursor.events
-  // A cold restart has no surviving KV lease. If all evidence was already
-  // read, finish directly without creating another paged prefix.
-  let needs_tools = (!continuing || prior.progressed) &&
-    pages.keys().any(key => !prior.seen.contains(key))
+  let closed = Ref(false)
   let transport = if @env.get_env_var("MOONCLAW_RESEARCH_PREFIX_CACHE") ==
     Some("1") &&
     model.base_url.has_prefix("http://127.0.0.1:") &&
     name.has_prefix("moongate/deepseek-") {
-    Some(@openai.research_transport(model, logger))
+    Some(@openai.research_transport(model, logger, conclude=() => closed.val))
   } else {
     None
   }
@@ -169,6 +166,12 @@ async fn answer(
     chat_transport?=transport,
   )
   defer agent.close()
+  let needs_tools = if transport is Some(_) {
+    !pages.is_empty()
+  } else {
+    (!continuing || prior.progressed) &&
+    pages.keys().any(key => !prior.seen.contains(key))
+  }
   if needs_tools {
     agent.add_tools(evidence_tools(pages, seen=prior.seen, listed=prior.listed))
   }
@@ -187,10 +190,13 @@ async fn answer(
   // first-byte and idle limits without cancelling a progressing reasoning turn.
   agent.start(continue_tools=continuing, before_request=() => {
     let state = evidence_state(chat, cursor)
-    // Preserve tool schemas during productive reads so the provider can
-    // reuse the prompt prefix. No-progress batches end the tool phase.
-    if state.checkpoint > cursor.events && !state.progressed {
-      agent.set_enabled_tools(Set([]))
+    if state.checkpoint > cursor.events &&
+      (!state.progressed || pages.keys().all(key => state.seen.contains(key))) {
+      if transport is Some(_) {
+        closed.val = true
+      } else {
+        agent.set_enabled_tools(Set([]))
+      }
     }
   }) catch {
     err => {

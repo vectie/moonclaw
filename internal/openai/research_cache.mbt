@@ -1,25 +1,24 @@
 ///|
-/// Keep the private KV lease inside one transport. Never put it on the
-/// conversation, trace, tool receipts, completion objects or another turn.
+/// The deployment matches KV by prefix. Keep the evidence declarations
+/// stable, even on a final answer that is forbidden to invoke a function.
 pub fn research_transport(
   model : @model.Model,
   logger : @pino.Logger,
+  conclude~ : () -> Bool = () => false,
 ) -> ChatTransport {
-  let lease : Ref[String?] = Ref(None)
   async fn(request, delta) {
-    let body = with_lease(request.body, lease.val)
-    send_chat_request(
+    let closed = conclude()
+    let body = research_body(request.body, closed)
+    let response = send_chat_request(
       { ..request, body, },
       model~,
       logger~,
       on_text_delta=delta,
-      on_usage=usage => {
-        if usage is { "prompt_cache_key": String(ticket), .. } &&
-          !ticket.is_empty() {
-          lease.val = Some(ticket)
-        }
-      },
     )
+    if closed && response.choices.any(c => !c.message.tool_calls.is_empty()) {
+      fail("Unexpected tool call after evidence collection ended")
+    }
+    response
   }
 }
 
@@ -72,7 +71,7 @@ fn compact_research_calls(
 }
 
 ///|
-fn with_lease(raw : String, key : String?) -> String raise {
+fn research_body(raw : String, closed : Bool) -> String raise {
   guard @json.parse(raw) is Object(body) else { fail("Missing research body") }
   // Old checkpoints may contain dozens of identical read_evidence bodies.
   // Keep the call pairs and first verbatim result in the wire projection.
@@ -116,13 +115,10 @@ fn with_lease(raw : String, key : String?) -> String raise {
       body["messages"] = Json::array(compact_research_calls(messages, repeated))
     }
   }
-  // cache_prompt forces the paged arena on LunaFlux. An answer-only
-  // request cannot spend the new ticket. A changed tool schema also
-  // invalidates the preceding prefix, so omit both fields in this case.
   if body.get("tools") is Some([_, ..]) {
     body["cache_prompt"] = true
-    if key is Some(ticket) {
-      body["prompt_cache_key"] = Json(ticket)
+    if closed {
+      body["tool_choice"] = "none"
     }
   }
   Json::object(body).stringify()

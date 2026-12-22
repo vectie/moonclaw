@@ -1,5 +1,16 @@
 # Runtime handoff
 
+## 2026-12-22 · Closing local evidence gathering
+
+For the local DeepSeek research transport, keep both the original system
+message and the evidence declarations when the last batch made no progress
+or exhausted the snapshot. Send `tool_choice: "none"` and reject a provider
+call before the agent can execute it. The same rule applies after resuming
+from a completed read. Removing the declarations invalidates the cached
+prefix of a long conversation. The server selects the checkpoint without
+an opaque ticket from the client. Other transports retain their normal
+tool controls.
+
 ## 2026-12-21 · Read-only research tools
 
 An assistant message with tool calls is intermediate. Match each result to

@@ -1,25 +1,27 @@
 ///|
-test "a private research lease is optional and keeps the full messages" {
+test "closing a local evidence turn preserves declarations without a cache credential" {
   let chat : Json = { "messages": [{ "role": "user", "content": "paper" }] }
-  assert_eq(@json.parse(with_lease(chat.stringify(), Some("expired"))), chat)
+  assert_eq(@json.parse(research_body(chat.stringify(), false)), chat)
   let body = (
     {
       "messages": [{ "role": "user", "content": "paper" }],
       "tools": [{ "type": "function" }],
     } : Json).stringify()
-  let cold = @json.parse(with_lease(body, None))
+  let cold = @json.parse(research_body(body, false))
   assert_true(cold is { "cache_prompt": true, .. })
   assert_false(cold is { "prompt_cache_key": _, .. })
-  let hit = @json.parse(with_lease(body, Some("test-lease")))
+  let hit = @json.parse(research_body(body, true))
   assert_true(
     hit
     is {
-      "prompt_cache_key": "test-lease",
+      "tool_choice": "none",
+      "tools": [{ "type": "function", .. }],
       "messages": [{ "content": "paper", .. }],
       ..
     },
   )
-  assert_eq(@json.parse(with_lease(body, None)), cold)
+  assert_false(hit is { "prompt_cache_key": _, .. })
+  assert_eq(@json.parse(research_body(body, false)), cold)
 }
 
 ///|
@@ -35,7 +37,7 @@ test "pre-upgrade duplicate observations keep their tool IDs and every distinct 
     ],
   }
   assert_true(
-    @json.parse(with_lease(raw.stringify(), None))
+    @json.parse(research_body(raw.stringify(), false))
     is {
       "messages": [
         { "content": String(a), .. },
@@ -65,7 +67,7 @@ test "the native tool message representation keeps its text part when referring 
   })
   let raw : Json = { "messages": rows }
   assert_true(
-    @json.parse(with_lease(raw.stringify(), None))
+    @json.parse(research_body(raw.stringify(), false))
     is {
       "messages": [
         { "content": [{ "text": String(a), .. }], .. },
@@ -96,7 +98,7 @@ test "a repeated evidence cycle is removed only as a complete pair in one turn" 
   messages.append(pair("c"))
   let raw : Json = { "messages": messages }
   assert_true(
-    @json.parse(with_lease(raw.stringify(), None))
+    @json.parse(research_body(raw.stringify(), false))
     is {
       "messages": [
         _,
@@ -114,7 +116,9 @@ test "a repeated evidence cycle is removed only as a complete pair in one turn" 
     "tool_calls": [{ "id": "b", "function": { "name": "read_evidence" } }],
   }
   assert_true(
-    @json.parse(with_lease(({ "messages": messages } : Json).stringify(), None))
+    @json.parse(
+      research_body(({ "messages": messages } : Json).stringify(), false),
+    )
     is { "messages": Array(rows), .. } &&
     rows.length() == 7,
   )
