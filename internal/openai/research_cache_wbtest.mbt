@@ -176,3 +176,31 @@ test "archival projection keeps decisions, revisions and current tools without r
   legacy.append(messages[1:].to_owned())
   assert_eq(research_history(legacy), wire)
 }
+
+///|
+test "a newly delivered outcome does not inherit the old no-evidence explanation" {
+  let old : Json = {
+    "action": "pass",
+    "why": "no measurements",
+    "thread": { "question": "what changed?", "judgment": "unknown" },
+  }
+  let packet : Json = {
+    "question": "what changed?",
+    "previous": "unknown",
+    "measurement": 0.1,
+  }
+  let latest : Json = { "role": "user", "content": packet.stringify() }
+  let history : Array[Json] = [
+    { "role": "user", "content": "catalog" },
+    { "role": "assistant", "content": old.stringify() },
+    latest,
+  ]
+  assert_eq(research_history(history), [latest])
+  history[2] = {
+    "role": "user",
+    "content": "fresh packet without prior judgment",
+  }
+  let view = Json::array(research_history(history)).stringify()
+  assert_true(view.contains("what changed?") && view.contains("unknown"))
+  assert_false(view.contains("no measurements"))
+}

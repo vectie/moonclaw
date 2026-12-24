@@ -140,7 +140,13 @@ fn research_history(messages : Array[Json]) -> Array[Json] {
   }
   guard users.length() > 1 else { return messages }
   let current = users[users.length() - 1]
+  let prompt = match messages[current] {
+    { "content": String(raw), .. }
+    | { "content": [{ "text": String(raw), .. }], .. } => raw
+    _ => ""
+  }
   let history : Array[(String, Bool)] = []
+  let mut recognized = false
   let mut last_wait : String? = None
   let seen : Set[String] = Set([])
   for i in 1..<users.length() {
@@ -164,10 +170,15 @@ fn research_history(messages : Array[Json]) -> Array[Json] {
       continue
     }
     let answer = @json.parse(text) catch { _ => Json::null() }
+    if answer is { "action": "pass", .. } &&
+      !(answer is { "thread": Object(_), .. }) {
+      continue
+    }
     guard answer is { "action": String(action), "thread": Object(thread), .. } &&
       answer is Object(fields) else {
       return messages
     }
+    recognized = true
     let row : Map[String, Json] = { "action": Json(action) }
     for
       key in [
@@ -185,8 +196,22 @@ fn research_history(messages : Array[Json]) -> Array[Json] {
     let revised = thread.contains("revision")
     if action == "pass" && !revised {
       // Retain the unresolved question without priming another pass.
-      row.remove("action")
-      last_wait = Some(Json::object(row).stringify())
+      // A previous reason for waiting is stale once a receipt arrives.
+      // Never show the same judgment as both an assistant answer and
+      // part of the current question.
+      let unresolved : Map[String, Json] = Map([])
+      for key in ["judgment", "question"] {
+        if row.get(key) is Some(String(t)) &&
+          !t.is_blank() &&
+          !prompt.contains(Json::string(t).stringify()) {
+          unresolved[key] = Json(t)
+        }
+      }
+      last_wait = if unresolved.is_empty() {
+        None
+      } else {
+        Some(Json::object(unresolved).stringify())
+      }
       continue
     }
     let value = Json::object(row).stringify()
@@ -199,7 +224,7 @@ fn research_history(messages : Array[Json]) -> Array[Json] {
   if last_wait is Some(value) {
     history.push((value, false))
   }
-  if history.is_empty() {
+  if !recognized {
     return messages
   }
   // Bound the historical recap to one fresh question's wire footprint.
