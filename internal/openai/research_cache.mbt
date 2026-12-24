@@ -76,7 +76,9 @@ fn research_body(raw : String, closed : Bool) -> String raise {
   // Old checkpoints may contain dozens of identical read_evidence bodies.
   // Keep the call pairs and first verbatim result in the wire projection.
   // The exact rendered bytes, never the key alone, establish identity.
-  if body.get("messages") is Some(Array(messages)) {
+  if body.get("messages") is Some(Array(original)) {
+    let messages = research_history(original)
+    body["messages"] = Json::array(messages)
     let seen : Map[String, String] = Map([])
     let repeated : Set[Int32] = Set([])
     for i, message in messages {
@@ -122,4 +124,115 @@ fn research_body(raw : String, closed : Bool) -> String raise {
     }
   }
   Json::object(body).stringify()
+}
+
+///|
+/// Only completed research turns are archival. Project one history of
+/// decisions, not a replay of every prompt/catalog, read and wait. The
+/// conversation, event cursor, branch parent and evidence receipts on disk
+/// stay verbatim. Never alter a pending tool exchange.
+fn research_history(messages : Array[Json]) -> Array[Json] {
+  let users : Array[Int32] = []
+  for i, message in messages {
+    if message is { "role": "user", .. } {
+      users.push(i)
+    }
+  }
+  guard users.length() > 1 else { return messages }
+  let current = users[users.length() - 1]
+  let history : Array[(String, Bool)] = []
+  let mut last_wait : String? = None
+  let seen : Set[String] = Set([])
+  for i in 1..<users.length() {
+    let end = users[i] - 1
+    let reply = messages[end]
+    guard reply is { "role": "assistant", "content": content, .. } &&
+      !(reply is { "tool_calls": [_, ..], .. }) else {
+      return messages
+    }
+    let text = match content {
+      String(t) | [{ "type": "text", "text": String(t), .. }] => t
+      _ => return messages
+    }
+    // A legacy provider sometimes closed a turn with an unparsed
+    // evidence invocation. It is neither a result nor an instruction.
+    let trimmed = text.trim()
+    if (
+        trimmed.has_prefix("<invoke name=") || trimmed.has_prefix("<｜DSML｜")
+      ) &&
+      (trimmed.contains("read_evidence") || trimmed.contains("list_evidence")) {
+      continue
+    }
+    let answer = @json.parse(text) catch { _ => Json::null() }
+    guard answer is { "action": String(action), "thread": Object(thread), .. } &&
+      answer is Object(fields) else {
+      return messages
+    }
+    let row : Map[String, Json] = { "action": Json(action) }
+    for
+      key in [
+        "parent", "topic", "why", "refute", "need", "formula", "variable", "definition",
+      ] {
+      if fields.get(key) is Some(v) && !(v is (Null | String(""))) {
+        row[key] = v
+      }
+    }
+    for key in ["judgment", "question", "revision"] {
+      if thread.get(key) is Some(v) {
+        row[key] = v
+      }
+    }
+    let revised = thread.contains("revision")
+    if action == "pass" && !revised {
+      // Retain the unresolved question without priming another pass.
+      row.remove("action")
+      last_wait = Some(Json::object(row).stringify())
+      continue
+    }
+    let value = Json::object(row).stringify()
+    last_wait = None
+    if !seen.contains(value) {
+      seen.insert(value)
+      history.push((value, revised))
+    }
+  }
+  if last_wait is Some(value) {
+    history.push((value, false))
+  }
+  if history.is_empty() {
+    return messages
+  }
+  // Bound the historical recap to one fresh question's wire footprint.
+  // Keep the origin and latest judgment, then revisions before ordinary
+  // steps. Omit whole records only; source pages stay available by receipt.
+  let selected : Set[Int32] = Set([])
+  let mut remaining = messages[current].stringify().length()
+  for priority in [0, 1, 2] {
+    for j in 0..<history.length() {
+      let i = history.length() - 1 - j
+      let (value, revised) = history[i]
+      let rank = if i == 0 || j == 0 { 0 } else if revised { 1 } else { 2 }
+      if rank == priority && (priority == 0 || value.length() <= remaining) {
+        selected.insert(i)
+        remaining -= value.length()
+      }
+    }
+  }
+  let result : Array[Json] = []
+  for i in 0..<current {
+    if messages[i] is { "role": "system" | "developer", .. } {
+      result.push(messages[i])
+    }
+  }
+  for i, item in history {
+    if selected.contains(i) {
+      result.push({
+        "role": "user",
+        "content": "已归档的研究判断，仅供追溯。以本次问题、原始证据与实际回执为准。",
+      })
+      result.push({ "role": "assistant", "content": item.0 })
+    }
+  }
+  result.append(messages[current:].to_owned())
+  result
 }

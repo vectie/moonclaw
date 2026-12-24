@@ -1,5 +1,15 @@
 # Runtime handoff
 
+## 2026-12-25 · Long-running research sessions
+
+Budget the actual local DeepSeek request, including inherited history.
+A 2,807-token question once sent 213,934 tokens after a long idle period.
+Keep the full conversation and the original branch cursor on disk. Project
+finished research turns into decisions and unresolved judgments for inference.
+Retain the current question and its tool pairs. Do not replay obsolete
+textual evidence invocations as instructions. Compare the first request
+after a restart and subsequent tool calls separately.
+
 ## 2026-12-22 · Closing local evidence gathering
 
 For the local DeepSeek research transport, keep both the original system

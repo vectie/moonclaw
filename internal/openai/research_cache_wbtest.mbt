@@ -123,3 +123,56 @@ test "a repeated evidence cycle is removed only as a complete pair in one turn" 
     rows.length() == 7,
   )
 }
+
+///|
+test "archival projection keeps decisions, revisions and current tools without replaying waits" {
+  let sys : Json = { "role": "system", "content": "system" }
+  let current : Json = { "role": "user", "content": "current".repeat(120) }
+  let calls : Json = { "role": "assistant", "tool_calls": [{ "id": "active" }] }
+  let tool : Json = {
+    "role": "tool",
+    "tool_call_id": "active",
+    "content": "latest",
+  }
+  let messages = [sys]
+  for action in ["test", "pass", "revise", "pass", "pass"] {
+    let thread : Json = if action == "revise" {
+      {
+        "question": "next",
+        "judgment": "changed",
+        "revision": { "evidence": "receipt-1" },
+      }
+    } else {
+      { "question": "next", "judgment": "original" }
+    }
+    let text = ({ "action": action, "thread": thread } : Json).stringify()
+    messages.push({ "role": "user", "content": "old paper".repeat(3000) })
+    messages.push(calls)
+    messages.push(tool)
+    messages.push({
+      "role": "assistant",
+      "content": [{ "type": "text", "text": text }],
+    })
+  }
+  messages.append([current, calls, tool])
+  let original = Json::array(messages).stringify()
+  let wire = research_history(messages)
+  assert_eq(wire.length(), 10)
+  assert_eq(wire[0], sys)
+  assert_eq(wire[7:].to_owned(), [current, calls, tool])
+  assert_true(wire[4].stringify().contains("receipt-1"))
+  assert_false(Json::array(wire).stringify().contains("old paper"))
+  assert_eq(Json::array(messages).stringify(), original)
+  assert_false(Json::array(wire).stringify().contains("pass"))
+  assert_eq(research_history(wire), wire)
+  let legacy : Array[Json] = [
+    sys,
+    { "role": "user", "content": "old question" },
+    {
+      "role": "assistant",
+      "content": "<invoke name=\"read_evidence\"></invoke>",
+    },
+  ]
+  legacy.append(messages[1:].to_owned())
+  assert_eq(research_history(legacy), wire)
+}
