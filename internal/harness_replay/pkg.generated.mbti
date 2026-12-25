@@ -7,7 +7,13 @@ import {
 }
 
 // Values
+pub fn evaluate_e2e_success_rate(String, Array[E2eTaskOutcome]) -> E2eSuccessRateReport
+
 pub fn evaluate_harness_replay(@json.Json) -> @json.Json raise HarnessReplayError
+
+pub fn score_benchmark_cases(String, Array[BenchmarkCaseResult]) -> BenchmarkScorecard
+
+pub fn verify_claim_against_evidence(ClaimAssertion, EvidenceReference, min_rubric_score? : Double) -> SemanticVerificationReport
 
 // Errors
 #derive(@debug.Debug)
@@ -16,6 +22,106 @@ pub(all) suberror HarnessReplayError {
 }
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct BenchmarkCaseResult {
+  benchmark : String
+  instance_id : String
+  repo : String
+  fail_to_pass_total : Int32
+  fail_to_pass_passed : Int32
+  pass_to_pass_total : Int32
+  pass_to_pass_passed : Int32
+  patch_applied : Bool
+  elapsed_ms : Int32
+  input_tokens : Int32
+  output_tokens : Int32
+}
+pub fn BenchmarkCaseResult::has_regression(Self) -> Bool
+pub fn BenchmarkCaseResult::is_resolved(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BenchmarkScorecard {
+  contract : String
+  benchmark : String
+  total_cases : Int32
+  resolved_cases : Int32
+  patch_applied_cases : Int32
+  regression_cases : Int32
+  resolve_rate : Double
+  total_input_tokens : Int32
+  total_output_tokens : Int32
+  mean_elapsed_ms : Double
+}
+pub fn BenchmarkScorecard::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ClaimAssertion {
+  claim_id : String
+  date_window : String
+  unit : String
+  sample_size : Int32
+  baseline_pool : String
+  rubric_score : Double?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct E2eCohortSummary {
+  task_type : String
+  due_unique_tasks : Int32
+  autonomous_completed : Int32
+  human_assisted_completed : Int32
+  negative_conclusions_completed : Int32
+  failed_unique_tasks : Int32
+  total_attempts : Int32
+  merged_retries : Int32
+  autonomous_rate : Double
+  overall_rate : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct E2eSuccessRateReport {
+  contract : String
+  window_label : String
+  due_unique_tasks : Int32
+  autonomous_completed : Int32
+  human_assisted_completed : Int32
+  negative_conclusions_completed : Int32
+  failed_unique_tasks : Int32
+  total_attempts : Int32
+  merged_retries : Int32
+  autonomous_rate : Double
+  overall_rate : Double
+  cohorts : Array[E2eCohortSummary]
+}
+pub fn E2eSuccessRateReport::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct E2eTaskOutcome {
+  task_id : String
+  task_type : String
+  due : Bool
+  attempt : Int32
+  accepted : Bool
+  human_assisted : Bool
+  negative_conclusion_accepted : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EvidenceReference {
+  date_window : String
+  unit : String
+  sample_size : Int32
+  baseline_pool : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SemanticVerificationReport {
+  contract : String
+  claim_id : String
+  passed : Bool
+  violations : Array[String]
+  rubric_score : Double?
+}
 
 // Type aliases
 

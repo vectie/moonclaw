@@ -168,12 +168,13 @@ async fn mooncode_tool_read(book_root : String, arguments : Json) -> Json {
       message=mooncode_json_string(path, "message", default="invalid path"),
     )
   }
+  let relative = mooncode_json_string(path, "relative_path", default="")
   let absolute = mooncode_json_string(path, "absolute_path", default="")
   let content = @fsx.read_file(absolute) catch {
     error =>
       return mooncode_tool_error_result(
         "read",
-        message="error reading \{absolute}: \{error}",
+        message="error reading `\{relative}`: \{error}",
       )
   }
   let lines = content.split("\n").to_array()
@@ -358,7 +359,7 @@ async fn mooncode_tool_grep(book_root : String, arguments : Json) -> Json {
         output=mooncode_json_string(capped, "output", default=""),
         metadata={
           "pattern": pattern,
-          "path": pattern,
+          "path": mooncode_json_string(scoped, "relative_path", default="."),
           "search_kind": search_kind,
           "truncated": mooncode_json_bool(capped, "truncated", default=false),
         },
@@ -618,7 +619,7 @@ async fn mooncode_tool_edit(book_root : String, arguments : Json) -> Json {
     error =>
       return mooncode_tool_error_result(
         "edit",
-        message="error reading \{absolute}: \{error}",
+        message="error reading `\{relative}`: \{error}",
       )
   }
   let mut new_content = content
@@ -1733,12 +1734,79 @@ fn mooncode_tool_unified_diff(
   }
   let from_path = if existed { "a/\{path}" } else { "/dev/null" }
   let to_path = "b/\{path}"
-  let lines : Array[String] = ["--- \{from_path}", "+++ \{to_path}", "@@"]
-  for line in mooncode_tool_diff_side("-", before) {
-    lines.push(line)
+  let before_lines = if before == "" {
+    []
+  } else {
+    before.split("\n").map(part => part.to_owned()).to_array()
   }
-  for line in mooncode_tool_diff_side("+", after) {
-    lines.push(line)
+  let after_lines = if after == "" {
+    []
+  } else {
+    after.split("\n").map(part => part.to_owned()).to_array()
+  }
+  let mut prefix = 0
+  let min_len = before_lines.length().min(after_lines.length())
+  while prefix < min_len && before_lines[prefix] == after_lines[prefix] {
+    prefix += 1
+  }
+  let mut before_end = before_lines.length()
+  let mut after_end = after_lines.length()
+  while before_end > prefix &&
+        after_end > prefix &&
+        before_lines[before_end - 1] == after_lines[after_end - 1] {
+    before_end -= 1
+    after_end -= 1
+  }
+  let context = 3
+  let ctx_start = (prefix - context).max(0)
+  let ctx_before_end = (before_end + context).min(before_lines.length())
+  let ctx_after_end = (after_end + context).min(after_lines.length())
+  let old_start = ctx_start + 1
+  let old_count = ctx_before_end - ctx_start
+  let new_start = ctx_start + 1
+  let new_count = ctx_after_end - ctx_start
+  let lines : Array[String] = [
+    "--- \{from_path}",
+    "+++ \{to_path}",
+    "@@ -\{old_start},\{old_count} +\{new_start},\{new_count} @@",
+  ]
+  let max_hunk_lines = 80
+  let mut emitted = 0
+  let mut truncated = false
+  for i in ctx_start..<prefix {
+    if emitted < max_hunk_lines {
+      lines.push(" " + before_lines[i])
+      emitted += 1
+    } else {
+      truncated = true
+    }
+  }
+  for i in prefix..<before_end {
+    if emitted < max_hunk_lines {
+      lines.push("-" + before_lines[i])
+      emitted += 1
+    } else {
+      truncated = true
+    }
+  }
+  for i in prefix..<after_end {
+    if emitted < max_hunk_lines {
+      lines.push("+" + after_lines[i])
+      emitted += 1
+    } else {
+      truncated = true
+    }
+  }
+  for i in before_end..<ctx_before_end {
+    if emitted < max_hunk_lines {
+      lines.push(" " + before_lines[i])
+      emitted += 1
+    } else {
+      truncated = true
+    }
+  }
+  if truncated {
+    lines.push(" ... diff truncated after \{max_hunk_lines} lines")
   }
   lines.join("\n") + "\n"
 }
@@ -1753,25 +1821,6 @@ fn mooncode_tool_content_fingerprint(
   } else {
     "absent"
   }
-}
-
-///|
-fn mooncode_tool_diff_side(prefix : String, text : String) -> Array[String] {
-  if text == "" {
-    return []
-  }
-  let lines : Array[String] = []
-  let mut count = 0
-  for part in text.split("\n") {
-    if count < 80 {
-      lines.push(prefix + part.to_owned())
-    }
-    count += 1
-  }
-  if count > 80 {
-    lines.push(prefix + "... diff truncated after 80 lines")
-  }
-  lines
 }
 
 ///|

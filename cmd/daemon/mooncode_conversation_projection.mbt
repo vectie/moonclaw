@@ -8,6 +8,7 @@ priv struct MoonCodeConversationTurnDraft {
   mut work_live : Json
   mut gateway : Json
   mut reasoning_text : String
+  mut reasoning_needs_break : Bool
   mut assistant : Json
   mut assistant_delta : String
   mut status : String
@@ -232,6 +233,7 @@ fn mooncode_conversation_apply_event(
         event,
         content,
         client_turn_id=turn.client_turn_id,
+        fallback_created_at=turn.updated_at,
       )
       turn.assistant_delta = ""
       turn.status = "done"
@@ -369,6 +371,7 @@ fn mooncode_conversation_turn_draft(
     work_live: Json::object({}),
     gateway: Json::null(),
     reasoning_text: "",
+    reasoning_needs_break: false,
     assistant: Json::object({}),
     assistant_delta: "",
     status: "queued",
@@ -630,6 +633,7 @@ fn mooncode_conversation_assistant_message(
   event : Json,
   content : String,
   client_turn_id~ : String,
+  fallback_created_at~ : String = "",
 ) -> Json {
   let command_id = mooncode_json_string(event, "command_id", default="")
   {
@@ -640,7 +644,10 @@ fn mooncode_conversation_assistant_message(
     "event_id": mooncode_json_string(event, "id", default=""),
     "created_at": mooncode_conversation_first_text(
       mooncode_json_string(event, "created_at", default=""),
-      mooncode_json_string(event, "completed_at", default=""),
+      mooncode_conversation_first_text(
+        mooncode_json_string(event, "completed_at", default=""),
+        fallback_created_at,
+      ),
     ),
     "turn_id": command_id,
     "client_turn_id": client_turn_id,
@@ -1030,6 +1037,9 @@ fn mooncode_conversation_apply_work_event(
 ) -> Unit {
   let kind = mooncode_json_string(event, "kind", default="")
   if kind == "runtime.planner_started" {
+    if turn.reasoning_text != "" {
+      turn.reasoning_needs_break = true
+    }
     turn.work_live = {
       "item_id": mooncode_conversation_slot_id(turn.command_id, "work-live"),
       "event_id": mooncode_json_string(event, "id", default=""),
@@ -1037,6 +1047,23 @@ fn mooncode_conversation_apply_work_event(
       "title": "Planning next steps",
       "summary": "Choosing the tools needed for this request.",
       "status": "running",
+    }
+    turn.status = mooncode_conversation_merge_status(turn.status, "running")
+    return
+  }
+  if kind == "runtime.planner_retrying" {
+    let detail = mooncode_json_string(
+      event,
+      "detail",
+      default="Provider unavailable; waiting to retry.",
+    )
+    turn.work_live = {
+      "item_id": mooncode_conversation_slot_id(turn.command_id, "work-live"),
+      "event_id": mooncode_json_string(event, "id", default=""),
+      "kind": "status",
+      "title": "Model temporarily unavailable — retrying",
+      "summary": detail,
+      "status": "waiting",
     }
     turn.status = mooncode_conversation_merge_status(turn.status, "running")
     return
@@ -1050,7 +1077,13 @@ fn mooncode_conversation_apply_work_event(
     if live_reasoning {
       let chunk = mooncode_json_string(event, "content", default="")
       if chunk != "" {
-        let combined = turn.reasoning_text + chunk
+        let sep = if turn.reasoning_needs_break && turn.reasoning_text != "" {
+          "\n\n"
+        } else {
+          ""
+        }
+        turn.reasoning_needs_break = false
+        let combined = turn.reasoning_text + sep + chunk
         turn.reasoning_text = if combined.length() > 16000 {
           combined[combined.length() - 16000:].to_owned()
         } else {
@@ -1303,6 +1336,7 @@ fn mooncode_conversation_event_is_visible_progress(event : Json) -> Bool {
   let lane = mooncode_json_string(event, "lane", default="")
   kind == "runtime.turn_started" ||
   kind == "runtime.planner_started" ||
+  kind == "runtime.planner_retrying" ||
   kind == "runtime.planner_selected" ||
   kind == "runtime.planner_failed" ||
   kind == "reasoning_delta" ||
@@ -1519,6 +1553,12 @@ fn mooncode_conversation_tool_title(
     } else {
       "Prepared output"
     }
+  } else if tool == "ask_user" {
+    if started {
+      "Waiting for your answer"
+    } else {
+      "Asked a clarifying question"
+    }
   } else if tool == "shell" || tool == "moon_cmd" {
     if failed {
       "Command failed"
@@ -1643,6 +1683,12 @@ fn mooncode_conversation_tool_detail(
       "Preparing the requested output."
     } else {
       "Prepared the requested output."
+    }
+  } else if tool == "ask_user" {
+    if started {
+      "Waiting for your answer before continuing."
+    } else {
+      "Recorded your answer."
     }
   } else if failed {
     "This work step failed."

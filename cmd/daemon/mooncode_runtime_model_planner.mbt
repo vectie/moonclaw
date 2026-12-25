@@ -259,7 +259,10 @@ async fn mooncode_runtime_turn_model_chat(
         let summary = @openai.error_summary(error)
         let provider_error_class = @openai.error_class(error)
         let retry_after_ms = @openai.error_retry_after_ms(error)
+        let external_unavailable = summary.contains("ExternalModelUnavailable") ||
+          summary.contains("external model is not serving")
         if !mooncode_runtime_turn_model_retries_until_cancelled(model, error) ||
+          (external_unavailable && retry_count >= 2) ||
           @async.is_being_cancelled() {
           raise error
         }

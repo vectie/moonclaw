@@ -324,6 +324,25 @@ async fn chat_openai(
     moongate_responses_route_for_model(model) is Some(_) {
     route.headers["X-MoonGate-Round"] = key
   }
+  if extra_body.get("prompt_cache_key") is Some(String(conv_id)) &&
+    conv_id != "" &&
+    conv_id.length() <= 256 &&
+    !route.headers.contains("X-Conversation-ID") {
+    route.headers["X-Conversation-ID"] = conv_id
+  }
+  if !route.headers.contains("X-Moon-Trace-ID") {
+    let trace_id = match round_key {
+      Some(key) if key != "" => "trace-" + key
+      _ =>
+        match extra_body.get("prompt_cache_key") {
+          Some(String(conv_id)) if conv_id != "" => "trace-" + conv_id
+          _ => ""
+        }
+    }
+    if trace_id != "" && trace_id.length() <= 128 {
+      route.headers["X-Moon-Trace-ID"] = trace_id
+    }
+  }
   @async.retry(
     ExponentialDelay(initial=1000, factor=2.0, maximum=16000),
     // MoonCode owns durable retries for MoonGate requests. Retrying here as
