@@ -960,10 +960,21 @@ fn mooncode_conversation_work_evidence(event : Json) -> Json {
     mooncode_json_string(event, "diff", default=""),
     mooncode_json_string(metadata, "diff", default=""),
   )
-  let output = mooncode_conversation_first_text(
+  let raw_output = mooncode_conversation_first_text(
     mooncode_json_string(tool_result, "output", default=""),
     mooncode_json_string(event, "output", default=""),
   )
+  let output = if raw_output != "" {
+    raw_output
+  } else if mooncode_json_bool(tool_result, "is_error", default=false) ||
+    mooncode_json_string(event, "status", default="") == "failed" {
+    mooncode_conversation_first_text(
+      mooncode_json_string(tool_result, "message", default=""),
+      mooncode_json_string(event, "detail", default=""),
+    )
+  } else {
+    ""
+  }
   let command = mooncode_conversation_first_text(
     mooncode_json_string(metadata, "cmd", default=""),
     mooncode_json_string(event, "command", default=""),
