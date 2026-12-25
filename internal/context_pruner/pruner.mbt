@@ -219,6 +219,75 @@ fn checkpoint_content_text(
 }
 
 ///|
+fn checkpoint_tool_error_summary(text : String) -> String? {
+  if text == "" {
+    return None
+  }
+  let candidate = text.split("\n").head().unwrap_or("").trim().to_owned()
+  let parsed = @json.parse(text) catch {
+    _ => @json.parse(candidate) catch { _ => Json::null() }
+  }
+  match parsed {
+    Object(fields) => {
+      let is_error = match fields.get("is_error") {
+        Some(True) => true
+        _ => false
+      }
+      let not_ok = match fields.get("ok") {
+        Some(False) => true
+        _ => false
+      }
+      let status_failed = match fields.get("status") {
+        Some(String("failed")) | Some(String("error")) => true
+        _ => false
+      }
+      let err_field = match fields.get("error") {
+        Some(String(value)) if value.trim() != "" => value.trim().to_owned()
+        _ => ""
+      }
+      if !(is_error || not_ok || status_failed || err_field != "") {
+        return None
+      }
+      let tool_name = match fields.get("tool") {
+        Some(String(value)) if value.trim() != "" => value.trim().to_owned()
+        _ => ""
+      }
+      let reason = match fields.get("message") {
+        Some(String(value)) if value.trim() != "" => value.trim().to_owned()
+        _ =>
+          if err_field != "" {
+            err_field
+          } else {
+            match fields.get("detail") {
+              Some(String(value)) if value.trim() != "" =>
+                value.trim().to_owned()
+              _ =>
+                match fields.get("output") {
+                  Some(String(value)) if value.trim() != "" =>
+                    value.trim().to_owned()
+                  _ => "failed"
+                }
+            }
+          }
+      }
+      if tool_name != "" {
+        Some("`\{tool_name}`: \{reason}")
+      } else {
+        Some(reason)
+      }
+    }
+    _ =>
+      if text.has_prefix("Error:") ||
+        text.has_prefix("Failed:") ||
+        text.contains("native execution refused") {
+        Some(text)
+      } else {
+        None
+      }
+  }
+}
+
+///|
 fn Pruner::checkpoint_observation(
   pruner : Pruner,
   message : @openai.ChatCompletionMessageParam,
@@ -271,7 +340,17 @@ fn Pruner::checkpoint_observation(
         None
       }
     }
-    Tool(_) | System(_) => None
+    Tool(tool) => {
+      let text = checkpoint_content_text(tool.content).trim().to_owned()
+      match checkpoint_tool_error_summary(text) {
+        Some(summary) =>
+          Some(
+            "- Tool error: " + pruner.token_counter.truncate_string(summary, 96),
+          )
+        None => None
+      }
+    }
+    System(_) => None
   }
 }
 

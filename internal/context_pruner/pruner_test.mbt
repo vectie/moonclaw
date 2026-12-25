@@ -345,3 +345,53 @@ async test "compile_messages/thousand_message_history_stays_bounded" (
     assert_false(transcript.contains("FOLLOWUP-0"))
   })
 }
+
+///|
+async test "compile_messages/preserves_failed_tool_error_in_checkpoint" (
+  t : @test.Test,
+) {
+  @mock.run(t, mock => {
+    let messages : Array[@openai.ChatCompletionMessageParam] = [
+      @openai.system_message(content="production contract"),
+      @openai.user_message(content="Run unit tests and report results"),
+      @openai.assistant_message(content="", tool_calls=[
+        @openai.tool_call(
+          id="call-shell-fail",
+          name="shell",
+          arguments="{\"cmd\":\"python3 -m unittest\"}",
+        ),
+      ]),
+      @openai.tool_message(
+        content="{\"tool\":\"shell\",\"ok\":false,\"is_error\":true,\"message\":\"native execution refused: no configured ExecutionSandbox route is available\"}",
+        tool_call_id="call-shell-fail",
+      ),
+    ]
+    for index in 0..<8 {
+      messages.push(
+        @openai.assistant_message(content="", tool_calls=[
+          @openai.tool_call(
+            id="call-read-\{index}",
+            name="read",
+            arguments="{\"path\":\"validator.py\"}",
+          ),
+        ]),
+      )
+      messages.push(
+        @openai.tool_message(
+          content="def validate_record_\{index}(x): return True " +
+            "padding ".repeat(60),
+          tool_call_id="call-read-\{index}",
+        ),
+      )
+    }
+    let pruner = @context_pruner.Pruner::new(
+      safe_zone_tokens=450,
+      logger=mock.logger,
+    )
+    let result = pruner.compile_messages(messages)
+    let transcript = compile_transcript_json(result.messages)
+    assert_true(result.compacted_messages > 0)
+    assert_true(transcript.contains("- Tool error:"))
+    assert_true(transcript.contains("native execution refused"))
+  })
+}

@@ -866,6 +866,25 @@ async fn Daemon::mooncode_runtime_turn_execute_under_runtime_gates(
           ) {
           break
         }
+        if mooncode_runtime_turn_repeated_tool_failure(tool_results)
+          is Some((failed_tool, reason, count)) {
+          self.mooncode_runtime_turn_record_event(
+            binding,
+            events,
+            persisted_event_ids,
+            mooncode_event(
+              session_id~,
+              command_id~,
+              lane="runtime",
+              kind="runtime.planner_circuit_breaker",
+              title="Stopped repeating failed tool `\{failed_tool}`",
+              status="failed",
+              detail="Tool `\{failed_tool}` failed \{count} times in this turn with the same error: \{reason}",
+              now=self.clock.now(),
+            ),
+          )
+          break
+        }
         if planner_turn_end_step > 0 && step_index + 1 >= planner_turn_end_step {
           next_step_index = step_index + 1
           self.mooncode_runtime_turn_record_event(
@@ -1477,6 +1496,54 @@ fn mooncode_runtime_turn_tool_body(command : Json, tool_call : Json) -> Json {
     "tool": tool,
     "arguments": arguments,
   }
+}
+
+///|
+fn mooncode_runtime_turn_repeated_tool_failure(
+  tool_results : Array[Json],
+) -> (String, String, Int32)? {
+  let counts : Map[String, Int32] = Map([])
+  for execution in tool_results {
+    let tool = mooncode_json_string(execution, "tool", default="")
+    if tool == "" {
+      continue
+    }
+    let tr = mooncode_json_object_field_or_empty(execution, "tool_result")
+    let is_error = mooncode_json_bool(tr, "is_error", default=false) ||
+      !mooncode_json_bool(tr, "ok", default=true)
+    if !is_error {
+      // Tool succeeded: clear prior failure counts for this tool.
+      let prefix = "\{tool}::"
+      let keys : Array[String] = []
+      for k, _ in counts {
+        if k.has_prefix(prefix) {
+          keys.push(k)
+        }
+      }
+      for k in keys {
+        counts.remove(k)
+      }
+      continue
+    }
+    let reason = mooncode_json_string(tr, "message", default="")
+      .trim()
+      .to_owned()
+    let effective_reason = if reason != "" {
+      reason
+    } else {
+      mooncode_json_string(execution, "detail", default="").trim().to_owned()
+    }
+    if effective_reason == "" {
+      continue
+    }
+    let key = "\{tool}::\{effective_reason}"
+    let next = counts.get(key).unwrap_or(0) + 1
+    counts[key] = next
+    if next >= 3 {
+      return Some((tool, effective_reason, next))
+    }
+  }
+  None
 }
 
 ///|
