@@ -1,5 +1,18 @@
 # Runtime handoff
 
+## 2026-12-26 · Opening a conversation in a large desktop workspace
+
+MoonDesk resolves the owning book through the suite listing before opening or
+watching a session. Direct books share a physical MoonCode store. Counting
+sessions per book used to reopen every session lock and snapshot for every
+book, even with journal counts disabled. One desktop request took 45.9 seconds
+under concurrent reads with 397 books and six sessions.
+
+Group visible roots by store, load each snapshot under its shared lock and
+check the recorded owner and lifecycle there. Keep memory-only sessions in
+the active listing. Test with `moon test cmd/daemon/mooncode_suite_listing_wbtest.mbt`
+and measure a populated desktop with a conversation open.
+
 ## 2026-12-25 · Long-running research sessions
 
 Budget the actual local DeepSeek request, including inherited history.

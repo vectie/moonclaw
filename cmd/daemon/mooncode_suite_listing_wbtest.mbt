@@ -59,3 +59,78 @@ test "a shared suite store does not make sibling sessions interchangeable" {
   assert_false(mooncode_listing_root_matches(book_b, book_a))
   assert_true(mooncode_listing_root_matches(book_a, book_a))
 }
+
+///|
+async test "suite listing groups a shared store without relabelling sessions" {
+  @fsx.with_temporary_directory("mooncode-suite-scan-XXXXXX", async fn(suite) {
+    let daemon = integration_fixture_daemon(suite)
+    let a = @pathx.join(suite, "books/a")
+    let b = @pathx.join(suite, "books/b")
+    let hidden = @pathx.join(suite, "books/.hidden")
+    for root in [a, b, hidden] {
+      @fsx.make_directory(root, recursive=true)
+    }
+    for
+      (id, owner, archived) in [
+        ("suite", suite, false),
+        ("first", a, false),
+        ("second", b, false),
+        ("hidden", hidden, false),
+        ("deleted", suite + "/books/gone", false),
+        ("old", b, true),
+      ] {
+      integration_fixture_write(
+        mooncode_session_snapshot_path_by_safe_id(owner, id, archived~),
+        {
+          "contract_id": @mooncode_core.session_snapshot_contract_id(),
+          "session_id": id,
+          "book_root": owner,
+          "journal_sequence": "0",
+        },
+      )
+    }
+    let binding = MoonCodeSessionBinding::{
+      session_id: "live",
+      book_root: a,
+      workspace_id: "a",
+      workspace_name: "a",
+      model: "",
+      model_workspace: "",
+      command_count: 1,
+      first_user_prompt: "resume",
+      custom_title: "",
+      last_command_id: "cmd",
+      last_updated: @clock.Timestamp::from_ms(42L),
+      runtime: MoonCodeSessionRuntime::new(),
+      events: @broadcast.Broadcast::new(),
+    }
+    daemon.mooncode_sessions["live"] = binding
+    daemon.mooncode_sessions["first"] = { ..binding, session_id: "first", }
+    let rows = daemon.mooncode_suite_session_listing_records(
+      suite,
+      archived=false,
+    )
+    assert_eq(rows.length(), 4)
+    for
+      (id, owner) in [
+        ("suite", suite),
+        ("first", a),
+        ("second", b),
+        ("live", a),
+      ] {
+      assert_true(
+        rows.any(row => {
+          mooncode_json_string(row, "session_id", default="") == id &&
+          mooncode_json_string(row, "book_root", default="") == owner
+        }),
+      )
+    }
+    let old = daemon.mooncode_suite_session_listing_records(
+      suite,
+      archived=true,
+    )
+    assert_eq(old.length(), 1)
+    assert_eq(mooncode_json_string(old[0], "session_id", default=""), "old")
+    assert_eq(mooncode_json_string(old[0], "book_root", default=""), b)
+  })
+}

@@ -83,24 +83,53 @@ async fn Daemon::mooncode_suite_session_listing_records(
   suite_root : String,
   archived~ : Bool,
 ) -> Array[Json] {
-  let records = if archived {
-    self.mooncode_archived_session_listing_records(
-      suite_root,
-      include_log_counts=false,
-    )
-  } else {
-    self.mooncode_session_listing_records(suite_root, include_log_counts=false)
-  }
-  for book_root in mooncode_suite_book_roots(suite_root) {
-    let child = if archived {
-      self.mooncode_archived_session_listing_records(
-        book_root,
-        include_log_counts=false,
-      )
-    } else {
-      self.mooncode_session_listing_records(book_root, include_log_counts=false)
+  // A suite and hundreds of books can point at one physical session store.
+  // Group by storage path, keeping distinct stores for nested suites.
+  let stores : Map[String, Map[String, Bool]] = Map([])
+  let visible : Map[String, Bool] = Map([])
+  for root in [suite_root, ..mooncode_suite_book_roots(suite_root)] {
+    let path = mooncode_session_store_root(root, archived~)
+    if !stores.contains(path) {
+      stores[path] = Map([])
     }
-    records.append(child)
+    stores[path][root] = true
+    visible[root] = true
+  }
+  let records = []
+  for roots in stores.values() {
+    guard roots.keys().next() is Some(root) else { continue }
+    records.append(
+      mooncode_durable_session_listing_records_at(
+        root,
+        archived~,
+        include_log_counts=false,
+        listing_roots=roots,
+      ),
+    )
+  }
+  if !archived {
+    let seen : Map[(String, String), Bool] = Map([])
+    for row in records {
+      seen[(
+        mooncode_json_string(row, "book_root", default=""),
+        mooncode_json_string(row, "session_id", default=""),
+      )] = true
+    }
+    for binding in self.mooncode_sessions.values() {
+      if visible.contains(binding.book_root) &&
+        !seen.contains((binding.book_root, binding.session_id)) {
+        if mooncode_active_session_listing_projection(
+            binding.session_id,
+            binding.book_root,
+            Some(binding),
+            source="memory",
+            include_log_counts=false,
+          )
+          is Some(record) {
+          records.push(record)
+        }
+      }
+    }
   }
   records
 }

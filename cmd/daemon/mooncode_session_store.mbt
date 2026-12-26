@@ -46,6 +46,7 @@ async fn mooncode_durable_session_listing_records_at(
   book_root : String,
   archived~ : Bool,
   include_log_counts~ : Bool,
+  listing_roots? : Map[String, Bool],
 ) -> Array[Json] {
   let records = []
   let root = mooncode_session_store_root(book_root, archived~)
@@ -61,6 +62,7 @@ async fn mooncode_durable_session_listing_records_at(
           entry.name,
           archived~,
           include_log_counts~,
+          listing_roots?,
         ) {
         Some(record) => records.push(record)
         None => ()
@@ -140,23 +142,38 @@ async fn mooncode_durable_session_listing_record_by_safe_id(
   safe_session_id : String,
   archived~ : Bool,
   include_log_counts~ : Bool,
+  listing_roots? : Map[String, Bool],
 ) -> Json? {
   let session_lock = mooncode_open_session_lock(book_root, safe_session_id)
   defer session_lock.close()
   session_lock.lock(Shared)
   defer session_lock.unlock()
-  if !mooncode_session_location_matches_locked(
-      book_root,
-      safe_session_id,
-      archived~,
-    ) {
-    return None
-  }
   let snapshot = mooncode_load_session_snapshot_from_store(
     book_root,
     safe_session_id,
     archived~,
   )
+  // All direct MoonBooks share a suite store and its session locks. Resolve
+  // the owner under that lock, using only the visible roots in this store.
+  let owner = if listing_roots is Some(roots) {
+    // A placeholder for a missing or invalid file has no recorded owner.
+    guard mooncode_json_string(snapshot, "load_status", default="") == "" else {
+      return None
+    }
+    let recorded = mooncode_json_string(snapshot, "book_root", default="")
+    guard roots.contains(recorded) else { return None }
+    recorded
+  } else {
+    book_root
+  }
+  let state = mooncode_session_state_locked(
+    owner,
+    safe_session_id,
+    listing_snapshot=(archived, snapshot),
+  )
+  if state != (if archived { "archived" } else { "active" }) {
+    return None
+  }
   let session_id = mooncode_json_string(
     snapshot,
     "session_id",
@@ -170,7 +187,7 @@ async fn mooncode_durable_session_listing_record_by_safe_id(
   Some(
     mooncode_session_listing_record_from_parts_locked(
       session_id,
-      book_root,
+      owner,
       None,
       snapshot,
       source="sidecar",
@@ -849,6 +866,7 @@ async fn mooncode_session_stored_state_file(file : @fs.File) -> String {
 async fn mooncode_session_state_locked(
   book_root : String,
   session_id : String,
+  listing_snapshot? : (Bool, Json),
 ) -> String {
   let marker = mooncode_session_state_path(book_root, session_id)
   let stored_state = mooncode_session_stored_state_locked(marker)
@@ -863,7 +881,11 @@ async fn mooncode_session_state_locked(
   ) catch {
     _ => false
   }
-  let snapshot = if active || archived {
+  let snapshot = if (active || archived) &&
+    listing_snapshot is Some((from_archive, loaded)) &&
+    from_archive == archived {
+    loaded
+  } else if active || archived {
     mooncode_load_session_snapshot_from_store(
       book_root,
       safe_session_id,
