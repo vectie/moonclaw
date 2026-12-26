@@ -1,3 +1,5 @@
+<img align="right" src="assets/moonclaw.svg" width="88" height="88" alt="MoonClaw" />
+
 # MoonClaw
 
 [English](README.md)
