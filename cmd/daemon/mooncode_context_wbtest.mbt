@@ -80,20 +80,28 @@ async test "default context projection preserves task, latest result and source 
     128,
   )
   assert_eq(roomy.messages, messages)
-  let larger = context_test_messages(count=500)
+  // Exercise a trace larger than the 64K default working window's 75%
+  // input budget, but small enough for an explicit 200K model window.
+  let larger = context_test_messages(count=1500)
   let active = mooncode_runtime_turn_compile_context(
     {},
     larger,
     [],
-    100000,
+    200000,
     128,
   )
+  let before = mooncode_json_int(active.metrics, "before_tokens", default=0)
+  assert_eq(
+    mooncode_json_int(active.metrics, "input_budget_tokens", default=0),
+    49152,
+  )
+  assert_true(before > 49152 && before <= 150000, msg=before.to_string())
   assert_true(mooncode_json_bool(active.metrics, "applied", default=false))
   let expanded = mooncode_runtime_turn_compile_context(
-    { "payload": { "planner_context_window_tokens": 100000 } },
+    { "payload": { "planner_context_window_tokens": 200000 } },
     larger,
     [],
-    100000,
+    200000,
     128,
   )
   assert_eq(expanded.messages, larger)
