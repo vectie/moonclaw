@@ -1,8 +1,34 @@
 ///|
+const MoonClawImageUrlPrefix : String = "[[MOONCLAW_IMAGE_URL:"
+
+///|
+fn user_content_to_openai(
+  content : String,
+) -> @openai.ChatCompletionMessageParam {
+  guard content.has_prefix(MoonClawImageUrlPrefix) else {
+    return @openai.user_message(content~)
+  }
+  let rest = content[MoonClawImageUrlPrefix.length():].to_owned()
+  match rest.find("]]") {
+    Some(end_idx) => {
+      let url = rest[:end_idx].to_owned()
+      let caption = rest[end_idx + 2:].trim().to_owned()
+      let parts : Array[@openai.ChatCompletionContentPartParam] = []
+      if !caption.is_empty() {
+        parts.push(@openai.text_content_part(caption))
+      }
+      parts.push(@openai.image_url_content_part(url))
+      @openai.user_message(content=parts)
+    }
+    None => @openai.user_message(content~)
+  }
+}
+
+///|
 /// Convert an @ai.Message to an OpenAI ChatCompletionMessageParam.
 pub fn Message::to_openai(self : Message) -> @openai.ChatCompletionMessageParam {
   match self {
-    User(content) => @openai.user_message(content~)
+    User(content) => user_content_to_openai(content)
     System(content) => @openai.system_message(content~)
     Assistant(content, tool_calls~) =>
       @openai.assistant_message(

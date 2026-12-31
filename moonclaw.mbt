@@ -30,6 +30,7 @@ fn setup_agent(
     agent.add_tools([
       @list_files.new(file_manager).to_agent_tool(),
       @read_file.new(file_manager).to_agent_tool(),
+      @view_image.new(agent.cwd).to_agent_tool(),
       @write_to_file.new(agent.cwd).to_agent_tool(),
     ])
     if web_search {
@@ -54,6 +55,7 @@ fn setup_agent(
       @read_file.new(file_manager).to_agent_tool(),
       @todo.new_tool(todo_list).to_agent_tool(),
       @search_files.new(agent.cwd).to_agent_tool(),
+      @view_image.new(agent.cwd).to_agent_tool(),
       @unlimited_ocr.new(agent.cwd).to_agent_tool(),
     ])
     // GPT 5.1+/6+ uses apply_patch; other models get replace_in_file + write_to_file

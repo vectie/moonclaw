@@ -1,0 +1,9 @@
+import {
+  "vectie/moonclaw/tool",
+  "vectie/moonlib/pathx",
+  "moonbitlang/async/fs",
+  "moonbitlang/core/json",
+  "moonbitlang/x/codec/base64",
+}
+
+supported_targets = "native"

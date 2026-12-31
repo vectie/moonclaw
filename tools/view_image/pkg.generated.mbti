@@ -1,0 +1,26 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "vectie/moonclaw/tools/view_image"
+
+import {
+  "moonbitlang/core/json",
+  "vectie/moonclaw/tool",
+}
+
+// Values
+pub fn new(String) -> @tool.Tool[ViewImageResult]
+
+// Errors
+
+// Types and methods
+#derive(@json.FromJson, @json.ToJson)
+pub struct ViewImageResult {
+  path : String
+  mime_type : String
+  size_bytes : Int32
+  data_url : String
+}
+pub impl Show for ViewImageResult
+
+// Type aliases
+
+// Traits

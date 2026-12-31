@@ -370,6 +370,7 @@ pub async fn Agent::start(
         break
       }
       // Execute each tool call and queue the results for the next iteration
+      let pending_image_messages : Array[@ai.Message] = []
       for call in message.tool_calls {
         let tool_message = agent.execute_tool(
           @ai.ToolCall::from_openai_tool_call(call),
@@ -377,7 +378,31 @@ pub async fn Agent::start(
         // Save again after each tool call so a stalled follow-up model round
         // still leaves a durable post-tool state on disk.
         agent.session_manager.save(agent.history)
-        agent.input_queue.push(tool_message)
+        let prefix = "[[MOONCLAW_VIEW_IMAGE_DATA_URL:"
+        let raw_content = tool_message.content()
+        if raw_content.has_prefix(prefix) {
+          let rest = raw_content[prefix.length():].to_owned()
+          match rest.find("]]") {
+            Some(end_idx) => {
+              let data_url = rest[:end_idx].to_owned()
+              let summary = rest[end_idx + 2:].trim().to_owned()
+              agent.input_queue.push(
+                @ai.tool_message(content=summary, tool_call_id=call.id),
+              )
+              pending_image_messages.push(
+                @ai.user_message(
+                  content="[[MOONCLAW_IMAGE_URL:\{data_url}]]\n\{summary}",
+                ),
+              )
+            }
+            None => agent.input_queue.push(tool_message)
+          }
+        } else {
+          agent.input_queue.push(tool_message)
+        }
+      }
+      for img_msg in pending_image_messages {
+        agent.input_queue.push(img_msg)
       }
     }
     // Signal the end of conversation
