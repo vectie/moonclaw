@@ -418,10 +418,15 @@ fn mooncode_runtime_turn_model_plan_request_from_messages(
 
 ///|
 fn mooncode_runtime_turn_model_max_tokens(model_name : String) -> Int32 {
-  if mooncode_runtime_turn_model_name_uses_patient_transport(model_name) {
-    2000
+  let lower = model_name.to_lower()
+  if mooncode_runtime_turn_model_name_uses_patient_transport(model_name) ||
+    lower.contains("deepseek") ||
+    lower.contains("qwen4") ||
+    lower.contains("gpt-6") ||
+    lower.contains("gpt-5") {
+    16384
   } else {
-    1200
+    8192
   }
 }
 
