@@ -94,8 +94,7 @@ pub async fn load_sandbox_executor_config(
         canonical_root,
       ) {
       Some(matched_id) => { ..config, workspace_id: matched_id, }
-      None =>
-        fail("Commands are enabled only for the operator-configured MoonBook")
+      None => return None
     }
   } else {
     config
@@ -125,13 +124,11 @@ fn resolve_sandbox_workspace_id(
   preferred_id : String,
   root : String,
 ) -> String? {
+  if sandbox_registry_matches_workspace(registry, preferred_id, root) {
+    return Some(preferred_id)
+  }
   match registry {
     { "workspaces": Object(workspaces), .. } => {
-      match workspaces.get(preferred_id) {
-        Some({ "root": String(registered), .. }) if registered == root =>
-          return Some(preferred_id)
-        _ => ()
-      }
       for id, entry in workspaces {
         match entry {
           { "root": String(registered), .. } if registered == root =>
