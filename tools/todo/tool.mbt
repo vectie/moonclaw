@@ -63,7 +63,7 @@ impl Show for TodoReadResult with fn output(
 ///|
 pub fn new_tool(list : Todo) -> @tool.Tool[TodoResult] {
   @tool.new(
-    description="Request to manage the todo list for the session. This tool helps you track progress, organize complex tasks, and understand the current status of ongoing work. Use this tool proactively to stay aware of task progress and demonstrate thoroughness.",
+    description="Optional session task list for tracking 5+ milestone projects or when the user explicitly requests a checklist. Skip for focused coding, debugging, or testing tasks.",
     name="todo",
     schema=todo_schema,
     async fn(args) -> @tool.ToolResult[TodoResult] noraise {
