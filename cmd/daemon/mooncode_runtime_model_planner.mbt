@@ -619,6 +619,8 @@ fn mooncode_runtime_turn_model_followup_base_messages(
     mooncode_runtime_turn_model_initial_messages(command, skill_catalog~)
   }
   let skills = mooncode_runtime_turn_loaded_skill_messages(all_tool_results)
+  let media_messages = mooncode_runtime_turn_user_media_messages(command)
+  let mut inserted_media = false
   let messages : Array[Json] = []
   for message in retained {
     let source = mooncode_json_string(
@@ -637,10 +639,18 @@ fn mooncode_runtime_turn_model_followup_base_messages(
     messages.push(message)
     if source == "user.task_contract" {
       messages.append(skills)
+      if !inserted_media {
+        for media in media_messages {
+          messages.push(media)
+        }
+        inserted_media = true
+      }
     }
   }
-  for media in mooncode_runtime_turn_user_media_messages(command) {
-    messages.push(media)
+  if !inserted_media {
+    for media in media_messages {
+      messages.push(media)
+    }
   }
   messages
 }

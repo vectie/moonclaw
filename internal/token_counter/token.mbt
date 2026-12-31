@@ -97,7 +97,14 @@ fn Counter::count_content_parts(
   for part in parts {
     match part {
       Text(text) => count += self._count_string(text.text)
-      ImageUrl(image) => count += self._count_string(image.url) + 85
+      ImageUrl(image) =>
+        if image.url.has_prefix("data:") {
+          // Base64 data URLs are encoded as vision tiles (~400-1100 tokens),
+          // not as raw BPE text tokens of the base64 payload.
+          count += 1024
+        } else {
+          count += self._count_string(image.url) + 85
+        }
     }
   }
   count
