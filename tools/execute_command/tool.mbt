@@ -38,6 +38,22 @@ pub enum CommandResult {
 }
 
 ///|
+const MaxRenderedCommandChars : Int32 = 240
+
+///|
+const MaxRenderedOutputChars : Int32 = 8_192
+
+///|
+fn summarize_command(command : String) -> String {
+  if command.length() <= MaxRenderedCommandChars {
+    command
+  } else {
+    let prefix = command[:MaxRenderedCommandChars].to_owned()
+    "\{prefix}... (\{command.length()} chars)"
+  }
+}
+
+///|
 fn render_output(
   name~ : String,
   output : String,
@@ -45,17 +61,23 @@ fn render_output(
 ) -> String {
   let formatted = StringBuilder()
   let lines = output.split("\n").collect()
-  if lines.length() >= max_output_lines {
+  let body = if lines.length() >= max_output_lines {
     formatted.write_string(
       "=== \{name} (first \{max_output_lines} of \{lines.length()} lines) ===\n",
     )
-    formatted.write_string(lines[:max_output_lines].join("\n"))
-    formatted.write_string(
-      "\n... (truncated, try using redirection to pipe output to a file) ...",
-    )
+    lines[:max_output_lines].join("\n") +
+    "\n... (truncated, try using redirection to pipe output to a file) ..."
   } else {
     formatted.write_string("=== \{name} (\{lines.length()} lines) ===\n")
-    formatted.write_string(output)
+    output
+  }
+  if body.length() > MaxRenderedOutputChars {
+    formatted.write_string(body[:MaxRenderedOutputChars].to_owned())
+    formatted.write_string(
+      "\n... (truncated to \{MaxRenderedOutputChars} of \{body.length()} chars) ...",
+    )
+  } else {
+    formatted.write_string(body)
   }
   formatted.to_string()
 }
@@ -88,8 +110,9 @@ pub impl Show for CommandResult with fn output(
     }
     Blocked(command~, assessment~) => {
       let reasons = assessment.reasons.join("; ")
+      let cmd = summarize_command(command)
       logger.write_string(
-        "Command \{command} is blocked by sandbox policy. Reasons: \{reasons}.",
+        "Command \{cmd} is blocked by sandbox policy. Reasons: \{reasons}.",
       )
     }
     Completed(
@@ -102,7 +125,8 @@ pub impl Show for CommandResult with fn output(
       audit_id~,
     ) => {
       let formatted = []
-      formatted.push("Command \{command} exited with status \{status}.")
+      let cmd = summarize_command(command)
+      formatted.push("Command \{cmd} exited with status \{status}.")
       if !stdout.is_blank() {
         formatted.push(render_output(name="STDOUT", stdout, max_output_lines~))
       }
@@ -134,7 +158,8 @@ pub impl Show for CommandResult with fn output(
       audit_id~,
     ) => {
       let formatted = []
-      formatted.push("Command \{command} timed out after \{timeout} ms.")
+      let cmd = summarize_command(command)
+      formatted.push("Command \{cmd} timed out after \{timeout} ms.")
       if !stdout.is_blank() {
         formatted.push(render_output(name="STDOUT", stdout, max_output_lines~))
       }

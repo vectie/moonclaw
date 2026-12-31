@@ -79,20 +79,26 @@ pub async fn load_sandbox_executor_config(
   let config = parse_sandbox_executor_config(
     read_bounded_canonical_file(path, MaxSandboxExecutorConfigBytes),
   )
-  if workspace is Some(root) {
+  let config = if workspace is Some(root) {
     let registry = @json.parse(
       read_bounded_canonical_file(
         config.executor_config_path,
         MaxSandboxExecutorConfigBytes,
       ),
     )
-    guard sandbox_registry_matches_workspace(
-      registry,
-      config.workspace_id,
-      @fs.realpath(root),
-    ) else {
-      fail("Commands are enabled only for the operator-configured MoonBook")
+    let canonical_root = @fs.realpath(root)
+    match
+      resolve_sandbox_workspace_id(
+        registry,
+        config.workspace_id,
+        canonical_root,
+      ) {
+      Some(matched_id) => { ..config, workspace_id: matched_id, }
+      None =>
+        fail("Commands are enabled only for the operator-configured MoonBook")
     }
+  } else {
+    config
   }
   Some(config)
 }
@@ -110,6 +116,32 @@ fn sandbox_registry_matches_workspace(
         _ => false
       }
     _ => false
+  }
+}
+
+///|
+fn resolve_sandbox_workspace_id(
+  registry : Json,
+  preferred_id : String,
+  root : String,
+) -> String? {
+  match registry {
+    { "workspaces": Object(workspaces), .. } => {
+      match workspaces.get(preferred_id) {
+        Some({ "root": String(registered), .. }) if registered == root =>
+          return Some(preferred_id)
+        _ => ()
+      }
+      for id, entry in workspaces {
+        match entry {
+          { "root": String(registered), .. } if registered == root =>
+            return Some(id)
+          _ => ()
+        }
+      }
+      None
+    }
+    _ => None
   }
 }
 

@@ -130,7 +130,7 @@ pub async fn Moonclaw::new(
   let sandbox_config = if restricted_workspace {
     None
   } else {
-    @moonfort_config.load_sandbox_executor_config()
+    @moonfort_config.load_sandbox_executor_config(workspace=cwd)
   }
   let agent = @agent.new(
     name?,
@@ -141,6 +141,7 @@ pub async fn Moonclaw::new(
     system_message=system_prompt,
     user_message?,
     web_search~,
+    request_timeout_ms=Some(180_000),
     source_kind~,
     workspace_trust~,
   )
