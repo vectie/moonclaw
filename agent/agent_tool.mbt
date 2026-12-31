@@ -111,6 +111,15 @@ async fn Agent::execute_tool(
     Ok((json, text)) => (Ok(json), text)
     Error(error, text) => (Err(Json(error)), text)
   }
+  if tool_call.name == "view_image" &&
+    result is Ok({ "data_url": String(data_url), "path": String(img_path), .. }) {
+    let summary = "Image loaded: \{img_path}. Inspect the attached image in the next user message."
+    agent.emit(PostToolCall(tool_call, result~, rendered=summary))
+    return @ai.tool_message(
+      content="[[MOONCLAW_IMAGE_URL:\{data_url}]]\nAttached workspace image: \{img_path}",
+      tool_call_id=tool_call.id,
+    )
+  }
   agent.emit(PostToolCall(tool_call, result~, rendered~))
   @ai.tool_message(content=rendered, tool_call_id=tool_call.id)
 }

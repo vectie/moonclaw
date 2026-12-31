@@ -370,7 +370,7 @@ pub async fn Agent::start(
         break
       }
       // Execute each tool call and queue the results for the next iteration
-      let pending_image_messages : Array[@ai.Message] = []
+      let pending_image_contents : Array[String] = []
       for call in message.tool_calls {
         let tool_message = agent.execute_tool(
           @ai.ToolCall::from_openai_tool_call(call),
@@ -378,25 +378,22 @@ pub async fn Agent::start(
         // Save again after each tool call so a stalled follow-up model round
         // still leaves a durable post-tool state on disk.
         agent.session_manager.save(agent.history)
-        let raw_content = tool_message.content()
         if call.function.name == "view_image" &&
-          (@json.parse(raw_content) catch { _ => Json::null() })
-          is { "data_url": String(data_url), "path": String(img_path), .. } {
-          let summary = "Image loaded: \{img_path}. Inspect the attached image in the next user message."
+          tool_message.content().has_prefix("[[MOONCLAW_IMAGE_URL:") {
+          pending_image_contents.push(tool_message.content())
           agent.input_queue.push(
-            @ai.tool_message(content=summary, tool_call_id=call.id),
-          )
-          pending_image_messages.push(
-            @ai.user_message(
-              content="[[MOONCLAW_IMAGE_URL:\{data_url}]]\nAttached workspace image: \{img_path}",
-            ),
+            @ai.tool_message(content="Image loaded.", tool_call_id=call.id),
           )
         } else {
           agent.input_queue.push(tool_message)
         }
       }
-      for img_msg in pending_image_messages {
-        agent.input_queue.push(img_msg)
+      for img_content in pending_image_contents {
+        agent.emit(UserMessage(img_content))
+        agent.input_queue.push(@ai.user_message(content=img_content))
+      }
+      if !pending_image_contents.is_empty() {
+        agent.session_manager.save(agent.history)
       }
     }
     // Signal the end of conversation
