@@ -86,14 +86,7 @@ pub impl @json.FromJson for Model with fn from_json(
   }
   let supports_apply_patch : Bool = {
     guard json.get("supports_apply_patch") is Some(supports_apply_patch) else {
-      // Auto-detect based on model name for GPT 5.1+
-      let name_lower = model_name.to_lower()
-      name_lower.contains("gpt-5.1") ||
-      name_lower.contains("gpt-5.2") ||
-      name_lower.contains("gpt-5.3") ||
-      name_lower.contains("gpt-5.4") ||
-      name_lower.contains("gpt-5.5") ||
-      name_lower.contains("gpt-5.6")
+      detect_supports_apply_patch(model_name)
     }
     @json.from_json(
       supports_apply_patch,

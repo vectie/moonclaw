@@ -326,9 +326,13 @@ async fn chat_openai(
   }
   if extra_body.get("prompt_cache_key") is Some(String(conv_id)) &&
     conv_id != "" &&
-    conv_id.length() <= 256 &&
-    !route.headers.contains("X-Conversation-ID") {
-    route.headers["X-Conversation-ID"] = conv_id
+    conv_id.length() <= 256 {
+    if !route.headers.contains("X-Conversation-ID") {
+      route.headers["X-Conversation-ID"] = conv_id
+    }
+    if !route.headers.contains("X-Session-ID") {
+      route.headers["X-Session-ID"] = conv_id
+    }
   }
   if !route.headers.contains("X-Moon-Trace-ID") {
     let trace_id = match round_key {
@@ -433,11 +437,28 @@ fn openai_direct_chat_headers(api_key : String) -> Map[String, String] {
 
 ///|
 fn moonclaw_moongate_chat_headers() -> Map[String, String] {
-  {
+  let headers : Map[String, String] = {
     "Content-Type": "application/json",
     "Connection": "close",
     "User-Agent": "moonclaw",
+    "x-moonsuite-product": @env.get_env_var("MOONSUITE_PRODUCT")
+    .map(fn(s) { s.trim().to_owned() })
+    .filter(fn(s) { s != "" })
+    .unwrap_or("moonclaw"),
   }
+  for
+    pair in [
+      ("MOONSUITE_TRACE_ID", "x-moonsuite-trace-id"),
+      ("MOONSUITE_PARENT_SPAN_ID", "x-moonsuite-parent-span-id"),
+      ("MOONSUITE_BOOK_ID", "x-moonsuite-book-id"),
+      ("MOONSUITE_CONSENT", "x-moonsuite-consent"),
+    ] {
+    match @env.get_env_var(pair.0) {
+      Some(v) if v.trim() != "" => headers[pair.1] = v.trim().to_owned()
+      _ => ()
+    }
+  }
+  headers
 }
 
 ///|

@@ -44,4 +44,10 @@ test "JSON-decoded GPT 5.4 and 5.6 models default to apply_patch support" {
     "model_type": "saas/codex_oauth",
   })
   assert_true(legacy.supports_apply_patch)
+  let astra : Model = @json.from_json({
+    "name": "moongate-codex/gpt-6.3-astra",
+    "model_name": "gpt-6.3-astra",
+    "model_type": "saas/openai",
+  })
+  assert_true(astra.supports_apply_patch)
 }

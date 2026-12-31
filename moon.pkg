@@ -12,6 +12,7 @@ import {
   "vectie/moonclaw/prompt",
   "vectie/moonclaw/ai",
   "vectie/moonclaw/tools/apply_patch",
+  "vectie/moonclaw/tools/replace_in_file",
   "vectie/moonclaw/tools/write_to_file",
   "vectie/moonclaw/tools/unlimited_ocr",
   "vectie/moonclaw/tools/web_search",

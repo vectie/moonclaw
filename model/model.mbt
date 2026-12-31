@@ -72,6 +72,21 @@ pub impl Show for Type with fn output(self : Type, logger : &Logger) -> Unit {
 ///   support when true.
 ///
 /// Returns a Model value ready to be passed to higher level APIs.
+
+///|
+fn detect_supports_apply_patch(model_name : String) -> Bool {
+  let name_lower = model_name.to_lower()
+  name_lower.contains("gpt-5.1") ||
+  name_lower.contains("gpt-5.2") ||
+  name_lower.contains("gpt-5.3") ||
+  name_lower.contains("gpt-5.4") ||
+  name_lower.contains("gpt-5.5") ||
+  name_lower.contains("gpt-5.6") ||
+  name_lower.contains("gpt-6") ||
+  name_lower.contains("codex")
+}
+
+///|
 #as_free_fn
 pub fn Model::new(
   api_key~ : String,
@@ -90,14 +105,7 @@ pub fn Model::new(
   refresh_token? : String,
   id_token? : String,
 ) -> Model {
-  // Auto-detect apply_patch support based on model name
-  let name_lower = model_name.to_lower()
-  let supports_apply_patch = name_lower.contains("gpt-5.1") ||
-    name_lower.contains("gpt-5.2") ||
-    name_lower.contains("gpt-5.3") ||
-    name_lower.contains("gpt-5.4") ||
-    name_lower.contains("gpt-5.5") ||
-    name_lower.contains("gpt-5.6")
+  let supports_apply_patch = detect_supports_apply_patch(model_name)
   {
     api_key,
     base_url,

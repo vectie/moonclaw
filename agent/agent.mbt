@@ -299,8 +299,14 @@ pub async fn Agent::start(
         tools~,
       )
 
-      // Enable web search plugin if configured
-      let extra_body : Map[String, Json] = Map([])
+      // Enable prompt cache key (for session-sticky Codex/MoonGate & LunaNexa
+      // prefix caching) and web search plugin if configured
+      let extra_body : Map[String, Json] = Map([
+        (
+          "prompt_cache_key",
+          Json::string("moonclaw-session:\{agent.history.id()}"),
+        ),
+      ])
       if web_search {
         // OpenRouter supports a native web plugin. Other model backends rely on
         // the generic web_search tool when it is registered by the caller.

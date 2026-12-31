@@ -12,8 +12,13 @@ let schema : @tool.JsonSchema = {
     },
     "separator": {
       "type": "string",
-      "description": "Optional separator to add between existing content and new content (default: newline).",
+      "description": "Optional separator to add between existing content and new content when appending (default: newline).",
       "default": "\n",
+    },
+    "overwrite": {
+      "type": "boolean",
+      "description": "If true, replace existing file content instead of appending (default: false).",
+      "default": false,
     },
   },
   "required": ["path", "content"],
@@ -25,11 +30,17 @@ priv struct Params {
   content : String // required
   path : String // required
   separator : String?
+  overwrite : Bool?
 }
 
 ///|
-fn params(content~ : String, path~ : String, separator? : String) -> Params {
-  { content, path, separator, }
+fn params(
+  content~ : String,
+  path~ : String,
+  separator? : String,
+  overwrite? : Bool,
+) -> Params {
+  { content, path, separator, overwrite, }
 }
 
 ///|
@@ -101,7 +112,7 @@ pub fn new(cwd : String) -> @tool.Tool[Result] {
     description=(
       $|Write content to a file at the specified path. 
       $|If the file doesn't exist, it will be created. 
-      $|If the file exists, the content will be appended. 
+      $|If the file exists, the content will be appended unless `overwrite` is true. 
       $|This tool will automatically create any directories needed to write the file.
       $|
       $|When writing a MoonBit source file:
@@ -114,7 +125,9 @@ pub fn new(cwd : String) -> @tool.Tool[Result] {
     name="write_to_file",
     schema~,
     args => {
-      let { path, separator, content, } : Params = @json.from_json(args) catch {
+      let { path, separator, content, overwrite, } : Params = @json.from_json(
+        args,
+      ) catch {
         error => return @tool.error("Invalid arguments: \{error}")
       }
       let path = match resolve_tool_path(cwd, path) {
@@ -125,7 +138,9 @@ pub fn new(cwd : String) -> @tool.Tool[Result] {
           )
       }
       let separator = separator.unwrap_or("\n")
-      let content_to_append = if (@fsx.exists(path) catch {
+      let should_overwrite = overwrite.unwrap_or(false)
+      let content_to_append = if !should_overwrite &&
+        (@fsx.exists(path) catch {
           error =>
             return @tool.error("Failed to check if file exists: \{error}")
         }) {

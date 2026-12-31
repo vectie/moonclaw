@@ -56,11 +56,14 @@ fn setup_agent(
       @search_files.new(agent.cwd).to_agent_tool(),
       @unlimited_ocr.new(agent.cwd).to_agent_tool(),
     ])
-    // GPT 5.1+ uses apply_patch only, other models use meta_write_to_file
+    // GPT 5.1+/6+ uses apply_patch; other models get replace_in_file + write_to_file
     if agent.model.supports_apply_patch {
       agent.add_tool(@apply_patch.new(agent.cwd))
     } else {
-      agent.add_tool(@write_to_file.new(agent.cwd))
+      agent.add_tools([
+        @replace_in_file.new(file_manager).to_agent_tool(),
+        @write_to_file.new(agent.cwd).to_agent_tool(),
+      ])
     }
   }
 }
