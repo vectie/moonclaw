@@ -103,6 +103,11 @@ pub async fn load_sandbox_executor_config(
 }
 
 ///|
+fn workspace_contains_path(registered : String, root : String) -> Bool {
+  registered == root || (registered != "/" && root.has_prefix(registered + "/"))
+}
+
+///|
 fn sandbox_registry_matches_workspace(
   registry : Json,
   id : String,
@@ -136,7 +141,25 @@ fn resolve_sandbox_workspace_id(
           _ => ()
         }
       }
-      None
+      // Authorize child directories and child git worktrees under an already-
+      // approved MoonFort workspace root, selecting the most specific parent.
+      let mut best_id : String? = None
+      let mut best_len = -1
+      for id, entry in workspaces {
+        match entry {
+          { "root": String(registered), .. } if workspace_contains_path(
+              registered, root,
+            ) => {
+            let len = registered.length()
+            if len > best_len || (len == best_len && id == preferred_id) {
+              best_id = Some(id)
+              best_len = len
+            }
+          }
+          _ => ()
+        }
+      }
+      best_id
     }
     _ => None
   }

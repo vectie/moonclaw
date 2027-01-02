@@ -460,6 +460,29 @@ fn secure_identifier(prefix : String) -> String raise {
 }
 
 ///|
+async fn resolve_registered_workspace_root(
+  config : SandboxExecutorConfig,
+  fallback_workspace : String,
+) -> String {
+  let canonical_fallback = @fsx.resolve(fallback_workspace)
+  let registry_text = @fsx.read_file(config.executor_config_path) catch {
+    _ => return canonical_fallback
+  }
+  let registry = @json.parse(registry_text) catch {
+    _ => return canonical_fallback
+  }
+  match registry {
+    { "workspaces": Object(workspaces), .. } =>
+      match workspaces.get(config.workspace_id) {
+        Some({ "root": String(registered), .. }) if registered != "/" &&
+          canonical_fallback.has_prefix(registered + "/") => registered
+        _ => canonical_fallback
+      }
+    _ => canonical_fallback
+  }
+}
+
+///|
 fn relative_directory(
   workspace_root : String,
   working_directory : String,
@@ -532,7 +555,7 @@ pub async fn make_sandbox_plan(
   guard config.allowed_commands.contains("shell-compat") else {
     fail("legacy shell commands require the explicit shell-compat capability")
   }
-  let workspace_root = @fsx.resolve(workspace)
+  let workspace_root = resolve_registered_workspace_root(config, workspace)
   let canonical_working_directory = @fsx.resolve(working_directory)
   let relative = relative_directory(workspace_root, canonical_working_directory)
   let now_ms = @clock.epoch.now().ms()
@@ -581,7 +604,7 @@ pub async fn make_exec_plan(
     }) else {
     fail("MoonFort command arguments exceed the MoonClaw transport bound")
   }
-  let workspace_root = @fsx.resolve(workspace)
+  let workspace_root = resolve_registered_workspace_root(config, workspace)
   let canonical_working_directory = @fsx.resolve(working_directory)
   let relative = relative_directory(workspace_root, canonical_working_directory)
   let now_ms = @clock.epoch.now().ms()
@@ -644,7 +667,7 @@ pub async fn make_moon_diagnostics_plan(
   guard config.allowed_commands.contains("moon") else {
     fail("MoonFort configuration does not allow the moon capability")
   }
-  let workspace_root = @fsx.resolve(workspace)
+  let workspace_root = resolve_registered_workspace_root(config, workspace)
   let canonical_working_directory = @fsx.resolve(working_directory)
   let relative = relative_directory(workspace_root, canonical_working_directory)
   let now_ms = @clock.epoch.now().ms()
@@ -698,7 +721,7 @@ pub async fn validate_approved_plan(
   guard plan.grant.expires_at_ms > @clock.epoch.now().ms() else {
     fail("approved MoonFort grant expired")
   }
-  let workspace = @fsx.resolve(expected_workspace)
+  let workspace = resolve_registered_workspace_root(config, expected_workspace)
   let working_directory = @fsx.resolve(expected_working_directory)
   let relative = relative_directory(workspace, working_directory)
   guard plan.grant.working_directory == relative &&
@@ -726,7 +749,7 @@ pub async fn validate_exec_plan(
   guard plan.grant.expires_at_ms > @clock.epoch.now().ms() else {
     fail("approved MoonFort grant expired")
   }
-  let workspace = @fsx.resolve(expected_workspace)
+  let workspace = resolve_registered_workspace_root(config, expected_workspace)
   let working_directory = @fsx.resolve(expected_working_directory)
   let relative = relative_directory(workspace, working_directory)
   guard plan.grant.working_directory == relative &&
@@ -754,7 +777,7 @@ pub async fn validate_moon_diagnostics_plan(
   guard plan.grant.expires_at_ms > @clock.epoch.now().ms() else {
     fail("approved MoonFort grant expired")
   }
-  let workspace = @fsx.resolve(expected_workspace)
+  let workspace = resolve_registered_workspace_root(config, expected_workspace)
   let working_directory = @fsx.resolve(expected_working_directory)
   let relative = relative_directory(workspace, working_directory)
   let expected_args = moon_diagnostics_arguments(expected_target)

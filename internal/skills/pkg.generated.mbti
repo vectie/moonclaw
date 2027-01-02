@@ -14,6 +14,7 @@ import {
 
 // Types and methods
 type Loader
+pub fn Loader::apply(Self, Array[@ai.Message]) -> Unit
 pub async fn Loader::load(Self) -> Unit
 pub async fn Loader::load_and_apply(Self, Array[@ai.Message]) -> Unit
 pub fn Loader::new(home? : String, cwd~ : String, logger? : @pino.Logger) -> Self raise

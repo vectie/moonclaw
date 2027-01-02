@@ -222,7 +222,7 @@ async fn Agent::compile_optional_contexts(
 }
 
 ///|
-async fn Agent::messages_omitting_optional_contexts(
+fn Agent::messages_omitting_optional_contexts(
   self : Agent,
   contexts : Array[OptionalContextProjection],
 ) -> Array[@openai.ChatCompletionMessageParam] {
@@ -234,7 +234,7 @@ async fn Agent::messages_omitting_optional_contexts(
     include_system=true,
     user_message_overrides=overrides,
   )
-  self.skills.load_and_apply(messages)
+  self.skills.apply(messages)
   self.rules.apply(messages)
   messages.map(message => message.to_openai())
 }

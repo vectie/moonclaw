@@ -48,18 +48,26 @@ async fn collect_files_recursive(
   let entries = @fsx.list_directory(directory)
   for entry in entries {
     if want_respect_gitignore {
-      if entry.name is ".git" {
+      if entry.name
+        is (".git"
+        | "_build"
+        | ".mooncakes"
+        | "node_modules"
+        | "target"
+        | ".repos") {
         continue
       }
-      let ignored_result = Ok(@git.is_ignored(entry.path, cwd=base_dir)) catch {
-        error => Err(error)
-      }
-      if ignored_result is Ok(ignored) {
-        if ignored {
-          continue
+      if does_respect_gitignore.val {
+        let ignored_result = Ok(@git.is_ignored(entry.path, cwd=base_dir)) catch {
+          error => Err(error)
         }
-      } else {
-        does_respect_gitignore.val = false
+        if ignored_result is Ok(ignored) {
+          if ignored {
+            continue
+          }
+        } else {
+          does_respect_gitignore.val = false
+        }
       }
     }
     let full_path = @pathx.join(directory, entry.name)
@@ -142,6 +150,10 @@ async fn search_in_file(
     @encoding/utf8.Malformed(_) => return []
     error => raise FileReadError(path=file_path, error="\{Repr(error)}")
   }
+  if content.length() > 2_097_152 {
+    truncated.val = true
+    return []
+  }
   let lines = content.split("\n").collect() // Convert to Array
   let results = []
   let relative_path = @pathx.relative(base_dir, file_path) catch {
@@ -155,8 +167,7 @@ async fn search_in_file(
       total_matches.val += 1
       if results.length() >= maximum_results || remaining_chars.val <= 0 {
         truncated.val = true
-        i += 1
-        continue
+        break
       }
       let (match_line, match_excerpted) = search_line_excerpt(
         line,
@@ -372,41 +383,69 @@ async fn search_files_impl(
           }
           let does_respect_gitignore = Ref::Ref(true)
 
-          // Collect files to search
-          let files_to_search = if is_file {
-            [absolute_search_path]
-          } else {
-            collect_files_recursive(
-              absolute_search_path,
-              file_pattern,
-              cwd,
-              want_respect_gitignore~,
-              does_respect_gitignore~,
-            )
+          // Collect files to search (bounded by 30s timeout to prevent hangs)
+          let files_to_search = @async.with_timeout(30_000, () => {
+            if is_file {
+              [absolute_search_path]
+            } else {
+              collect_files_recursive(
+                absolute_search_path,
+                file_pattern,
+                cwd,
+                want_respect_gitignore~,
+                does_respect_gitignore~,
+              )
+            }
+          }) catch {
+            _ =>
+              return @tool.error(
+                "Error: search_files timed out collecting files in \{search_path}. Try a narrower path or file_pattern.",
+              )
           }
 
-          // Search through files
+          // Search through files (bounded by 30s timeout and early-stop once truncated)
           let all_results = []
           let remaining_chars = Ref::Ref(32000)
           let total_matches = Ref::Ref(0)
           let result_truncated = Ref::Ref(false)
-          for file_path in files_to_search {
-            let file_results = search_in_file(
-              file_path,
-              regex_result,
-              context_lines,
-              cwd,
-              maximum_results=200 - all_results.length(),
-              remaining_chars~,
-              total_matches~,
-              truncated=result_truncated,
+          let search_timed_out = Ref::Ref(false)
+          @async.with_timeout(30_000, () => {
+            for file_path in files_to_search {
+              if all_results.length() >= 200 || remaining_chars.val <= 0 {
+                result_truncated.val = true
+                break
+              }
+              let file_results = search_in_file(
+                file_path,
+                regex_result,
+                context_lines,
+                cwd,
+                maximum_results=200 - all_results.length(),
+                remaining_chars~,
+                total_matches~,
+                truncated=result_truncated,
+              )
+              all_results.append(file_results)
+            }
+          }) catch {
+            SearchError::FileReadError(path~, error~) =>
+              raise SearchError::FileReadError(path~, error~)
+            _ => {
+              search_timed_out.val = true
+              result_truncated.val = true
+            }
+          }
+          if search_timed_out.val && all_results.is_empty() {
+            return @tool.error(
+              "Error: search_files timed out searching files in \{search_path}. Try a narrower path, file_pattern, or simpler regex.",
             )
-            all_results.append(file_results)
           }
 
           let truncated = result_truncated.val
           let mut message = if total_matches.val == 0 {
             "No matches found."
+          } else if search_timed_out.val {
+            "Search timed out after 30s; returning \{all_results.length()} partial matches found before the deadline. Narrow the path, file_pattern, or regex."
           } else if truncated {
             "Search completed. Found \{total_matches.val} matching lines; returning \{all_results.length()} bounded matches. Long lines are excerpts centered on the match; path, line and excerpt columns identify the original. Output is limited to 200 results and 32000 characters across match/context fields. Narrow the query or use a structured data tool to retrieve additional records."
           } else {

@@ -142,7 +142,7 @@ async fn Agent::prepare_messages_for_request(
   // Existing Pruned events remain respected by Conversation::messages.
   let messages = agent.history.messages(include_system=true)
   if agent.history.workspace_trust() == "trusted" {
-    agent.skills.load_and_apply(messages)
+    agent.skills.apply(messages)
     agent.rules.apply(messages)
     let instructions = @book_runtime.instructions(agent.cwd)
     for i, message in messages {

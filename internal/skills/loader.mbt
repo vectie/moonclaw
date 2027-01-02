@@ -302,7 +302,7 @@ fn Loader::format_prompt(self : Loader) -> String {
 /// * `self` : The loader instance containing the skills to apply.
 /// * `messages` : The array of AI messages to modify. The first system message
 ///   in this array will have skill information appended to its content.
-fn Loader::apply(self : Loader, messages : Array[@ai.Message]) -> Unit {
+pub fn Loader::apply(self : Loader, messages : Array[@ai.Message]) -> Unit {
   if self.skills.is_empty() {
     return
   }

@@ -212,7 +212,7 @@ pub async fn Counter::count_param(
     count += self.count_tool(tool)
   }
   count += self.count_messages(messages)
-  self.logger.info("TokenCounted", data={ "token_count": count })
+  self.logger.debug("TokenCounted", data={ "token_count": count })
   count
 }
 

@@ -40,17 +40,21 @@ fn setup_agent(
       ])
     }
   } else {
-    let execute_command_tool = @execute_command.new(
-      agent.cwd,
-      home~,
-      approval_scope?=command_approval_scope,
-      sandbox_config?,
-      live_output_progress=(available_bytes, terminal) => {
-        agent.emit_ephemeral(SandboxOutputProgress(available_bytes~, terminal~))
-      },
-    )
+    if sandbox_config is Some(_) {
+      let execute_command_tool = @execute_command.new(
+        agent.cwd,
+        home~,
+        approval_scope?=command_approval_scope,
+        sandbox_config?,
+        live_output_progress=(available_bytes, terminal) => {
+          agent.emit_ephemeral(
+            SandboxOutputProgress(available_bytes~, terminal~),
+          )
+        },
+      )
+      agent.add_tool(execute_command_tool)
+    }
     agent.add_tools([
-      execute_command_tool.to_agent_tool(),
       @list_files.new(file_manager).to_agent_tool(),
       @read_file.new(file_manager).to_agent_tool(),
       @todo.new_tool(todo_list).to_agent_tool(),

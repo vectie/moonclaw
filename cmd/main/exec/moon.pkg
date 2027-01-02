@@ -3,6 +3,8 @@ import {
   "vectie/moonlib/os",
   "vectie/moonlib/fsx",
   "vectie/moonclaw/internal/pino",
+  "vectie/moonclaw/internal/moonfort_config",
+  "vectie/moonclaw/event",
   "vectie/moonclaw",
   "vectie/moonclaw/model",
 }

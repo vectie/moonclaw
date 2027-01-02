@@ -43,6 +43,24 @@ fn ExecOptions::parse(args : ArrayView[String]) -> ExecOptions raise {
 }
 
 ///|
+fn print_exec_help() -> Unit {
+  println(
+    (
+      #|Usage: moonclaw exec --prompt-file <PATH> --model <MODEL> [--log-file <PATH>]
+      #|
+      #|Options:
+      #|  --prompt-file <PATH>  Path to the prompt file (required)
+      #|  --model, -m <MODEL>   Exact model selector (required; run `moonclaw models` to list)
+      #|  --log-file <PATH>     JSONL event log path (default: logs.jsonl; must not exist)
+      #|  --help, -h            Show this help message
+      #|
+      #|Environment:
+      #|  MOONCLAW_MOONFORT_CONFIG  Path to MoonFort sandbox config JSON
+    ),
+  )
+}
+
+///|
 #warnings("-92")
 async fn ExecOptions::run(self : ExecOptions, cwd~ : String) -> Unit {
   println("Executing prompt from \{self.prompt_file} with model \{self.model}")
@@ -50,6 +68,19 @@ async fn ExecOptions::run(self : ExecOptions, cwd~ : String) -> Unit {
   guard model is Some(model) else {
     println("No model available; please configure a model first.")
     return
+  }
+  let configured_env = @os.getenv("MOONCLAW_MOONFORT_CONFIG") catch {
+    _ => None
+  }
+  if configured_env is Some(cfg_path) && !cfg_path.trim().is_blank() {
+    let resolved = @moonfort_config.load_sandbox_executor_config(workspace=cwd) catch {
+      _ => None
+    }
+    if resolved is None {
+      println(
+        "Notice: MOONCLAW_MOONFORT_CONFIG is set, but workspace '\{cwd}' is not registered in executor.json; shell execution will be disabled.",
+      )
+    }
   }
   let prompt = @fsx.read_file(self.prompt_file)
   if @fsx.exists(self.log_file) {
@@ -65,16 +96,33 @@ async fn ExecOptions::run(self : ExecOptions, cwd~ : String) -> Unit {
     cwd~,
     user_message=prompt,
   )
+  let final_response : Ref[String] = Ref::Ref("")
+  moonclaw.agent.add_listener(event => {
+    match event.desc {
+      @event.AssistantMessage(content, ..) =>
+        if !content.trim().is_blank() {
+          final_response.val = content
+        }
+      _ => ()
+    }
+  })
   moonclaw.start() catch {
     error => {
       logger.error("ExecFailed", data={ "error": "\{Repr(error)}" })
       raise error
     }
   }
+  if !final_response.val.is_empty() {
+    println(final_response.val)
+  }
 }
 
 ///|
 pub async fn exec(args : ArrayView[String]) -> Unit {
+  if args.contains("--help") || args.contains("-h") {
+    print_exec_help()
+    return
+  }
   let options = ExecOptions::parse(args)
   let cwd = @os.cwd()
   options.run(cwd~)
