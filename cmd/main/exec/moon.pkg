@@ -2,6 +2,7 @@ import {
   "vectie/moonclaw/cmd/main/argument",
   "vectie/moonlib/os",
   "vectie/moonlib/fsx",
+  "vectie/moonlib/uuid",
   "vectie/moonclaw/internal/pino",
   "vectie/moonclaw/internal/moonfort_config",
   "vectie/moonclaw/event",

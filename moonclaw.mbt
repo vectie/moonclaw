@@ -223,7 +223,9 @@ pub async fn Moonclaw::resume_(
   guard session_manager.load(id) is Some(conversation) else {
     fail("Conversation with id '\{id}' not found.")
   }
-  let sandbox_config = @moonfort_config.load_sandbox_executor_config()
+  let sandbox_config = @moonfort_config.load_sandbox_executor_config(
+    workspace=conversation.cwd(),
+  )
   // Use the conversation's web_search setting if not explicitly overridden.
   let web_search = web_search.unwrap_or(conversation.web_search())
   let agent = @agent.load(

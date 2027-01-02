@@ -315,8 +315,17 @@ pub async fn Agent::start(
         }
       }
 
-      // Make the API request to get the model's response, retrying once on a
-      // transient mid-stream ReaderClosed disconnect before failing the turn.
+      // Make the API request to get the model's response, retrying up to 3 times
+      // with exponential backoff (1s, 2s, 4s) on transient mid-stream transport drops.
+      let is_transient_stream_error = fn(error : Error) -> Bool {
+        let text = error.to_string()
+        text.contains("ReaderClosed") ||
+        text.contains("UnexpectedEof") ||
+        text.contains("ConnectionReset") ||
+        text.contains("BrokenPipe") ||
+        text.contains("ECONNRESET") ||
+        text.contains("EPIPE")
+      }
       let response = for attempt = 0; ; attempt = attempt + 1 {
         let result = Ok(
           @openai.chat_with_text_deltas(
@@ -343,11 +352,12 @@ pub async fn Agent::start(
         match result {
           Ok(resp) => break resp
           Err(error) =>
-            if attempt == 0 && error.to_string().contains("ReaderClosed") {
+            if attempt < 3 && is_transient_stream_error(error) {
+              let delay_ms = 1000 << attempt
               agent.logger.warn(
-                "Transient ReaderClosed during model stream; retrying turn once",
+                "Transient stream error (\{error}) during model call; retrying attempt \{attempt + 1}/3 after \{delay_ms}ms",
               )
-              @async.sleep(1000)
+              @async.sleep(delay_ms)
               continue
             } else {
               raise error

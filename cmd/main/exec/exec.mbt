@@ -3,6 +3,7 @@ priv struct ExecOptions {
   prompt_file : String
   log_file : String
   model : String
+  resume_id : String?
 }
 
 ///|
@@ -10,6 +11,7 @@ fn ExecOptions::parse(args : ArrayView[String]) -> ExecOptions raise {
   let mut prompt_file : String? = None
   let mut log_file : String = "logs.jsonl"
   let mut model : String? = None
+  let mut resume_id : String? = None
   for args = args {
     match args {
       ["--prompt-file", pf, .. rest] => {
@@ -29,6 +31,15 @@ fn ExecOptions::parse(args : ArrayView[String]) -> ExecOptions raise {
         model = Some(m)
         continue rest
       }
+      ["--resume", id, .. rest] => {
+        if id is ['-', ..] {
+          raise @argument.InvalidArgument(
+            "--resume requires a conversation UUID, got '\{id}'",
+          )
+        }
+        resume_id = Some(id)
+        continue rest
+      }
       [unknown, ..] => raise @argument.InvalidArgument(unknown)
       [] => break
     }
@@ -39,19 +50,20 @@ fn ExecOptions::parse(args : ArrayView[String]) -> ExecOptions raise {
   guard model is Some(model) else {
     raise @argument.InvalidArgument("--model is required")
   }
-  { prompt_file, log_file, model, }
+  { prompt_file, log_file, model, resume_id, }
 }
 
 ///|
 fn print_exec_help() -> Unit {
   println(
     (
-      #|Usage: moonclaw exec --prompt-file <PATH> --model <MODEL> [--log-file <PATH>]
+      #|Usage: moonclaw exec --prompt-file <PATH> --model <MODEL> [--log-file <PATH>] [--resume <UUID>]
       #|
       #|Options:
       #|  --prompt-file <PATH>  Path to the prompt file (required)
       #|  --model, -m <MODEL>   Exact model selector (required; run `moonclaw models` to list)
       #|  --log-file <PATH>     JSONL event log path (default: logs.jsonl; must not exist)
+      #|  --resume <UUID>       Resume an existing conversation by its UUID
       #|  --help, -h            Show this help message
       #|
       #|Environment:
@@ -90,12 +102,14 @@ async fn ExecOptions::run(self : ExecOptions, cwd~ : String) -> Unit {
     "moonclaw_exec",
     try! @pino.Transport::parse("file:\{self.log_file}"),
   )
-  let moonclaw = @moonclaw.Moonclaw::new(
-    logger~,
-    model~,
-    cwd~,
-    user_message=prompt,
-  )
+  let moonclaw = match self.resume_id {
+    Some(raw_id) => {
+      let id = @uuid.parse(raw_id)
+      @moonclaw.Moonclaw::resume_(logger~, model~, id, user_message=prompt)
+    }
+    None => @moonclaw.Moonclaw::new(logger~, model~, cwd~, user_message=prompt)
+  }
+  println("Session: \{moonclaw.agent.id()}")
   let final_response : Ref[String] = Ref::Ref("")
   moonclaw.agent.add_listener(event => {
     match event.desc {
