@@ -46,29 +46,55 @@ async fn collect_files_recursive(
 ) -> Array[String] {
   let results = []
   let entries = @fsx.list_directory(directory)
+  let candidates = []
   for entry in entries {
-    if want_respect_gitignore {
-      if entry.name
-        is (".git"
-        | "_build"
-        | ".mooncakes"
-        | "node_modules"
-        | "target"
-        | ".repos") {
-        continue
+    if want_respect_gitignore &&
+      entry.name
+      is (".git"
+      | "_build"
+      | ".mooncakes"
+      | "node_modules"
+      | "target"
+      | ".repos") {
+      continue
+    }
+    match entry.kind {
+      Directory => candidates.push(entry)
+      Regular if matches_pattern(entry.name, file_pattern) =>
+        candidates.push(entry)
+      _ => ()
+    }
+  }
+  let ignored_set : Map[String, Bool] = Map([])
+  if want_respect_gitignore &&
+    does_respect_gitignore.val &&
+    !candidates.is_empty() {
+    let mut offset = 0
+    while offset < candidates.length() {
+      let end = Int32::min(candidates.length(), offset + 256)
+      let batch : Array[StringView] = []
+      for i in offset..<end {
+        batch.push(candidates[i].path)
       }
-      if does_respect_gitignore.val {
-        let ignored_result = Ok(@git.is_ignored(entry.path, cwd=base_dir)) catch {
-          error => Err(error)
-        }
-        if ignored_result is Ok(ignored) {
-          if ignored {
-            continue
+      let ignored_result = Ok(@git.check_ignore(batch, cwd=base_dir)) catch {
+        error => Err(error)
+      }
+      match ignored_result {
+        Ok(ignored_paths) =>
+          for path in ignored_paths {
+            ignored_set[path] = true
           }
-        } else {
+        Err(_) => {
           does_respect_gitignore.val = false
+          break
         }
       }
+      offset = end
+    }
+  }
+  for entry in candidates {
+    if ignored_set.contains(entry.path) {
+      continue
     }
     let full_path = @pathx.join(directory, entry.name)
     match entry.kind {
@@ -83,11 +109,7 @@ async fn collect_files_recursive(
         )
         results.append(sub_results)
       }
-      Regular =>
-        // Check if file matches pattern (simple glob-like matching)
-        if matches_pattern(entry.name, file_pattern) {
-          results.push(full_path)
-        }
+      Regular => results.push(full_path)
       _ => () // Skip other file types
     }
   }

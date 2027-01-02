@@ -78,7 +78,7 @@ async fn ExecOptions::run(self : ExecOptions, cwd~ : String) -> Unit {
     }
     if resolved is None {
       println(
-        "Notice: MOONCLAW_MOONFORT_CONFIG is set, but workspace '\{cwd}' is not registered in executor.json; shell execution will be disabled.",
+        "Notice: MOONCLAW_MOONFORT_CONFIG ('\{cfg_path}') is set, but workspace '\{cwd}' is not under any registered root in its executor.json; shell execution (execute_command) is disabled. Register '\{cwd}' (or a parent workspace root) in executor.json to enable MoonFort.",
       )
     }
   }

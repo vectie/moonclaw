@@ -1,4 +1,5 @@
 import {
+  "moonbitlang/async",
   "vectie/moonclaw/tool",
   "vectie/moonlib/fsx",
   "vectie/moonlib/pathx",
@@ -12,7 +13,6 @@ import {
 supported_targets = "native"
 
 import {
-  "moonbitlang/async",
   "vectie/moonclaw/internal/mock",
   "vectie/moonclaw/file",
   "vectie/moonclaw/agent",
