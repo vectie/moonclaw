@@ -147,7 +147,7 @@ pub async fn Moonclaw::new(
     system_message=system_prompt,
     user_message?,
     web_search~,
-    request_timeout_ms=Some(180_000),
+    request_timeout_ms=Some(300_000),
     source_kind~,
     workspace_trust~,
   )

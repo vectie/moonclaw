@@ -315,25 +315,45 @@ pub async fn Agent::start(
         }
       }
 
-      // Make the API request to get the model's response
-      let response = @openai.chat_with_text_deltas(
-        model=agent.model,
-        @openai.chat_completion(
-          messages=cache_messages,
-          model=agent.model.model_name,
-          tools=tools.map(x => x.to_openai()),
-          stream=true,
-        ),
-        logger=agent.logger,
-        extra_body~,
-        on_text_delta=delta => {
-          if !delta.is_blank() {
-            agent.emit(AssistantMessageDelta(delta))
-          }
-        },
-        timeout_ms=agent.request_timeout_ms,
-        transport?=agent.chat_transport,
-      )
+      // Make the API request to get the model's response, retrying once on a
+      // transient mid-stream ReaderClosed disconnect before failing the turn.
+      let response = for attempt = 0; ; attempt = attempt + 1 {
+        let result = Ok(
+          @openai.chat_with_text_deltas(
+            model=agent.model,
+            @openai.chat_completion(
+              messages=cache_messages,
+              model=agent.model.model_name,
+              tools=tools.map(x => x.to_openai()),
+              stream=true,
+            ),
+            logger=agent.logger,
+            extra_body~,
+            on_text_delta=delta => {
+              if !delta.is_blank() {
+                agent.emit(AssistantMessageDelta(delta))
+              }
+            },
+            timeout_ms=agent.request_timeout_ms,
+            transport?=agent.chat_transport,
+          ),
+        ) catch {
+          error => Err(error)
+        }
+        match result {
+          Ok(resp) => break resp
+          Err(error) =>
+            if attempt == 0 && error.to_string().contains("ReaderClosed") {
+              agent.logger.warn(
+                "Transient ReaderClosed during model stream; retrying turn once",
+              )
+              @async.sleep(1000)
+              continue
+            } else {
+              raise error
+            }
+        }
+      }
       // Extract the message from the response, raise error if no choices returned
       guard response is { choices: [{ message, .. }, ..], usage, .. } else {
         raise EmptyChoices

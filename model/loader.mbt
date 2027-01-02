@@ -469,9 +469,26 @@ async fn Loader::load_moongate_model(self : Loader, name : String) -> Model? {
   guard !requested.is_empty() && requested == requested.trim() else {
     return None
   }
-  let discovered = @moongate.discover_from_suite_status_for_workspace_root(
+  let mut discovered = @moongate.discover_from_suite_status_for_workspace_root(
     self.cwd.to_owned(),
   )
+  // When running outside a MoonBook/suite workspace (e.g. standalone repo CLI),
+  // check the user's home and macOS MoonGate desktop suite-status locations.
+  // Never fall back to providers.json or models.json for reserved `moongate/*`.
+  if discovered is None && self.home != self.cwd {
+    discovered = @moongate.discover_from_suite_status_for_workspace_root(
+      self.home.to_owned(),
+    )
+    if discovered is None {
+      let desktop_suite = @pathx.join(
+        self.home,
+        "Library/Application Support/dev.vectie.moongate",
+      )
+      discovered = @moongate.discover_from_suite_status_for_workspace_root(
+        desktop_suite,
+      )
+    }
+  }
   guard discovered is Some(client) else {
     logger.warn(
       "MoonGate suite status unavailable for model lookup from '\{self.cwd}'",
